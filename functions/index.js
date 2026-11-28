@@ -366,7 +366,7 @@ function reminderCandidates(room,now){
       for(const offset of new Set(Object.values(d.offsets||{}))){
         if(![0,5,15,30,60,120,240,1440,2880,4320,10080,20160].includes(offset))continue;
         const due=at-offset*60000;
-        if(due>now||due<=now-120000)continue;
+        if(due>now||due<=now-120000||(Number.isFinite(d.configuredAt)&&due<d.configuredAt))continue;
         for(const recipient of recipients.filter(r=>ROLES.has(r))){
           const identity=task?item.id:(item.groupId||item.id);
           const key=createHash('sha256').update(JSON.stringify([kind,identity,at,offset,recipient])).digest('hex');
