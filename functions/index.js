@@ -127,7 +127,7 @@ exports.notifyTestChatV2 = onValueCreated({
 
 
 
-const PUSH_EVENTS = new Set(['chat','task','taskReview','taskDone','taskRejected','taskWithdrawn','taskCorrected','calendar','shopping','rewards','penalty']);
+const PUSH_EVENTS = new Set(['chat','task','taskReview','taskDone','taskRejected','taskWithdrawn','taskCorrected','calendar','shopping','rewards','penalty','taskReminder','calendarReminder']);
 const PUSH_PREF_PATH = 'pushPreferences/' + ROOM;
 exports.getTestPushPreferences = onCall({region:REGION,maxInstances:2,enforceAppCheck:true},async request => {
   const role=verifiedRole(request);
