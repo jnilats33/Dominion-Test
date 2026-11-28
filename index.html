@@ -993,7 +993,7 @@
           </div>
 
           <!-- SUB-TAB C: SICHERHEIT & PUSH (MASTER ONLY) -->
-          <div id="settings-panel-benachrichtigungen" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="push-preferences-list" class="space-y-2"></div><p id="push-preferences-status" class="text-xs text-amber-300"></p></div>
+          <div id="settings-panel-benachrichtigungen" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="push-preferences-list" class="space-y-2"></div><p id="push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge auf diesem Gerät.</p><div id="daisy-reminder-defaults" class="space-y-3"></div></div>
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3.5">
               <h3 class="font-semibold text-sm text-white">🔔 Benachrichtigungen auf diesem Gerät</h3>
               <p class="text-xs text-slate-300">Erlaube Benachrichtigungen für dieses Smartphone. Die Zustellung bei geschlossener App wird separat getestet.</p>
@@ -1021,7 +1021,7 @@
               </div>
             </div>
           </div>
-          <div id="settings-panel-sicherheit" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="master-push-preferences-list" class="space-y-2"></div><p id="master-push-preferences-status" class="text-xs text-amber-300"></p></div>
+          <div id="settings-panel-sicherheit" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="master-push-preferences-list" class="space-y-2"></div><p id="master-push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge auf diesem Gerät.</p><div id="master-reminder-defaults" class="space-y-3"></div></div>
             <!-- Firebase Live-Sync -->
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3.5">
               <div class="flex items-center justify-between">
@@ -1161,7 +1161,7 @@
     const STORAGE_KEY = 'dominion_test_state_20261114';
     const LEGACY_KEYS = [];
     const DEVICE_PREFS_KEY = 'dominion_test_device_prefs_20261114';
-    const PUSH_EVENTS = {chat:'Neue Chatnachrichten',task:'Neue Aufgaben',taskReview:'Aufgaben zur Prüfung',taskDone:'Aufgabe erledigt',taskRejected:'Aufgabe nicht erledigt',taskWithdrawn:'Aufgabe zurückgezogen',taskCorrected:'Aufgabenabschluss korrigiert',calendar:'Kalendertermine',shopping:'Einkaufsliste',rewards:'Belohnungen und Einlösungen',penalty:'Strafbuch'};
+    const PUSH_EVENTS = {chat:'Neue Chatnachrichten',task:'Neue Aufgaben',taskReview:'Aufgaben zur Prüfung',taskDone:'Aufgabe erledigt',taskRejected:'Aufgabe nicht erledigt',taskWithdrawn:'Aufgabe zurückgezogen',taskCorrected:'Aufgabenabschluss korrigiert',calendar:'Kalendertermine',shopping:'Einkaufsliste',rewards:'Belohnungen und Einlösungen',penalty:'Strafbuch',taskReminder:'Erinnerungen an Aufgaben',calendarReminder:'Erinnerungen an Termine'};
     const SYNC_CONFLICT_DRAFT_KEY = 'dominion_test_sync_conflict_draft_v1';
     const DEFAULT_FB_URL = 'https://dominionapp-45bfa-default-rtdb.europe-west1.firebasedatabase.app';
     const DEFAULT_ROOM_CODE = 'dominion-test-20261114-isolated';
@@ -3996,6 +3996,7 @@
       renderPushPrefs();
     }
     function renderPushPrefs() {
+      renderReminderDefaultsPanel();
       const master = currentRole === 'Master';
       const list = document.getElementById(master ? 'master-push-preferences-list' : 'push-preferences-list');
       const status = document.getElementById(master ? 'master-push-preferences-status' : 'push-preferences-status');
@@ -5503,7 +5504,7 @@
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${pillClass}">
                   ${isMasterEv ? '♛' : '🌸'} ${escapeHtml(ownerName)}
                 </span>
-                <span class="font-semibold text-sm text-white">${escapeHtml(ev.title)}${badgeMark("kalender",ev.id)}</span>${ev.location ? `<div class="text-xs text-slate-300 break-words">📍 ${escapeHtml(ev.location)}</div>` : ""}${ev.notes ? `<div class="text-xs text-slate-400 whitespace-pre-wrap break-words">${escapeHtml(ev.notes)}</div>` : ""}
+                <span class="font-semibold text-sm text-white">${escapeHtml(ev.title)}${reminderBadge(ev)}${badgeMark("kalender",ev.id)}</span>${ev.location ? `<div class="text-xs text-slate-300 break-words">📍 ${escapeHtml(ev.location)}</div>` : ""}${ev.notes ? `<div class="text-xs text-slate-400 whitespace-pre-wrap break-words">${escapeHtml(ev.notes)}</div>` : ""}
               </div>
               <div class="text-xs text-slate-400 mt-1">📅 ${calendarRangeLabel(ev)}</div>${ownerRole === 'Daisy' && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0))) || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0)))) ? `<div class="text-xs mt-1 ${ev.confirmed ? 'text-emerald-300' : 'text-amber-300'}">${ev.confirmed ? ('✓ ' + (ev.confirmOutcome === 'unfulfilled' ? 'Nicht erfüllt' : 'Erfüllt')) : '⏳ Vorgemerkt'}: +${ev.pointsPlus != null ? ev.pointsPlus : Math.max(0,Number(ev.points || 0))} / −${ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0))} Punkte</div>` : ''}
             </div>
@@ -5568,8 +5569,8 @@
       const cells=columns.map((c,i)=>{
         const col=i+2;
         const head='<h4 style="grid-column:'+col+';grid-row:1" class="text-sm font-semibold '+(c.role==='Master'?'text-[#e5b55c]':'text-rose-300')+'">'+escapeHtml(getDisplayName(c.role))+'</h4>';
-        const ranges=c.ranges.map(r=>'<div style="grid-column:'+col+';grid-row:'+(shared.indexOf(r.a)+2)+' / '+(shared.indexOf(r.b)+2)+'" class="min-w-0 p-2 rounded border border-slate-700 '+(r.busy.length?'bg-amber-500/10':'bg-emerald-500/5')+'"><span class="text-xs text-slate-400">'+label(r.a)+' – '+label(r.b)+'</span><div class="text-xs break-words '+(r.busy.length?'text-white':'text-emerald-300')+'">'+(r.busy.length?r.busy.map(x=>'<button type="button" class="block w-full text-left underline decoration-dotted hover:text-[#e5b55c]" data-day-event="'+escapeHtml(x.e.id)+'">'+escapeHtml(x.e.title)+' ✎</button>').join(''):'Kein Zeitblock eingetragen')+'</div></div>').join('');
-        const points=c.points.map(b=>'<button type="button" data-day-event="'+escapeHtml(b.e.id)+'" class="block w-full text-left text-xs p-2 border border-slate-700 rounded hover:text-[#e5b55c]">'+(b.start===null?'Ohne Uhrzeit':label(b.start))+' · '+escapeHtml(b.e.title)+' (Dauer offen) ✎</button>').join('');
+        const ranges=c.ranges.map(r=>'<div style="grid-column:'+col+';grid-row:'+(shared.indexOf(r.a)+2)+' / '+(shared.indexOf(r.b)+2)+'" class="min-w-0 p-2 rounded border border-slate-700 '+(r.busy.length?'bg-amber-500/10':'bg-emerald-500/5')+'"><span class="text-xs text-slate-400">'+label(r.a)+' – '+label(r.b)+'</span><div class="text-xs break-words '+(r.busy.length?'text-white':'text-emerald-300')+'">'+(r.busy.length?r.busy.map(x=>'<button type="button" class="block w-full text-left underline decoration-dotted hover:text-[#e5b55c]" data-day-event="'+escapeHtml(x.e.id)+'">'+escapeHtml(x.e.title)+reminderBadge(x.e)+' ✎</button>').join(''):'Kein Zeitblock eingetragen')+'</div></div>').join('');
+        const points=c.points.map(b=>'<button type="button" data-day-event="'+escapeHtml(b.e.id)+'" class="block w-full text-left text-xs p-2 border border-slate-700 rounded hover:text-[#e5b55c]">'+(b.start===null?'Ohne Uhrzeit':label(b.start))+' · '+escapeHtml(b.e.title)+reminderBadge(b.e)+' (Dauer offen) ✎</button>').join('');
         const deadlines=ts.filter(t=>t.assignee===c.role).map(t=>'<button class="block text-left text-xs p-2 border border-slate-700 rounded w-full" data-day-task="'+escapeHtml(t.id)+'">✓ '+escapeHtml(t.deadline.slice(11,16))+' · '+escapeHtml(t.title)+'</button>').join('');
         return head+ranges+'<div style="grid-column:'+col+';grid-row:'+(shared.length+1)+'" class="min-w-0 space-y-1">'+points+deadlines+'</div>';
       }).join('');
@@ -5637,7 +5638,15 @@
       document.getElementById('cal-end-time').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     }
         const REMINDER_OPTIONS = [0,5,15,30,60,120,240,1440,2880,4320,10080,20160];
-    const reminderDefaults = kind => ({enabled:true,offsets:kind==='cal'?[60,15]:[1440,60],recipient:'assignee'});
+    const baseReminderDefaults = kind => ({enabled:true,offsets:kind==='cal'?[60,15]:[1440,60],recipient:'assignee'});
+    function reminderDefaults(kind){try{const d=JSON.parse(localStorage.getItem('dominion_test_reminder_defaults_'+currentRole+'_'+kind)||'null');if(d&&Array.isArray(d.offsets))return d;}catch(e){}return baseReminderDefaults(kind);}
+    function reminderBadge(item){const d=item.reminders;const n=d?(d.enabled?Object.values(d.offsets||{}).length:0):(item.reminderMinutes!=null?1:0);return n?' <span class="text-xs text-amber-300" title="Eingerichtete Erinnerungen">🔔 '+n+'</span>':'';}
+    function renderReminderDefaultsPanel(){
+      const root=document.getElementById(currentRole==='Master'?'master-reminder-defaults':'daisy-reminder-defaults');
+      if(!root)return;
+      root.innerHTML=['task','cal'].map(k=>'<div class="space-y-1"><strong class="text-xs">'+(k==='task'?'Aufgaben':'Termine')+'</strong><label class="block text-xs"><input type="checkbox" data-default-enabled="'+k+'" '+(reminderDefaults(k).enabled?'checked':'')+'> Standardmäßig aktiv</label><div class="flex flex-wrap gap-2">'+REMINDER_OPTIONS.map(n=>'<label class="text-xs"><input type="checkbox" data-default-kind="'+k+'" value="'+n+'" '+(reminderDefaults(k).offsets.includes(n)?'checked':'')+'> '+reminderLabel(n)+'</label>').join('')+'</div></div>').join('')+'<button type="button" class="px-3 py-2 rounded bg-white/10 text-xs" data-save-reminder-defaults>Standardwerte speichern</button>';
+      root.querySelector('[data-save-reminder-defaults]').onclick=()=>{try{for(const k of ['task','cal']){const offsets=[...root.querySelectorAll('[data-default-kind="'+k+'"]:checked')].map(e=>Number(e.value));localStorage.setItem('dominion_test_reminder_defaults_'+currentRole+'_'+k,JSON.stringify({enabled:root.querySelector('[data-default-enabled="'+k+'"]').checked,offsets,recipient:'assignee'}));}showToast('Standardwerte auf diesem Gerät gespeichert.');}catch(e){showToast('Standardwerte konnten nicht gespeichert werden.','error');}};
+    }
     function reminderLabel(n){return n===0?'Zum Zeitpunkt':n%1440===0?(n/1440)+' Tag(e) vorher':n%60===0?(n/60)+' Stunde(n) vorher':n+' Minuten vorher';}
     function renderReminderEditor(kind,item){
       const root=document.getElementById(kind+'-reminder-editor');
@@ -6527,7 +6536,7 @@
         const reviewButtons = '';
         const lock = currentRole === 'Master' ? '<button class="px-2 py-1 rounded-lg bg-white/10" title="'+(t.masterLocked?'Aufgabe entsperren':'Aufgabe sperren')+'" onclick="toggleTaskMasterLock(\''+t.id+'\')">'+(t.masterLocked?'🔒':'🔓')+'</button>' : (t.masterLocked?'<span title="Durch Master gesperrt">🔒</span>':'');
         const edit = canChangeEntry('aufgaben','edit',t) && status === 'open' ? '<button onclick="editTask(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-white/10">Bearbeiten</button>' : '';
-        return '<div tabindex="-1" id="task-card-' + escapeHtml(t.id) + '" class="focus:ring-2 focus:ring-amber-400 rounded-xl border ' + style[2] + ' bg-white/[0.03] p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><strong class="text-sm">' + escapeHtml(t.itemNumber ? t.itemNumber+' · '+t.title : t.title) + '</strong>' + lock + badgeMark("aufgaben",t.id) + '<span class="text-xs ' + style[1] + '">' + style[0] + '</span></div><p class="text-xs text-slate-400">' + escapeHtml(t.desc || '') + '</p><div class="text-xs text-slate-400">Für: ' + escapeHtml(getDisplayName(t.assignee || 'Master')) + ' · Frist: ' + (t.deadline ? new Date(t.deadline).toLocaleString('de-DE') : 'Keine (Altbestand)') + '</div>' + (t.assignee === 'Daisy' ? '<div class="text-xs text-slate-400">+' + rewardAmount(t.plusPoints) + ' / −' + rewardAmount(t.minusPoints) + ' Punkte pro Fristversäumnis</div>' : '') + (t.reportedAt ? '<div class="text-xs text-amber-300">Gemeldet: ' + new Date(t.reportedAt).toLocaleString('de-DE') + '</div>' : '') + (t.closureComment ? '<p class="text-xs text-amber-200">Kommentar zum Abschluss: ' + escapeHtml(t.closureComment) + '</p>' : '') + ((t.history||[]).some(h=>h.event==='Frist verlängert') ? '<details class="text-xs text-slate-400"><summary>Fristverlauf</summary>'+t.history.filter(h=>h.event==='Frist verlängert').map(h=>'<p class="mt-1">'+escapeHtml(h.previousDeadline?new Date(h.previousDeadline).toLocaleString('de-DE'):'Keine')+' → '+escapeHtml(new Date(h.deadline).toLocaleString('de-DE'))+(h.comment?' · '+escapeHtml(h.comment):'')+'</p>').join('')+'</details>':'') + '<div class="flex flex-wrap gap-2 text-xs">' + buttons + reviewButtons + edit + (currentRole === 'Master' ? '<button onclick="openTaskClosure(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-white/10"' + (['done','rejected'].includes(status) ? ' title="Abschluss korrigieren" aria-label="Abschluss korrigieren">✎' : '>Aufgabe entscheiden') + '</button>' : '') + '</div></div>';
+        return '<div tabindex="-1" id="task-card-' + escapeHtml(t.id) + '" class="focus:ring-2 focus:ring-amber-400 rounded-xl border ' + style[2] + ' bg-white/[0.03] p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><strong class="text-sm">' + escapeHtml(t.itemNumber ? t.itemNumber+' · '+t.title : t.title) + '</strong>' + reminderBadge(t) + lock + badgeMark("aufgaben",t.id) + '<span class="text-xs ' + style[1] + '">' + style[0] + '</span></div><p class="text-xs text-slate-400">' + escapeHtml(t.desc || '') + '</p><div class="text-xs text-slate-400">Für: ' + escapeHtml(getDisplayName(t.assignee || 'Master')) + ' · Frist: ' + (t.deadline ? new Date(t.deadline).toLocaleString('de-DE') : 'Keine (Altbestand)') + '</div>' + (t.assignee === 'Daisy' ? '<div class="text-xs text-slate-400">+' + rewardAmount(t.plusPoints) + ' / −' + rewardAmount(t.minusPoints) + ' Punkte pro Fristversäumnis</div>' : '') + (t.reportedAt ? '<div class="text-xs text-amber-300">Gemeldet: ' + new Date(t.reportedAt).toLocaleString('de-DE') + '</div>' : '') + (t.closureComment ? '<p class="text-xs text-amber-200">Kommentar zum Abschluss: ' + escapeHtml(t.closureComment) + '</p>' : '') + ((t.history||[]).some(h=>h.event==='Frist verlängert') ? '<details class="text-xs text-slate-400"><summary>Fristverlauf</summary>'+t.history.filter(h=>h.event==='Frist verlängert').map(h=>'<p class="mt-1">'+escapeHtml(h.previousDeadline?new Date(h.previousDeadline).toLocaleString('de-DE'):'Keine')+' → '+escapeHtml(new Date(h.deadline).toLocaleString('de-DE'))+(h.comment?' · '+escapeHtml(h.comment):'')+'</p>').join('')+'</details>':'') + '<div class="flex flex-wrap gap-2 text-xs">' + buttons + reviewButtons + edit + (currentRole === 'Master' ? '<button onclick="openTaskClosure(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-white/10"' + (['done','rejected'].includes(status) ? ' title="Abschluss korrigieren" aria-label="Abschluss korrigieren">✎' : '>Aufgabe entscheiden') + '</button>' : '') + '</div></div>';
       }).join('') || '<p class="text-xs text-slate-400">Noch keine Aufgaben vorhanden.</p>';
     }
     // Selection is local and provisional until an RTDB ledger transaction commits.
