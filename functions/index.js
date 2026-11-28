@@ -148,6 +148,10 @@ exports.setTestPushPreference = onCall({region:REGION,maxInstances:2,enforceAppC
 // These listeners do not modify app data and are scoped to the isolated test room.
 async function notifyOtherRole(sender, recipient, title, body, kind, preferenceKey = kind) {
   if (!ROLES.has(sender) || !ROLES.has(recipient) || sender === recipient) return;
+  return notifyRole(recipient,title,body,kind,preferenceKey);
+}
+async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
+  if (!ROLES.has(recipient)) return;
   if (!PUSH_EVENTS.has(preferenceKey)) return;
   const preference=await getDatabase().ref(PUSH_PREF_PATH+'/'+recipient+'/'+preferenceKey).get();
   if (preference.val() === false) { logger.info('test_push_preference_disabled',{recipient,preferenceKey}); return; }
@@ -313,4 +317,68 @@ exports.notifyTestRewards = onValueWritten({
     await notifyOtherRole(actor,otherRole(actor),'Belohnungen und Einlösungen',
       old?'Einlösung abgeschlossen':'Neue Einlösung','rewards');
   }
+});
+
+ 
+// TEST only. Local calendar and datetime-local fields use Europe/Berlin.
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { createHash } = require('node:crypto');
+const reminderZone = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function reminderTime(value) {
+  if(typeof value!=='string')return NaN;
+  if(/(?:Z|[+-]\d\d:\d\d)$/.test(value))return Date.parse(value);
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if(!m)return NaN;
+  const target=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+  // Validate both possible offsets, reject nonexistent spring-forward times,
+  // choose the earlier occurrence in the autumn overlap.
+  for(const offset of [120,60]){
+    const candidate=target-offset*60000;
+    const p=Object.fromEntries(reminderZone.formatToParts(candidate).map(x=>[x.type,x.value]));
+    if(Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)===target)return candidate;
+  }
+  return NaN;
+}
+function reminderCandidates(room,now){
+  const result=new Map();
+  for(const [kind,items] of [['taskReminder',room.mgmt?.aufgaben],['calendarReminder',room.kalender]]){
+    for(const item of Object.values(items||{})){
+      if(!item||typeof item.id!=='string')continue;
+      const task=kind==='taskReminder';
+      if(task&&item.status!=='open')continue;
+      // Old single-value reminders were never active server-side: only explicit new configurations.
+      const d=item.reminders;if(!d?.enabled)continue;
+      const at=reminderTime(task?item.deadline:item.date+'T'+(item.time||'00:00'));
+      if(!Number.isFinite(at))continue;
+      const recipients=d.recipient==='both'?[...ROLES]:d.recipient==='assignee'?[task?item.assignee:item.owner]:[d.recipient];
+      for(const offset of new Set(Object.values(d.offsets||{}))){
+        if(![0,5,15,30,60,120,240,1440,2880,4320,10080,20160].includes(offset))continue;
+        const due=at-offset*60000;
+        if(due>now||due<=now-120000)continue;
+        for(const recipient of recipients.filter(r=>ROLES.has(r))){
+          const identity=task?item.id:(item.groupId||item.id);
+          const key=createHash('sha256').update(JSON.stringify([kind,identity,at,offset,recipient])).digest('hex');
+          result.set(key,{key,kind,recipient,at,due,title:String(item.title||''),id:item.id});
+        }
+      }
+    }
+  }
+  return [...result.values()];
+}
+exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Europe/Berlin',region:REGION,maxInstances:1,retryCount:0},async()=>{
+  const db=getDatabase(),now=Date.now();
+  const roomRef=db.ref('rooms/'+ROOM), ledger=db.ref('reminderDispatch/'+ROOM);
+  const room=(await roomRef.get()).val()||{};
+  for(const candidate of reminderCandidates(room,now)){
+    // Recheck current item and recipient before claiming a delivery.
+    const current=(await roomRef.get()).val()||{};
+    if(!reminderCandidates(current,Date.now()).some(x=>x.key===candidate.key))continue;
+    const claim=await ledger.child(candidate.key).transaction(v=>v==null?{claimedAt:now}:undefined);
+    if(!claim.committed)continue;
+    try{
+      await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',candidate.title,candidate.kind);
+    }catch(error){logger.error('test_reminder_delivery_failed',{key:candidate.key,error:String(error)});}
+  }
+  const old=await ledger.orderByChild('claimedAt').endAt(now-30*86400000).limitToFirst(100).get();
+  if(old.exists()){const updates={};old.forEach(x=>{updates[x.key]=null;});await ledger.update(updates);}
 });
