@@ -3473,6 +3473,7 @@
     // Database listeners start only after Firebase has restored a verified session.
     // This avoids permission errors when the database rules become restrictive.
     function detachRoleSync() {
+      stopPresence();
       if (firebaseDbRef) { firebaseDbRef.off(); firebaseDbRef.child('chatV2').off(); }
       firebaseDbRef = null;
       productionRoomLoaded = false;
@@ -3483,6 +3484,7 @@
     function updateAuthenticatedFirebaseSync() {
       if (!testAuthUser || testAuthRole !== currentRole || !currentRole) { detachRoleSync(); return; }
       if (!firebaseDbRef && firebaseRoomPathPending) attachFirebaseListener(firebaseRoomPathPending);
+      startPresence();
     }
 
     function attachFirebaseListener(safeRoomPath) {
@@ -3955,6 +3957,7 @@
     function logoutRole() {
       if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       if (!profileCanLeave()) return;
+      stopPresence();
       clearProfilePreview();
       masterToDaisyBypass = currentRole === 'Master';
       currentRole = null;
@@ -4205,15 +4208,57 @@
       switchTab('profil'); if(activeTab!=='profil')return;
       selectProfilePerson(role);openProfileSection('basis');
     }
+    let presenceContext=null;
+    function stopPresence(){
+      const c=presenceContext;presenceContext=null;
+      if(!c)return;
+      clearInterval(c.timer);document.removeEventListener('visibilitychange',c.publish);
+      c.connectedRef.off('value',c.connection);c.root.off('value',c.receive);c.offsetRef.off('value',c.clock);
+      if(c.session)c.session.remove().catch(e=>console.warn('Presence cleanup',e));
+      renderHeaderAvatars();
+    }
+    function startPresence(){
+      if(!currentRole||!testAuthUser||testAuthRole!==currentRole||!firebaseDbRef||firebaseRoomPathPending!==DEFAULT_ROOM_CODE||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(presenceContext?.role===currentRole)return;
+      stopPresence();
+      const db=roleFirebaseApp().database(),role=currentRole;
+      const c={role,root:db.ref('presence/'+DEFAULT_ROOM_CODE),connectedRef:db.ref('.info/connected'),offsetRef:db.ref('.info/serverTimeOffset'),offset:0,connected:false,ready:false,session:null,data:{},generation:0};
+      presenceContext=c;
+      const valid=()=>presenceContext===c&&currentRole===role&&testAuthRole===role;
+      c.publish=()=>{if(!valid()||!c.connected||!c.session||!c.armed)return;c.session.set({state:document.visibilityState==='visible'?'active':'background',updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(e=>{if(valid()){c.ready=false;renderHeaderAvatars();}console.warn('Presence write',e);});};
+      c.connection=async snap=>{
+        if(!valid())return;
+        const gen=++c.generation;c.connected=snap.val()===true;c.armed=false;c.ready=false;c.session=null;renderHeaderAvatars();
+        if(!c.connected)return;
+        const session=c.root.child(role).push();c.session=session;
+        try{await session.onDisconnect().remove();if(!valid()||gen!==c.generation){session.remove().catch(()=>{});return;}c.armed=true;c.publish();await c.root.once('value');if(valid()&&gen===c.generation){c.ready=true;renderHeaderAvatars();}}
+        catch(e){console.warn('Presence connection',e);}
+      };
+      c.receive=snap=>{if(valid()){c.data=snap.val()||{};renderHeaderAvatars();}};
+      c.clock=snap=>{if(valid()){c.offset=Number(snap.val())||0;renderHeaderAvatars();}};
+      c.root.on('value',c.receive,e=>{if(valid()){c.ready=false;renderHeaderAvatars();}console.warn('Presence read',e);});
+      c.offsetRef.on('value',c.clock);c.connectedRef.on('value',c.connection);
+      document.addEventListener('visibilitychange',c.publish);
+      c.timer=setInterval(()=>{if(valid()){c.publish();renderHeaderAvatars();}},30000);
+    }
+    function presenceStatus(role){
+      const c=presenceContext;if(!c?.connected||!c.ready)return 'unknown';
+      const now=Date.now()+c.offset;
+      const sessions=Object.values(c.data[role]||{}).filter(v=>v&&typeof v.updatedAt==='number'&&v.updatedAt<=now+5000&&now-v.updatedAt<=90000);
+      return sessions.some(v=>v.state==='active')?'active':sessions.some(v=>v.state==='background')?'background':'offline';
+    }
     function renderHeaderAvatars(){
       if(!currentRole)return;
       for(const role of ['Master','Daisy']){
         const own=role===currentRole, name=getDisplayName(role), img=document.getElementById('header-avatar-'+role), btn=document.getElementById('header-person-'+role);
         const src=profileAvatarSrc(own?profilePreview:{});
         if(img.getAttribute('src')!==src)img.src=src;
-        img.style.borderColor=own?'#e5b55c':'#64748b';
+        const status=presenceStatus(role);
+        img.style.borderColor=({active:'#4ade80',background:'#c9973e',offline:'#64748b',unknown:'#64748b'})[status];
+        img.style.filter=status==='offline'?'grayscale(1)':status==='unknown'?'grayscale(.6)':'none';
+        img.style.boxShadow=status==='active'?'0 0 8px #4ade8080':'none';
         document.getElementById('header-name-'+role).textContent=name;
-        btn.title=name+(own?' – angemeldete Rolle':' – Profil öffnen')+' (Anwesenheit noch nicht aktiv)';
+        btn.title=name+' – '+({active:'Aktiv',background:'Online',offline:'Offline',unknown:'Status unbekannt'})[status]+(own?' (eigene Rolle)':'');
         btn.setAttribute('aria-label',btn.title);
       }
     }
