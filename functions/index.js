@@ -133,7 +133,7 @@ exports.getTestPushPreferences = onCall({region:REGION,maxInstances:2,enforceApp
   const role=verifiedRole(request);
   const snapshot=await getDatabase().ref(PUSH_PREF_PATH+'/'+role).get();
   const saved=snapshot.val() || {};
-  return {preferences:Object.fromEntries([...PUSH_EVENTS].map(key=>[key,saved[key]!==false]))};
+  return {preferences:Object.fromEntries([...PUSH_EVENTS].map(key=>[key,saved[key]!==false])),reminderDefaults:saved.reminderDefaults||null};
 });
 exports.setTestPushPreference = onCall({region:REGION,maxInstances:2,enforceAppCheck:true},async request => {
   const role=verifiedRole(request);
@@ -142,6 +142,18 @@ exports.setTestPushPreference = onCall({region:REGION,maxInstances:2,enforceAppC
     throw new HttpsError('invalid-argument','Invalid push preference.');
   await getDatabase().ref(PUSH_PREF_PATH+'/'+role+'/'+event).set(enabled);
   return {saved:true};
+});
+
+const REMINDER_OFFSETS = new Set([0,5,15,30,60,120,240,1440,2880,4320,10080,20160]);
+exports.setTestReminderDefaults = onCall({region:REGION,maxInstances:2,enforceAppCheck:true},async request=>{
+  const role=verifiedRole(request), data=request.data||{}, result={};
+  for(const kind of ['task','cal']){
+    const d=data[kind];
+    if(!d||typeof d.enabled!=='boolean'||!Array.isArray(d.offsets)||d.offsets.length>12||!d.offsets.every(n=>REMINDER_OFFSETS.has(n)))throw new HttpsError('invalid-argument','Invalid reminder defaults.');
+    result[kind]={enabled:d.enabled,offsets:[...new Set(d.offsets)],recipient:'assignee'};
+  }
+  await getDatabase().ref(PUSH_PREF_PATH+'/'+role+'/reminderDefaults').set(result);
+  return {saved:true,defaults:result};
 });
 
 // Reuse the existing test FCM device registry and delivery mechanism.
