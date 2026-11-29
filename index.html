@@ -7390,33 +7390,35 @@
       const baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
       ruleMovePending=true;
-      let saved=null,previous=null;
+      let saved=null,previous=null;const at=Date.now(),eventId=undo?ruleUndo?.id:id;
       try{
-        const result=await ref.child('mgmt/regeln').transaction(current=>{
+        const result=await ref.transaction(room=>{
+          if(!room)return;const current=room.mgmt?.regeln;
           if(ref!==firebaseDbRef||currentRole!==role||!sameRemoteValue(current||[],baseline))return;
           try{
             const rows=DominionRuleTree.normalize(current);
-            if(undo){if(!ruleUndo||!sameRemoteValue(current,ruleUndo.after))return;saved=ruleUndo.before;return saved;}
+            if(undo){if(!ruleUndo||!sameRemoteValue(current,ruleUndo.after))return;saved=ruleUndo.before;room.mgmt.regeln=saved;recordRuleChange(room,rows,saved,role,'Verschiebung rückgängig',at,eventId);return room;}
             const plan=Array.isArray(direction)?direction:ruleMovePlan(rows,id,direction);if(!plan)return;
-            previous=rows;saved=DominionRuleTree.move(rows,id,...plan,role);return saved;
+            previous=rows;saved=DominionRuleTree.move(rows,id,...plan,role);room.mgmt.regeln=saved;recordRuleChange(room,rows,saved,role,'Regelzweig verschoben',at,id);return room;
           }catch(e){return;}
         },undefined,false);
         if(!result.committed)throw Error('Serverstand geändert oder Verschiebung nicht möglich.');
-        ruleUndo=undo?null:{before:previous,after:result.snapshot.val()};
+        ruleUndo=undo?null:{before:previous,after:result.snapshot.val().mgmt.regeln,id};
         showToast(undo?'Verschiebung rückgängig gemacht.':'Regelzweig verschoben.');
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function toggleRuleLock(id,branchLock){
       if(currentRole!=='Master'||ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
-      const ref=firebaseDbRef,baseline=lastRemoteRawState?.mgmt?.regeln||[];
+      const ref=firebaseDbRef,baseline=lastRemoteRawState?.mgmt?.regeln||[],at=Date.now();
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
       ruleMovePending=true;
       try{
-        const result=await ref.child('mgmt/regeln').transaction(current=>{
+        const result=await ref.transaction(room=>{
+          if(!room)return;const current=room.mgmt?.regeln;
           if(ref!==firebaseDbRef||currentRole!=='Master'||!sameRemoteValue(current||[],baseline))return;
           const rows=DominionRuleTree.normalize(current),item=rows.find(x=>x.id===id);if(!item)return;
-          const field=branchLock?'branchLocked':'masterLocked';item[field]=!item[field];return rows;
+          const field=branchLock?'branchLocked':'masterLocked';item[field]=!item[field];room.mgmt.regeln=rows;recordRuleChange(room,current,rows,'Master',(branchLock?'Zweigsperre':'Einzelsperre')+(item[field]?' gesetzt':' aufgehoben'),at,id);return room;
         },undefined,false);
         if(!result.committed)throw Error('Serverstand geändert.');
         ruleUndo=null;showToast('Regelsperre aktualisiert.');
