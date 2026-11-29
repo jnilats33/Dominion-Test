@@ -7202,6 +7202,7 @@
               }else if(request.category==='regeln'&&request.ruleOperation==='move'){
                 const rows=DominionRuleTree.normalize(next.mgmt.regeln);
                 if(!sameRemoteValue(rows.map(x=>[x.id,x.parentId||'']),request.ruleStructure))return;
+                if(!request.ruleApprovalBaseline||!sameRemoteValue(ruleMoveApprovalBaseline(rows,request.item.id,request.destinationParent,next.permissions?.regeln),request.ruleApprovalBaseline))return;
                 try{next.mgmt.regeln=DominionRuleTree.move(rows,request.item.id,request.destinationParent||null,request.destinationBefore||null,'Master');}catch(e){return;}
               }else if(request.category==='regeln'&&request.ruleOperation==='edit'){
                 const rows=DominionRuleTree.normalize(next.mgmt.regeln);
@@ -7508,6 +7509,14 @@
       }catch(e){showToast(e.message,'error');return false;}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
+    function ruleMoveApprovalBaseline(rows,id,parentId,permissions){
+      const branch=DominionRuleTree.descendants(rows,id),map=new Map(rows.map(x=>[x.id,x]));
+      for(const start of [id,parentId]){
+        let row=map.get(start);
+        while(row){branch.add(row.id);row=map.get(row.parentId);}
+      }
+      return {locks:rows.filter(x=>branch.has(x.id)).map(x=>[x.id,!!x.masterLocked,!!x.branchLocked,x.createdBy||'']),permissions:['visible','reviewRequired','editOwn','editOthers','edit'].map(k=>permissions?.[k]??null)};
+    }
     async function proposeRuleMove(item,direction){
       if(currentRole!=='Daisy'||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),plan=ruleMovePlan(rows,item.id,direction);if(!plan)return;
@@ -7534,7 +7543,7 @@
           }
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
-          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'move',ruleStructure:structure,destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
+          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'move',ruleStructure:structure,ruleApprovalBaseline:ruleMoveApprovalBaseline(live,item.id,plan[0],p),destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Struktur oder Berechtigung inzwischen geändert.');
         showToast('Umgliederung gespeichert oder zur Prüfung eingereicht.');
