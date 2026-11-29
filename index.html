@@ -7388,7 +7388,7 @@
           try{
             const rows=DominionRuleTree.normalize(current);
             if(undo){if(!ruleUndo||!sameRemoteValue(current,ruleUndo.after))return;saved=ruleUndo.before;return saved;}
-            const plan=ruleMovePlan(rows,id,direction);if(!plan)return;
+            const plan=Array.isArray(direction)?direction:ruleMovePlan(rows,id,direction);if(!plan)return;
             previous=rows;saved=DominionRuleTree.move(rows,id,...plan,role);return saved;
           }catch(e){return;}
         },undefined,false);
@@ -7510,6 +7510,34 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
+    function attachRuleDrag(grip,item,rows,listEl){
+      let start=null,active=false,timer=null,target=null;
+      grip.style.touchAction='none';
+      const clear=()=>{clearTimeout(timer);if(target)target.classList.remove('ring-2','ring-amber-400');target=null;start=null;active=false;};
+      grip.addEventListener('pointerdown',e=>{
+        if(e.button!==0||ruleMovePending)return;
+        start={x:e.clientX,y:e.clientY,id:e.pointerId};grip.setPointerCapture(e.pointerId);
+        timer=setTimeout(()=>{if(start)active=true;},e.pointerType==='touch'?350:0);
+      });
+      grip.addEventListener('pointermove',e=>{
+        if(!start||e.pointerId!==start.id)return;
+        if(!active){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>12)clear();return;}
+        const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-rule-id]');
+        const valid=el&&listEl.contains(el)&&!DominionRuleTree.descendants(rows,item.id).has(el.dataset.ruleId)?el:null;
+        if(target!==valid){if(target)target.classList.remove('ring-2','ring-amber-400');target=valid;if(target)target.classList.add('ring-2','ring-amber-400');}
+      });
+      grip.addEventListener('pointerup',e=>{
+        if(!start||e.pointerId!==start.id)return;
+        const dest=active&&target?rows.find(x=>x.id===target.dataset.ruleId):null;
+        const rect=target?.getBoundingClientRect();clear();
+        if(!dest||!rect)return;
+        const fraction=(e.clientY-rect.top)/rect.height;
+        const peers=rows.filter(x=>x.parentId===dest.parentId&&x.id!==item.id);
+        const plan=fraction<0.25?[dest.parentId,dest.id]:fraction>0.75?[dest.parentId,peers[peers.findIndex(x=>x.id===dest.id)+1]?.id||null]:[dest.id,null];
+        commitRuleMove(item.id,plan);
+      });
+      grip.addEventListener('pointercancel',clear);grip.addEventListener('lostpointercapture',clear);
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7524,7 +7552,7 @@
       for(const item of rows){
         if(hidden.has(item.parentId)){hidden.add(item.id);continue;}
         const card=document.createElement('div');card.className='p-3 rounded-xl bg-white/[0.03] border border-slate-800 mb-2';
-        card.style.marginLeft=Math.min(item.depth*12,72)+'px';card.id='item-'+item.id;
+        card.style.marginLeft=Math.min(item.depth*12,72)+'px';card.id='item-'+item.id;card.dataset.ruleId=item.id;
         const head=document.createElement('div');head.className='flex items-center gap-2';
         if(rows.some(r=>r.parentId===item.id))head.append(button(collapsedRuleIds.has(item.id)?'▸':'▾','Unterregeln ein-/ausklappen',()=>{if(collapsedRuleIds.has(item.id))collapsedRuleIds.delete(item.id);else collapsedRuleIds.add(item.id);renderVerwaltung();}));
         if(collapsedRuleIds.has(item.id))hidden.add(item.id);
@@ -7539,6 +7567,7 @@
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
           if(hasPermission('regeln','add'))controls.append(button('+ Unterregel','Unterregel anlegen oder vorschlagen',()=>addRuleChild(item)));
+          if(currentRole==='Master'){const grip=button('⠿','Ziehen: oben/unten neben Regel, Mitte als Unterregel',()=>{});grip.style.cursor='grab';attachRuleDrag(grip,item,rows,listEl);controls.prepend(grip);}
           card.append(controls);
         }
         listEl.append(card);
