@@ -169,7 +169,8 @@ async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
   if (preference.val() === false) { logger.info('test_push_preference_disabled',{recipient,preferenceKey}); return; }
   const snapshot = await getDatabase().ref(`pushDevices/${ROOM}/${recipient}`).get();
   const devices = Object.entries(snapshot.val() || {}).filter(([, value]) => typeof value?.token === 'string');
-  if (!devices.length) return;
+  logger.info('test_push_device_count',{kind,recipient,count:devices.length});
+  if (!devices.length) { logger.info('test_push_no_devices',{kind,recipient}); return; }
   const selected = devices.slice(0, 500);
   const response = await getMessaging().sendEachForMulticast({
     tokens: selected.map(([, value]) => value.token),
@@ -208,10 +209,13 @@ exports.notifyTestTaskCreated = onValueWritten({
   instance: 'dominionapp-45bfa-default-rtdb',
   region: REGION, maxInstances: 2, retry: false,
 }, async (event) => {
-  const created = newEntries(event.data.before.val(), event.data.after.val());
+  const before=event.data.before.val(), after=event.data.after.val();
+  const created = newEntries(before, after);
+  logger.info('test_task_created_scan',{beforeArray:Array.isArray(before),afterArray:Array.isArray(after),beforeCount:Object.keys(before||{}).length,afterCount:Object.keys(after||{}).length,createdCount:created.length});
   for (const task of created.slice(0, 20)) {
     const sender = task.createdBy;
-    if (!ROLES.has(sender) || task.assignee !== otherRole(sender)) continue;
+    logger.info('test_task_created_candidate',{id:task.id,sender:ROLES.has(sender)?sender:'invalid',recipient:ROLES.has(task.assignee)?task.assignee:'invalid'});
+    if (!ROLES.has(sender) || task.assignee !== otherRole(sender)) { logger.info('test_task_created_skipped',{id:task.id,reason:'role_mismatch'}); continue; }
     await notifyOtherRole(sender, task.assignee, 'Neue Aufgabe für dich',
       `${sender} hat dir eine Aufgabe zugewiesen: ${task.title || 'Ohne Titel'}`, 'task', 'task');
   }
@@ -351,7 +355,7 @@ function reminderTime(value) {
   }
   return NaN;
 }
-function reminderCandidates(room,now){
+function reminderCandidates(room,now,diagnose=false){
   const result=new Map();
   for(const [kind,items] of [['taskReminder',room.mgmt?.aufgaben],['calendarReminder',room.kalender]]){
     for(const item of Object.values(items||{})){
@@ -366,6 +370,7 @@ function reminderCandidates(room,now){
       for(const offset of new Set(Object.values(d.offsets||{}))){
         if(![0,5,15,30,60,120,240,1440,2880,4320,10080,20160].includes(offset))continue;
         const due=at-offset*60000;
+        if(diagnose && Math.abs(due-now)<=180000) logger.info('test_reminder_evaluation',{id:item.id,kind,offset,due,now,configuredAt:d.configuredAt||null,eligible:!(due>now||due<=now-120000||(Number.isFinite(d.configuredAt)&&due<d.configuredAt))});
         if(due>now||due<=now-120000||(Number.isFinite(d.configuredAt)&&due<d.configuredAt))continue;
         for(const recipient of recipients.filter(r=>ROLES.has(r))){
           const identity=task?item.id:(item.groupId||item.id);
@@ -381,12 +386,13 @@ exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Eur
   const db=getDatabase(),now=Date.now();
   const roomRef=db.ref('rooms/'+ROOM), ledger=db.ref('reminderDispatch/'+ROOM);
   const room=(await roomRef.get()).val()||{};
-  for(const candidate of reminderCandidates(room,now)){
+  for(const candidate of reminderCandidates(room,now,true)){
+    logger.info('test_reminder_candidate',{id:candidate.id,kind:candidate.kind,recipient:candidate.recipient,due:candidate.due});
     // Recheck current item and recipient before claiming a delivery.
     const current=(await roomRef.get()).val()||{};
-    if(!reminderCandidates(current,Date.now()).some(x=>x.key===candidate.key))continue;
+    if(!reminderCandidates(current,Date.now()).some(x=>x.key===candidate.key)){logger.info('test_reminder_skipped',{id:candidate.id,reason:'recheck',due:candidate.due});continue;}
     const claim=await ledger.child(candidate.key).transaction(v=>v==null?{claimedAt:now}:undefined);
-    if(!claim.committed)continue;
+    if(!claim.committed){logger.info('test_reminder_skipped',{id:candidate.id,reason:'already_claimed',due:candidate.due});continue;}
     try{
       await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',candidate.title,candidate.kind);
     }catch(error){logger.error('test_reminder_delivery_failed',{key:candidate.key,error:String(error)});}
