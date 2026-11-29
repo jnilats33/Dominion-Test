@@ -15,16 +15,26 @@ function tree(input){
  visit(null,'',0);return out;
 }
 function locked(rows,id){const map=new Map(rows.map(x=>[x.id,x]));let r=map.get(id);if(!r)return true;if(r.masterLocked||r.branchLocked)return true;while(r.parentId){r=map.get(r.parentId);if(r.branchLocked)return true;}return false;}
+function branchLocked(rows,id){const map=new Map(rows.map(x=>[x.id,x]));let r=map.get(id);while(r){if(r.branchLocked)return true;r=map.get(r.parentId);}return false;}
 function descendants(rows,id){const set=new Set([id]);let changed=true;while(changed){changed=false;for(const r of rows)if(set.has(r.parentId)&&!set.has(r.id)){set.add(r.id);changed=true;}}return set;}
 function move(input,id,parentId,beforeId,role,canEdit){
  const rows=normalize(input),r=rows.find(x=>x.id===id),branch=descendants(rows,id);
  if(!r||branch.has(parentId)||parentId&&!rows.some(x=>x.id===parentId))throw Error('Invalid destination');
- if(role!=='Master'&&([...branch].some(x=>locked(rows,x)||!canEdit(rows.find(y=>y.id===x)))||parentId&&locked(rows,parentId)))throw Error('Rule locked or permission denied');
+ if(role!=='Master'&&([...branch].some(x=>locked(rows,x)||!canEdit(rows.find(y=>y.id===x)))||parentId&&branchLocked(rows,parentId)))throw Error('Rule locked or permission denied');
  const rest=rows.filter(x=>x.id!==id);
  const i=beforeId==null?rest.length:rest.findIndex(x=>x.id===beforeId&&x.parentId===(parentId||null));
  if(i<0)throw Error('Invalid sibling');
  rest.splice(i,0,{...r,parentId:parentId||null});return normalize(rest);
 }
-const api={normalize,tree,locked,descendants,move};
+function remove(input,id,mode,role,canDelete){
+ const rows=normalize(input),target=rows.find(x=>x.id===id);
+ if(!target||!['branch','promote'].includes(mode))throw Error('Invalid deletion');
+ const branch=descendants(rows,id);
+ if(role!=='Master'&&rows.some(x=>branch.has(x.id)&&(locked(rows,x.id)||!canDelete(x))))throw Error('Rule locked or permission denied');
+ if(mode==='branch')return rows.filter(x=>!branch.has(x.id));
+ const children=rows.filter(x=>x.parentId===id).map(x=>({...x,parentId:target.parentId}));
+ return normalize(rows.flatMap(x=>x.id===id?children:x.parentId===id?[]:[x]));
+}
+const api={normalize,tree,locked,branchLocked,descendants,move,remove};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominionRuleTree=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
