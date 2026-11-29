@@ -3052,6 +3052,8 @@
       delete stateWithoutChat.chat;
       delete stateWithoutChat.chatV2;
       delete stateWithoutChat.fcmToken;
+      // Rule history is transaction-owned; generic collection saves must never replace it.
+      delete stateWithoutChat.ruleHistory;
       for (const [key, value] of Object.entries(stateWithoutChat)) {
         if (key === 'firebase' || key === 'version') continue;
         const baseline = lastRemoteState[key] === undefined ? null : lastRemoteState[key];
@@ -7617,7 +7619,7 @@
     }
     let ruleHistoryOpen=false;
     function renderRuleHistory(listEl){
-      const history=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(Boolean);
+      const history=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(Boolean).sort((a,b)=>Number(b.at||0)-Number(a.at||0));
       const section=document.createElement('details');section.className='rounded-xl border border-slate-700 p-3 mt-3';section.open=ruleHistoryOpen;
       section.addEventListener('toggle',()=>{ruleHistoryOpen=section.open;if(section.open)acknowledgeRuleHistory(history.slice(0,100).map(x=>x.id));});
       const summary=document.createElement('summary');summary.className='cursor-pointer font-semibold text-amber-300';summary.textContent='Regelhistorie ('+history.length+')'+(ruleUnreadEvents().length?' · '+ruleUnreadEvents().length+' neu':'');section.append(summary);
