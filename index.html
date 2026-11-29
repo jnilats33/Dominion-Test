@@ -7391,8 +7391,14 @@
     let ruleEditMode = false;
     function recordRuleChange(room,before,after,role,action,at,id){
       const old=DominionRuleTree.tree(before),next=DominionRuleTree.tree(after),map=new Map(old.map(x=>[x.id,x]));
-      const changes=next.filter(x=>!map.has(x.id)||map.get(x.id).number!==x.number||map.get(x.id).title!==x.title||map.get(x.id).desc!==x.desc||!!map.get(x.id).masterLocked!==!!x.masterLocked||!!map.get(x.id).branchLocked!==!!x.branchLocked).map(x=>({id:x.id,title:x.title||'',oldNumber:map.get(x.id)?.number||'',newNumber:x.number}));
-      for(const x of old)if(!next.some(y=>y.id===x.id))changes.push({id:x.id,title:x.title||'',oldNumber:x.number,newNumber:''});
+      const snapshot=x=>({title:x.title||'',desc:x.desc||'',parentId:x.parentId||'',masterLocked:!!x.masterLocked,branchLocked:!!x.branchLocked});
+      const changes=[];
+      for(const x of next){
+        const prior=map.get(x.id),after=snapshot(x),before=prior?snapshot(prior):null;
+        if(!prior||prior.number!==x.number||JSON.stringify(before)!==JSON.stringify(after))
+          changes.push({id:x.id,title:x.title||'',oldNumber:prior?.number||'',newNumber:x.number,...(before?{before}:{}),after});
+      }
+      for(const x of old)if(!next.some(y=>y.id===x.id))changes.push({id:x.id,title:x.title||'',oldNumber:x.number,newNumber:'',before:snapshot(x)});
       if(!changes.length)return;
       room.ruleHistory=[{id:'rule-history-'+id+'-'+at,role,action,at,changes},...Object.values(room.ruleHistory||{}).filter(Boolean)];
       if(action==='Antrag freigegeben')return; // Existing application feed already represents this decision.
@@ -7654,7 +7660,18 @@
         const card=document.createElement('div');card.className='mt-2 p-2 rounded-lg bg-white/5';
         const heading=document.createElement('p');heading.className='text-sm font-semibold';heading.textContent=entry.action+' · '+entry.role;card.append(heading);
         const time=document.createElement('p');time.className='text-xs text-slate-400';time.textContent=new Date(entry.at).toLocaleString('de-DE');card.append(time);
-        for(const change of Object.values(entry.changes||{})){const line=document.createElement('p');line.className='text-xs break-words mt-1';line.textContent=(change.oldNumber||'–')+' → '+(change.newNumber||'–')+' · '+change.title;card.append(line);}
+        for(const change of Object.values(entry.changes||{})){const line=document.createElement('p');line.className='text-xs break-words mt-1';line.textContent=(change.oldNumber||'–')+' → '+(change.newNumber||'–')+' · '+change.title;card.append(line);
+          if(change.before&&change.after){
+            const fields=[['title','Titel'],['desc','Beschreibung'],['masterLocked','Einzelsperre'],['branchLocked','Zweigsperre']];
+            for(const [key,label] of fields){
+              const a=change.before[key]??'',b=change.after[key]??'';
+              if(a===b)continue;
+              const fmt=v=>typeof v==='boolean'?(v?'aktiv':'inaktiv'):(v||'–');
+              const detail=document.createElement('p');detail.className='text-xs text-slate-300 whitespace-pre-wrap break-words pl-2';
+              detail.textContent=label+': '+fmt(a)+' → '+fmt(b);card.append(detail);
+            }
+          }
+        }
         section.append(card);
       }
       if(history.length>100){const p=document.createElement('p');p.className='text-xs text-slate-400';p.textContent='Die letzten 100 Ereignisse werden angezeigt.';section.append(p);}
