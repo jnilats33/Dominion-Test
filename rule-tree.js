@@ -26,15 +26,21 @@ function move(input,id,parentId,beforeId,role,canEdit){
  if(i<0)throw Error('Invalid sibling');
  rest.splice(i,0,{...r,parentId:parentId||null});return normalize(rest);
 }
-function remove(input,id,mode,role,canDelete){
+function deletionAllowed(input,id,mode,canDelete,canEdit){
+ const rows=normalize(input),target=rows.find(x=>x.id===id);
+ if(!target||!['branch','promote'].includes(mode))return false;
+ if(mode==='branch')return rows.filter(x=>descendants(rows,id).has(x.id)).every(canDelete);
+ return canDelete(target)&&rows.filter(x=>x.parentId===id).every(canEdit);
+}
+function remove(input,id,mode,role,canDelete,canEdit){
  const rows=normalize(input),target=rows.find(x=>x.id===id);
  if(!target||!['branch','promote'].includes(mode))throw Error('Invalid deletion');
  const branch=descendants(rows,id);
- if(role!=='Master'&&rows.some(x=>branch.has(x.id)&&(locked(rows,x.id)||!canDelete(x))))throw Error('Rule locked or permission denied');
+ if(role!=='Master'&&(!deletionAllowed(rows,id,mode,canDelete,canEdit)||rows.some(x=>branch.has(x.id)&&locked(rows,x.id))))throw Error('Rule locked or permission denied');
  if(mode==='branch')return rows.filter(x=>!branch.has(x.id));
  const children=rows.filter(x=>x.parentId===id).map(x=>({...x,parentId:target.parentId}));
  return normalize(rows.flatMap(x=>x.id===id?children:x.parentId===id?[]:[x]));
 }
-const api={normalize,tree,locked,branchLocked,descendants,move,remove};
+const api={normalize,tree,locked,branchLocked,descendants,move,remove,deletionAllowed};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominionRuleTree=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
