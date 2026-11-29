@@ -4090,8 +4090,18 @@
     }
     function applicationAuthor(a){return a?.submittedBy||a?.history?.[0]?.role||a?.item?.createdBy;}
     function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(a.item?.createdBy===currentRole?'Own':'Others')]??p[action]);}
+    function ruleUnreadEvents(){
+      const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&x.role!==currentRole&&x.action!=='Antrag freigegeben');
+      const seen=badgeSeen('ruleHistory');
+      if(seen===null){if(lastRemoteRawState)badgeSave('ruleHistory',entries.map(x=>x.id));return [];}
+      return entries.filter(x=>!seen.includes(x.id));
+    }
+    function acknowledgeRuleHistory(ids){
+      badgeSave('ruleHistory',[...(badgeSeen('ruleHistory')||[]),...ids]);
+      updateMgmtNavigationBadges();
+    }
     function mgmtAttentionCount(cat) {
-      return (appState.mgmtApplications || []).filter(a =>
+      return (cat==='regeln'?ruleUnreadEvents().length:0)+ (appState.mgmtApplications || []).filter(a =>
         a.category === cat && a.item &&
         ((currentRole === 'Master' && a.status === 'pending') ||
          (currentRole === 'Daisy' && a.status === 'revision' && applicationAuthor(a) === 'Daisy') ||
@@ -7557,8 +7567,8 @@
     function renderRuleHistory(listEl){
       const history=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(Boolean);
       const section=document.createElement('details');section.className='rounded-xl border border-slate-700 p-3 mt-3';section.open=ruleHistoryOpen;
-      section.addEventListener('toggle',()=>{ruleHistoryOpen=section.open;});
-      const summary=document.createElement('summary');summary.className='cursor-pointer font-semibold text-amber-300';summary.textContent='Regelhistorie ('+history.length+')';section.append(summary);
+      section.addEventListener('toggle',()=>{ruleHistoryOpen=section.open;if(section.open)acknowledgeRuleHistory(history.slice(0,100).map(x=>x.id));});
+      const summary=document.createElement('summary');summary.className='cursor-pointer font-semibold text-amber-300';summary.textContent='Regelhistorie ('+history.length+')'+(ruleUnreadEvents().length?' · '+ruleUnreadEvents().length+' neu':'');section.append(summary);
       for(const entry of history.slice(0,100)){
         const card=document.createElement('div');card.className='mt-2 p-2 rounded-lg bg-white/5';
         const heading=document.createElement('p');heading.className='text-sm font-semibold';heading.textContent=entry.action+' · '+entry.role;card.append(heading);
