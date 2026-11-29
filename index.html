@@ -7173,7 +7173,11 @@
             if (!request || request.status !== 'pending' || !request.item ||
                 !Array.isArray(next.mgmt?.[request.category])) return;
             if (decision === 'approved') {
-              if(request.category==='regeln'&&request.ruleOperation==='edit'){
+              if(request.category==='regeln'&&request.ruleOperation==='move'){
+                const rows=DominionRuleTree.normalize(next.mgmt.regeln);
+                if(!sameRemoteValue(rows.map(x=>[x.id,x.parentId||'']),request.ruleStructure))return;
+                try{next.mgmt.regeln=DominionRuleTree.move(rows,request.item.id,request.destinationParent||null,request.destinationBefore||null,'Master');}catch(e){return;}
+              }else if(request.category==='regeln'&&request.ruleOperation==='edit'){
                 const rows=DominionRuleTree.normalize(next.mgmt.regeln);
                 const target=rows.find(x=>x.id===request.item.id);
                 if(!target||!sameRemoteValue({title:target.title||'',desc:target.desc||''},request.ruleBaseline))return;
@@ -7426,6 +7430,26 @@
         showToast('Regeländerung zur Prüfung eingereicht.');
       }catch(e){showToast(e.message,'error');}
     }
+    async function proposeRuleMove(item,direction){
+      if(currentRole!=='Daisy'||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      const rows=DominionRuleTree.normalize(appState.mgmt.regeln),plan=ruleMovePlan(rows,item.id,direction);if(!plan)return;
+      const structure=rows.map(x=>[x.id,x.parentId||'']),ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID();
+      try{
+        const result=await ref.transaction(current=>{
+          if(!current||ref!==firebaseDbRef||currentRole!=='Daisy')return;
+          const p=current.permissions?.regeln;if(!p?.visible)return;
+          const live=DominionRuleTree.normalize(current.mgmt?.regeln);
+          if(!sameRemoteValue(live.map(x=>[x.id,x.parentId||'']),structure))return;
+          const branch=DominionRuleTree.descendants(live,item.id);
+          if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)))return;
+          const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
+          if(requests.some(x=>x.id===id))return;
+          current.mgmtApplications=[{id,category:'regeln',ruleOperation:'move',ruleStructure:structure,destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
+        },undefined,false);
+        if(!result.committed)throw Error('Struktur oder Berechtigung inzwischen geändert.');
+        showToast('Umgliederung zur Prüfung eingereicht.');
+      }catch(e){showToast(e.message,'error');}
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7451,7 +7475,7 @@
         if(ruleEditMode){const controls=document.createElement('div');controls.className='flex flex-wrap gap-2 mt-2';
           if(currentRole==='Master')controls.append(button('✏️','Bearbeiten',()=>editMgmtItem('regeln',item.id)));
           else {const p=appState.permissions?.regeln||{};if(p[item.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)controls.append(button('✏️ Vorschlag','Änderung vorschlagen',()=>proposeRuleEdit(item)));}
-          if(currentRole==='Master')for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>commitRuleMove(item.id,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
+          if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'editOwn':'editOthers']??appState.permissions?.regeln?.edit))for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>currentRole==='Master'?commitRuleMove(item.id,direction):proposeRuleMove(item,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
           card.append(controls);
         }
