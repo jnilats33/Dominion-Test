@@ -4087,11 +4087,13 @@
       menuNewHighlights[tab] = new Set(ids);
       badgeSave(tab, badgeItems(tab).map(x => String(x.id)));
     }
+    function applicationAuthor(a){return a?.submittedBy||a?.history?.[0]?.role||a?.item?.createdBy;}
+    function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(a.item?.createdBy===currentRole?'Own':'Others')]??p[action]);}
     function mgmtAttentionCount(cat) {
       return (appState.mgmtApplications || []).filter(a =>
         a.category === cat && a.item &&
         ((currentRole === 'Master' && a.status === 'pending') ||
-         (currentRole === 'Daisy' && a.status === 'revision' && a.item.createdBy === 'Daisy') ||
+         (currentRole === 'Daisy' && a.status === 'revision' && applicationAuthor(a) === 'Daisy') ||
          isMgmtDecisionUnread(a))
       ).length;
     }
@@ -4786,7 +4788,7 @@
       return 'dominion-test-decision-read:Daisy:' + a.id + ':' + String(a.decidedAt || 0);
     }
     function isMgmtDecisionUnread(a) {
-      if (currentRole !== 'Daisy' || a.item?.createdBy !== 'Daisy' ||
+      if (currentRole !== 'Daisy' || applicationAuthor(a) !== 'Daisy' ||
           !['approved','rejected'].includes(a.status)) return false;
       if (a.readByDaisyAt && Number(a.readByDaisyAt) >= Number(a.decidedAt || 0)) return false;
       try { return localStorage.getItem(mgmtDecisionReadKey(a)) !== '1'; }
@@ -4812,7 +4814,7 @@
           firebaseDbRef.child('mgmtApplications').transaction(current => {
             if (!Array.isArray(current)) return;
             const entry = current.find(x => x && x.id === id);
-            if (!entry || entry.item?.createdBy !== 'Daisy' ||
+            if (!entry || applicationAuthor(entry) !== 'Daisy' ||
                 !['approved','rejected'].includes(entry.status) ||
                 Number(entry.decidedAt || 0) !== decidedAt) return;
             if (Number(entry.readByDaisyAt || 0) >= decidedAt && decidedAt > 0) return;
@@ -4864,7 +4866,7 @@
         const count = (appState.mgmtApplications || []).filter(a =>
           a.category === cat && a.item &&
           ((currentRole === 'Master' && a.status === 'pending') ||
-           (currentRole === 'Daisy' && a.status === 'revision' && a.item.createdBy === 'Daisy'))
+           (currentRole === 'Daisy' && a.status === 'revision' && applicationAuthor(a) === 'Daisy'))
         ).length;
         const badge = document.getElementById('stat-' + cat + '-action');
         if (badge) {
@@ -7026,11 +7028,11 @@
       const applications = (appState.mgmtApplications || []).filter(a =>
         a.category === activeMgmtCategory &&
         ['pending','revision'].includes(a.status) &&
-        (currentRole === 'Master' || a.item?.createdBy === currentRole));
+        (currentRole === 'Master' || applicationAuthor(a) === currentRole));
       const history = (appState.mgmtApplications || []).filter(a =>
         a.category === activeMgmtCategory &&
         ['approved','rejected'].includes(a.status) &&
-        (currentRole === 'Master' || a.item?.createdBy === currentRole));
+        (currentRole === 'Master' || applicationAuthor(a) === currentRole));
       const requestsOpen = panel.querySelector('[data-str-section="requests"]')?.open ?? true;
       const historyOpen = panel.querySelector('details')?.open ?? false;
       panel.classList.toggle('hidden', !MGMT_CATEGORIES.some(cat => cat.id === activeMgmtCategory && cat.id !== 'aufgaben' && (appState.permissions?.[cat.id]?.reviewRequired || applications.length || history.length)));
@@ -7094,7 +7096,7 @@
     function editMgmtApplication(id) {
       if (currentRole !== 'Master') return;
       const a = (appState.mgmtApplications || []).find(x => x.id === id);
-      if (!a || a.status !== 'pending' || !a.item || a.item.masterLocked) return;
+      if (!a || a.status !== 'pending' || !a.item || (a.item.masterLocked && !a.ruleOperation)) return;
       const title = prompt('Antragsbezeichnung bearbeiten:', a.item.title || '');
       if (title === null || !title.trim()) return;
       const desc = prompt('Antragsbeschreibung bearbeiten:', a.item.desc || '');
@@ -7221,9 +7223,9 @@
     let applicationImageDraft = null;
     function openApplicationDialog(id, mode) {
       const a = (appState.mgmtApplications || []).find(x => x.id === id);
-      if (!a || !a.item || a.item.masterLocked) return;
+      if (!a || !a.item || (a.item.masterLocked && !a.ruleOperation)) return;
       if (mode === 'revision' && (currentRole !== 'Daisy' || a.status !== 'revision' ||
-          a.item.createdBy !== 'Daisy' || !hasPermission(a.category,'add'))) return;
+          applicationAuthor(a) !== 'Daisy' || !canReviseApplication(a))) return;
       if (mode === 'edit' && (currentRole !== 'Master' || a.status !== 'pending')) return;
       if (mode === 'decision' && (currentRole !== 'Master' || a.status !== 'pending')) return;
       let dialog = document.getElementById('application-edit-dialog');
@@ -7300,7 +7302,7 @@
       const dialog=document.getElementById('application-edit-dialog');
       const id=dialog?.dataset.id,mode=dialog?.dataset.mode;
       const a=(appState.mgmtApplications||[]).find(x=>x.id===id);
-      if (!a || !a.item || a.item.masterLocked) return closeApplicationDialog();
+      if (!a || !a.item || (a.item.masterLocked && !a.ruleOperation)) return closeApplicationDialog();
       if (mode==='decision') {
         if (currentRole!=='Master' || a.status!=='pending') return;
         const decision=dialog.dataset.decision;
@@ -7310,7 +7312,7 @@
         decideMgmtApplication(id,decision);
         return;
       }
-      if (mode==='revision' && (currentRole!=='Daisy' || a.status!=='revision' || a.item.createdBy!=='Daisy' || !hasPermission(a.category,'add'))) return;
+      if (mode==='revision' && (currentRole!=='Daisy' || a.status!=='revision' || applicationAuthor(a)!=='Daisy' || !canReviseApplication(a))) return;
       if (mode==='edit' && (currentRole!=='Master' || a.status!=='pending')) return;
       const title=dialog.querySelector('#application-dialog-title').value.trim();
       if (!title) return showToast('Bezeichnung erforderlich.','error');
@@ -7440,7 +7442,7 @@
           if(!target||!p?.visible||!(p[target.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)||!sameRemoteValue({title:target.title||'',desc:target.desc||''},baseline))return;
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
-          current.mgmtApplications=[{id,category:'regeln',ruleOperation:'edit',ruleBaseline:baseline,item:{...target,title:title.trim(),desc},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
+          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'edit',ruleBaseline:baseline,item:{...target,title:title.trim(),desc},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Regel oder Berechtigung inzwischen geändert.');
         showToast('Regeländerung zur Prüfung eingereicht.');
@@ -7460,7 +7462,7 @@
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)))return;
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
-          current.mgmtApplications=[{id,category:'regeln',ruleOperation:'move',ruleStructure:structure,destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
+          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'move',ruleStructure:structure,destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Struktur oder Berechtigung inzwischen geändert.');
         showToast('Umgliederung zur Prüfung eingereicht.');
@@ -7483,7 +7485,7 @@
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete)))return;
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
-          current.mgmtApplications=[{id,category:'regeln',ruleOperation:'delete',deleteMode:mode,ruleStructure:live.map(x=>[x.id,x.parentId||'']),item:{...item,title:'Löschung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];return current;
+          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'delete',deleteMode:mode,ruleStructure:live.map(x=>[x.id,x.parentId||'']),item:{...item,title:'Löschung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Serverstand oder Berechtigung geändert.');
         ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschvorschlag eingereicht.');
