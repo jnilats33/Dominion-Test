@@ -1163,7 +1163,7 @@
     const STORAGE_KEY = 'dominion_test_state_20261114';
     const LEGACY_KEYS = [];
     const DEVICE_PREFS_KEY = 'dominion_test_device_prefs_20261114';
-    const PUSH_EVENTS = {chat:'Neue Chatnachrichten',task:'Neue Aufgaben',taskReview:'Aufgaben zur Prüfung',taskDone:'Aufgabe erledigt',taskRejected:'Aufgabe nicht erledigt',taskWithdrawn:'Aufgabe zurückgezogen',taskCorrected:'Aufgabenabschluss korrigiert',calendar:'Kalendertermine',shopping:'Einkaufsliste',rewards:'Belohnungen und Einlösungen',penalty:'Strafbuch',taskReminder:'Erinnerungen an Aufgaben',calendarReminder:'Erinnerungen an Termine'};
+    const PUSH_EVENTS = {chat:'Neue Chatnachrichten',task:'Neue Aufgaben',taskReview:'Aufgaben zur Prüfung',taskDone:'Aufgabe erledigt',taskRejected:'Aufgabe nicht erledigt',taskWithdrawn:'Aufgabe zurückgezogen',taskCorrected:'Aufgabenabschluss korrigiert',calendar:'Kalendertermine',shopping:'Einkaufsliste',rewards:'Belohnungen und Einlösungen',penalty:'Strafbuch',taskReminder:'Erinnerungen an Aufgaben',calendarReminder:'Erinnerungen an Termine',rules:'Regelwerk und Regelanträge'};
     const SYNC_CONFLICT_DRAFT_KEY = 'dominion_test_sync_conflict_draft_v1';
     const DEFAULT_FB_URL = 'https://dominionapp-45bfa-default-rtdb.europe-west1.firebasedatabase.app';
     const DEFAULT_ROOM_CODE = 'dominion-test-20261114-isolated';
@@ -3692,6 +3692,7 @@
       {id:'rewards',label:'Rewards'}, {id:'einstellungen',label:'Einstellungen'}
     ];
     function activityEventType(item) {
+      if(item.eventType==='ruleChanged')return /gelöscht/.test(item.action)?'deleted':/angelegt/.test(item.action)?'created':'changed';
       if (String(item.id || '').startsWith('application-feed-')) {
         const action = String(item.action || '');
         if (action.startsWith('Antrag gestellt')) return 'submitted';
@@ -7374,7 +7375,8 @@
       for(const x of old)if(!next.some(y=>y.id===x.id))changes.push({id:x.id,title:x.title||'',oldNumber:x.number,newNumber:''});
       if(!changes.length)return;
       room.ruleHistory=[{id:'rule-history-'+id+'-'+at,role,action,at,changes},...Object.values(room.ruleHistory||{}).filter(Boolean)];
-      room.activityFeed=[{id:'rule-event-'+id+'-'+at,actorRole:role,actorName:role,action:'Regelwerk: '+action,targetTab:'verwaltung',permissionKey:'regeln',targetItemId:id,timestamp:at,eventType:'ruleChanged'},...Object.values(room.activityFeed||{}).filter(Boolean)].slice(0,100);
+      if(action==='Antrag freigegeben')return; // Existing application feed already represents this decision.
+      room.activityFeed=[{id:'rule-event-'+id+'-'+at,actorRole:role,actorName:role,action:'Regelwerk: '+action,targetTab:'verwaltung',targetSubCategory:'regeln',permissionKey:'regeln',targetItemId:id,timestamp:at,eventType:'ruleChanged'},...Object.values(room.activityFeed||{}).filter(Boolean)].slice(0,100);
     }
     let ruleMovePending=false, ruleUndo=null;
     function ruleMovePlan(rows,id,direction){
