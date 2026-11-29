@@ -24,7 +24,7 @@ messaging.onBackgroundMessage((payload) => {
     icon: './favicon.ico',
     badge: './favicon.ico',
     data: { url: 'https://jnilats33.github.io/Dominion-Test/' },
-    tag: 'dominion-test-chat'
+    tag: 'dominion-test-' + (data.eventId || payload.messageId || crypto.randomUUID())
   };
   return self.registration.showNotification(notificationTitle, notificationOptions);
 });
