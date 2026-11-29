@@ -1152,7 +1152,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
 
-  <script>
+  <script src="./rule-tree.js"></script>
+<script>
     /**
      * =========================================================================
      * DOMINION APP v2.3 - STATE, MIGRATION & FCM PUSH ENGINE
@@ -7343,6 +7344,37 @@
       }
     }
 
+    const collapsedRuleIds = new Set();
+    let ruleEditMode = false;
+    function renderRuleTree(listEl,items) {
+      listEl.replaceChildren();
+      const toolbar=document.createElement('div');
+      toolbar.className='flex justify-between items-center mb-2';
+      const heading=document.createElement('span');heading.className='font-semibold text-amber-300';heading.textContent='Regelwerk ('+items.length+')';toolbar.append(heading);
+      const button=(label,title,action)=>{const b=document.createElement('button');b.type='button';b.className='px-2 py-1 rounded-lg bg-white/5 text-xs';b.textContent=label;b.title=title;b.onclick=action;return b;};
+      if(currentRole==='Master'||['editOwn','editOthers','add','deleteOwn','deleteOthers'].some(k=>hasPermission('regeln',k)))toolbar.append(button(ruleEditMode?'Lesemodus':'Bearbeiten','Ansicht wechseln',()=>{ruleEditMode=!ruleEditMode;renderVerwaltung();}));
+      listEl.append(toolbar);
+      let rows;try{rows=DominionRuleTree.tree(items);}catch(e){const p=document.createElement('p');p.textContent='Regelstruktur ungültig. Keine Änderungen möglich.';listEl.append(p);return;}
+      const hidden=new Set();
+      for(const item of rows){
+        if(hidden.has(item.parentId)){hidden.add(item.id);continue;}
+        const card=document.createElement('div');card.className='p-3 rounded-xl bg-white/[0.03] border border-slate-800 mb-2';
+        card.style.marginLeft=Math.min(item.depth*12,72)+'px';card.id='item-'+item.id;
+        const head=document.createElement('div');head.className='flex items-center gap-2';
+        if(rows.some(r=>r.parentId===item.id))head.append(button(collapsedRuleIds.has(item.id)?'▸':'▾','Unterregeln ein-/ausklappen',()=>{if(collapsedRuleIds.has(item.id))collapsedRuleIds.delete(item.id);else collapsedRuleIds.add(item.id);renderVerwaltung();}));
+        if(collapsedRuleIds.has(item.id))hidden.add(item.id);
+        const title=document.createElement('span');title.className='font-semibold text-sm break-words min-w-0';title.textContent=item.number+' '+(item.title||'');head.append(title);
+        if(DominionRuleTree.locked(rows,item.id)){const lock=document.createElement('span');lock.textContent='🔒';lock.title=item.branchLocked?'Zweigsperre':item.masterLocked?'Einzelsperre':'Geerbte Sperre';head.append(lock);}
+        card.append(head);
+        if(item.desc){const p=document.createElement('p');p.className='text-xs text-slate-400 mt-1 whitespace-pre-wrap break-words';p.textContent=item.desc;card.append(p);}
+        if(ruleEditMode){const controls=document.createElement('div');controls.className='flex flex-wrap gap-2 mt-2';
+          if((currentRole==='Master'||!DominionRuleTree.locked(rows,item.id))&&canChangeEntry('regeln','edit',item))controls.append(button('✏️','Bearbeiten',()=>editMgmtItem('regeln',item.id)));
+          card.append(controls);
+        }
+        listEl.append(card);
+      }
+    }
+
     function renderVerwaltung() {
       const visibleCats = MGMT_CATEGORIES.filter(cat => cat.id !== 'aufgaben' && hasPermission(cat.id, 'visible'));
       const subTabsEl = document.getElementById('verwaltung-subtabs');
@@ -7395,6 +7427,7 @@
       numberMgmtItems(appState);
       const items = appState.mgmt[activeMgmtCategory] || [];
       const listEl = document.getElementById('mgmt-items-list');
+      if (activeMgmtCategory === 'regeln') { renderRuleTree(listEl,items); return; }
       const rewardCategory = ['belohnungen', 'strafen'].includes(activeMgmtCategory);
       const catalogOpen = listEl.querySelector('[data-str-section="catalog"]')?.open ?? false;
       const wrapCatalog = () => {
