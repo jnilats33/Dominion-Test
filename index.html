@@ -7506,12 +7506,16 @@
           if(!sameRemoteValue(live.map(x=>[x.id,x.parentId||'']),structure))return;
           const branch=DominionRuleTree.descendants(live,item.id);
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)))return;
+          if(!p.reviewRequired){
+            let moved=null;try{moved=DominionRuleTree.move(live,item.id,...plan,'Daisy',x=>!!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit));}catch(err){}
+            if(moved){current.mgmt.regeln=moved;recordRuleChange(current,live,moved,'Daisy','Regelzweig verschoben',at,item.id);return current;}
+          }
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
           current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'move',ruleStructure:structure,destinationParent:plan[0]||'',destinationBefore:plan[1]||'',item:{...item,title:'Umgliederung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Struktur oder Berechtigung inzwischen geändert.');
-        showToast('Umgliederung zur Prüfung eingereicht.');
+        showToast('Umgliederung gespeichert oder zur Prüfung eingereicht.');
       }catch(e){showToast(e.message,'error');}
     }
     async function requestRuleDelete(item,mode){
@@ -7528,12 +7532,16 @@
           if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);recordRuleChange(current,live,current.mgmt.regeln,role,'Regel gelöscht',at,item.id);return current;}
           const p=current.permissions?.regeln;if(role!=='Daisy'||!p?.visible)return;
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete)))return;
+          if(!p.reviewRequired){
+            let removed=null;try{removed=DominionRuleTree.remove(live,item.id,mode,role,x=>!!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete));}catch(err){}
+            if(removed){current.mgmt.regeln=removed;recordRuleChange(current,live,removed,role,'Regel gelöscht',at,item.id);return current;}
+          }
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
           current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'delete',deleteMode:mode,ruleStructure:live.map(x=>[x.id,x.parentId||'']),item:{...item,title:'Löschung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Serverstand oder Berechtigung geändert.');
-        ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschvorschlag eingereicht.');return true;
+        ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschung gespeichert oder zur Prüfung eingereicht.');return true;
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
@@ -7558,13 +7566,13 @@
           const n=Math.max(Number(current.mgmtCounters.regeln)||0,...numbers)+1;
           current.mgmtCounters.regeln=n;
           const item={id,parentId:parent.id,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
-          if(role!=='Master'){
+          if(role!=='Master'&&(p.reviewRequired||DominionRuleTree.branchLocked(rows,parent.id))){
             current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
           }else {current.mgmt.regeln=[...rows,item];recordRuleChange(current,rows,current.mgmt.regeln,role,'Unterregel angelegt',at,id);}
           return current;
         },undefined,false);
         if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
-        collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast(role==='Master'?'Unterregel angelegt.':'Unterregel zur Prüfung eingereicht.');return true;
+        collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast(role==='Master'?'Unterregel angelegt.':'Unterregel gespeichert oder zur Prüfung eingereicht.');return true;
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
