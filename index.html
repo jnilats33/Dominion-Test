@@ -7201,6 +7201,7 @@
               }
               }
             }
+            if(decision==='approved'&&request.category==='regeln')recordRuleChange(next,current.mgmt?.regeln,next.mgmt?.regeln,'Master','Antrag freigegeben',timestamp,request.item.id);
             request.status = decision;
             request.comment = comment;
             request.decidedAt = timestamp;
@@ -7365,6 +7366,14 @@
 
     const collapsedRuleIds = new Set();
     let ruleEditMode = false;
+    function recordRuleChange(room,before,after,role,action,at,id){
+      const old=DominionRuleTree.tree(before),next=DominionRuleTree.tree(after),map=new Map(old.map(x=>[x.id,x]));
+      const changes=next.filter(x=>!map.has(x.id)||map.get(x.id).number!==x.number||map.get(x.id).title!==x.title||map.get(x.id).desc!==x.desc||!!map.get(x.id).masterLocked!==!!x.masterLocked||!!map.get(x.id).branchLocked!==!!x.branchLocked).map(x=>({id:x.id,title:x.title||'',oldNumber:map.get(x.id)?.number||'',newNumber:x.number}));
+      for(const x of old)if(!next.some(y=>y.id===x.id))changes.push({id:x.id,title:x.title||'',oldNumber:x.number,newNumber:''});
+      if(!changes.length)return;
+      room.ruleHistory=[{id:'rule-history-'+id+'-'+at,role,action,at,changes},...Object.values(room.ruleHistory||{}).filter(Boolean)];
+      room.activityFeed=[{id:'rule-event-'+id+'-'+at,actorRole:role,actorName:role,action:'Regelwerk: '+action,targetTab:'verwaltung',permissionKey:'regeln',targetItemId:id,timestamp:at,eventType:'ruleChanged'},...Object.values(room.activityFeed||{}).filter(Boolean)].slice(0,100);
+    }
     let ruleMovePending=false, ruleUndo=null;
     function ruleMovePlan(rows,id,direction){
       const r=rows.find(x=>x.id===id);if(!r)return null;
@@ -7467,7 +7476,7 @@
         const result=await ref.transaction(current=>{
           if(!current||ref!==firebaseDbRef||currentRole!==role||!sameRemoteValue(current.mgmt?.regeln||[],baseline))return;
           const live=DominionRuleTree.normalize(current.mgmt?.regeln);
-          if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);return current;}
+          if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);recordRuleChange(current,live,current.mgmt.regeln,role,'Regel gelöscht',at,item.id);return current;}
           const p=current.permissions?.regeln;if(role!=='Daisy'||!p?.visible)return;
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete)))return;
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
@@ -7502,7 +7511,7 @@
           const item={id,parentId:parent.id,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
           if(role!=='Master'){
             current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
-          }else current.mgmt.regeln=[...rows,item];
+          }else {current.mgmt.regeln=[...rows,item];recordRuleChange(current,rows,current.mgmt.regeln,role,'Unterregel angelegt',at,id);}
           return current;
         },undefined,false);
         if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
