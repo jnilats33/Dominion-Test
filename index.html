@@ -7506,6 +7506,8 @@
     async function proposeRuleMove(item,direction){
       if(currentRole!=='Daisy'||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),plan=ruleMovePlan(rows,item.id,direction);if(!plan)return;
+      const localPerm=appState.permissions?.regeln||{};
+      const intendedProposal=!!localPerm.reviewRequired||[...DominionRuleTree.descendants(rows,item.id)].some(x=>DominionRuleTree.locked(rows,x))||!!(plan[0]&&DominionRuleTree.branchLocked(rows,plan[0]));
       const structure=rows.map(x=>[x.id,x.parentId||'']),ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID();
       ruleMovePending=true;
       try{
@@ -7517,9 +7519,13 @@
           if(!sameRemoteValue(live.map(x=>[x.id,x.parentId||'']),structure))return;
           const branch=DominionRuleTree.descendants(live,item.id);
           if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)))return;
-          if(!p.reviewRequired){
+          try{DominionRuleTree.move(live,item.id,...plan,'Master');}catch(err){return;}
+          const requiresProposal=!!p.reviewRequired||[...branch].some(x=>DominionRuleTree.locked(live,x))||!!(plan[0]&&DominionRuleTree.branchLocked(live,plan[0]));
+          if(requiresProposal!==intendedProposal)return;
+          if(!requiresProposal){
             let moved=null;try{moved=DominionRuleTree.move(live,item.id,...plan,'Daisy',x=>!!(p[x.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit));}catch(err){}
             if(moved){current.mgmt.regeln=moved;recordRuleChange(current,live,moved,'Daisy','Regelzweig verschoben',at,item.id);return current;}
+            return;
           }
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
           if(requests.some(x=>x.id===id))return;
@@ -7559,9 +7565,9 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
-    async function addRuleChild(parent,draft){
+    async function addRuleChild(parent,draft,intendedProposal){
       if(!hasPermission('regeln','add'))return;
-      if(!draft)return openRuleDialog({heading:parent?'Unterregel anlegen':'Hauptregel anlegen',submit:d=>addRuleChild(parent,d)});
+      if(!draft){const proposal=currentRole!=='Master'&&(!!appState.permissions?.regeln?.reviewRequired||!!(parent&&DominionRuleTree.branchLocked(DominionRuleTree.normalize(appState.mgmt.regeln),parent.id)));return openRuleDialog({heading:(parent?'Unterregel':'Hauptregel')+(proposal?' beantragen':' anlegen'),submit:d=>addRuleChild(parent,d,proposal)});}
       const {title,desc}=draft;
       if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
@@ -7582,7 +7588,9 @@
           const n=Math.max(Number(current.mgmtCounters.regeln)||0,...numbers)+1;
           current.mgmtCounters.regeln=n;
           const item={id,parentId:parent?.id||null,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
-          if(role!=='Master'&&(p.reviewRequired||(parent&&DominionRuleTree.branchLocked(rows,parent.id)))){
+          const requiresProposal=role!=='Master'&&(!!p.reviewRequired||!!(parent&&DominionRuleTree.branchLocked(rows,parent.id)));
+          if(requiresProposal!==intendedProposal)return;
+          if(requiresProposal){
             current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
           }else {current.mgmt.regeln=[...rows,item];if(role==='Daisy'){const key='item:'+id,amount=rewardAmount(current.rewardRules?.regeln);const ledger=Object.values(current.rewardLedger||{}).filter(Boolean);if(amount>0&&!ledger.some(x=>x.id===key)&&!Object.values(current.deletedRewardKeys||{}).includes(key))current.rewardLedger=[...ledger,{id:key,amount,description:'Neuer Eintrag: '+title,timestamp:at,actorRole:role}];}recordRuleChange(current,rows,current.mgmt.regeln,role,parent?'Unterregel angelegt':'Hauptregel angelegt',at,id);}
           return current;
