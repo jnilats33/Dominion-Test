@@ -7462,26 +7462,37 @@
       form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;if(!deletion&&!name.value.trim()){error.textContent='Bezeichnung erforderlich.';return;}busy=true;save.disabled=cancel.disabled=true;error.textContent='';try{const ok=await submit(deletion?mode.value:{title:name.value.trim(),desc:body.value});if(ok===true)dialog.close();else error.textContent='Nicht gespeichert. Eingaben bleiben erhalten; bitte Synchronisation und Berechtigungen prüfen.';}catch(err){error.textContent=err.message||'Speichern fehlgeschlagen.';}finally{busy=false;save.disabled=cancel.disabled=false;}});
       document.body.append(dialog);dialog.showModal();
     }
-    async function proposeRuleEdit(item,draft){
-      if(currentRole!=='Daisy'||!hasPermission('regeln','visible'))return;
-      const permissions=appState.permissions?.regeln||{},own=item.createdBy===currentRole;
-      if(!(permissions[own?'editOwn':'editOthers']??permissions.edit))return;
-      if(!draft)return openRuleDialog({heading:'Regeländerung vorschlagen',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d)});
-      const {title,desc}=draft;
-      if(!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')){showToast('Synchronisation zuerst prüfen.','error');return;}
-      const ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
+    async function proposeRuleEdit(item,draft,proposal){
+      const role=currentRole,p=appState.permissions?.regeln||{};
+      if(role!=='Master'&&(!p.visible||!(p[item.createdBy===role?'editOwn':'editOthers']??p.edit)))return;
+      if(!draft){
+        const request=role!=='Master'&&(p.reviewRequired||DominionRuleTree.locked(DominionRuleTree.normalize(appState.mgmt.regeln),item.id));
+        return openRuleDialog({heading:request?'Regeländerung vorschlagen':'Regel bearbeiten',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d,request)});
+      }
+      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return false;
+      const {title,desc}=draft,ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
+      ruleMovePending=true;
       try{
+        await ref.once('value');
         const result=await ref.transaction(current=>{
-          if(!current||ref!==firebaseDbRef||currentRole!=='Daisy')return;
-          const target=Object.values(current.mgmt?.regeln||{}).find(x=>x?.id===item.id),p=current.permissions?.regeln;
-          if(!target||!p?.visible||!(p[target.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)||!sameRemoteValue({title:target.title||'',desc:target.desc||''},baseline))return;
-          const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
-          if(requests.some(x=>x.id===id))return;
-          current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'edit',ruleBaseline:baseline,item:{...target,title:title.trim(),desc},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
+          if(!current||ref!==firebaseDbRef||currentRole!==role||testAuthRole!==role)return;
+          const rows=DominionRuleTree.normalize(current.mgmt?.regeln),target=rows.find(x=>x.id===item.id),p=current.permissions?.regeln||{};
+          if(!target||!sameRemoteValue({title:target.title||'',desc:target.desc||''},baseline))return;
+          if(role!=='Master'&&(!p.visible||!(p[target.createdBy===role?'editOwn':'editOthers']??p.edit)))return;
+          if(!proposal&&role!=='Master'&&(p.reviewRequired||DominionRuleTree.locked(rows,target.id)))return;
+          if(proposal){
+            const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
+            current.mgmtApplications=[{id,category:'regeln',submittedBy:role,ruleOperation:'edit',ruleBaseline:baseline,item:{...target,title,desc},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
+          }else{
+            current.mgmt.regeln=rows.map(x=>x.id===target.id?{...x,title,desc}:x);
+            recordRuleChange(current,rows,current.mgmt.regeln,role,'Regeltext geändert',at,target.id);
+          }
+          return current;
         },undefined,false);
-        if(!result.committed)throw Error('Regel oder Berechtigung inzwischen geändert.');
-        showToast('Regeländerung zur Prüfung eingereicht.');return true;
-      }catch(e){showToast(e.message,'error');}
+        if(!result.committed)throw Error('Regel, Sperre oder Berechtigung inzwischen geändert. Eingaben bleiben erhalten.');
+        ruleUndo=null;showToast(proposal?'Regeländerung zur Prüfung eingereicht.':'Regel gespeichert.');return true;
+      }catch(e){showToast(e.message,'error');return false;}
+      finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function proposeRuleMove(item,direction){
       if(currentRole!=='Daisy'||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
@@ -7624,8 +7635,8 @@
         card.append(head);
         if(item.desc){const p=document.createElement('p');p.className='text-xs text-slate-400 mt-1 whitespace-pre-wrap break-words';p.textContent=item.desc;card.append(p);}
         if(ruleEditMode){const controls=document.createElement('div');controls.className='flex flex-wrap gap-2 mt-2';
-          if(currentRole==='Master')controls.append(button('✏️','Bearbeiten',()=>editMgmtItem('regeln',item.id)));
-          else {const p=appState.permissions?.regeln||{};if(p[item.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)controls.append(button('✏️ Vorschlag','Änderung vorschlagen',()=>proposeRuleEdit(item)));}
+          if(currentRole==='Master')controls.append(button('✏️','Bearbeiten',()=>proposeRuleEdit(item)));
+          else {const p=appState.permissions?.regeln||{};if(p[item.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)controls.append(button((p.reviewRequired||DominionRuleTree.locked(rows,item.id))?'✏️ Vorschlag':'✏️','Regel bearbeiten oder Änderung vorschlagen',()=>proposeRuleEdit(item)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'editOwn':'editOthers']??appState.permissions?.regeln?.edit))for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>currentRole==='Master'?commitRuleMove(item.id,direction):proposeRuleMove(item,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
