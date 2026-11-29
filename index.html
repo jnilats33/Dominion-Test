@@ -7173,7 +7173,11 @@
             if (!request || request.status !== 'pending' || !request.item ||
                 !Array.isArray(next.mgmt?.[request.category])) return;
             if (decision === 'approved') {
-              if(request.category==='regeln'&&request.ruleOperation==='move'){
+              if(request.category==='regeln'&&request.ruleOperation==='delete'){
+                const rows=DominionRuleTree.normalize(next.mgmt.regeln);
+                if(!sameRemoteValue(rows.map(x=>[x.id,x.parentId||'']),request.ruleStructure))return;
+                try{next.mgmt.regeln=DominionRuleTree.remove(rows,request.item.id,request.deleteMode,'Master');}catch(e){return;}
+              }else if(request.category==='regeln'&&request.ruleOperation==='move'){
                 const rows=DominionRuleTree.normalize(next.mgmt.regeln);
                 if(!sameRemoteValue(rows.map(x=>[x.id,x.parentId||'']),request.ruleStructure))return;
                 try{next.mgmt.regeln=DominionRuleTree.move(rows,request.item.id,request.destinationParent||null,request.destinationBefore||null,'Master');}catch(e){return;}
@@ -7450,6 +7454,30 @@
         showToast('Umgliederung zur Prüfung eingereicht.');
       }catch(e){showToast(e.message,'error');}
     }
+    async function requestRuleDelete(item){
+      const rows=DominionRuleTree.normalize(appState.mgmt.regeln),branch=DominionRuleTree.descendants(rows,item.id);
+      const mode=branch.size===1?'branch':confirm('Alle '+branch.size+' Regeln dieses Zweigs löschen? OK = gesamter Zweig, Abbrechen = Unterregeln erhalten.')?'branch':'promote';
+      if(!confirm((currentRole==='Master'?'Löschen':'Löschung vorschlagen')+': '+item.title+' – '+(mode==='branch'?'gesamter Zweig':'Unterregeln erhalten')+'?'))return;
+      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline=lastRemoteRawState?.mgmt?.regeln||[];
+      if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[]))return;
+      ruleMovePending=true;
+      try{
+        const result=await ref.transaction(current=>{
+          if(!current||ref!==firebaseDbRef||currentRole!==role||!sameRemoteValue(current.mgmt?.regeln||[],baseline))return;
+          const live=DominionRuleTree.normalize(current.mgmt?.regeln);
+          if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);return current;}
+          const p=current.permissions?.regeln;if(role!=='Daisy'||!p?.visible)return;
+          if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete)))return;
+          const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
+          if(requests.some(x=>x.id===id))return;
+          current.mgmtApplications=[{id,category:'regeln',ruleOperation:'delete',deleteMode:mode,ruleStructure:live.map(x=>[x.id,x.parentId||'']),item:{...item,title:'Löschung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];return current;
+        },undefined,false);
+        if(!result.committed)throw Error('Serverstand oder Berechtigung geändert.');
+        ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschvorschlag eingereicht.');
+      }catch(e){showToast(e.message,'error');}
+      finally{ruleMovePending=false;renderVerwaltung();}
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7477,6 +7505,7 @@
           else {const p=appState.permissions?.regeln||{};if(p[item.createdBy==='Daisy'?'editOwn':'editOthers']??p.edit)controls.append(button('✏️ Vorschlag','Änderung vorschlagen',()=>proposeRuleEdit(item)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'editOwn':'editOthers']??appState.permissions?.regeln?.edit))for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>currentRole==='Master'?commitRuleMove(item.id,direction):proposeRuleMove(item,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
+          if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
           card.append(controls);
         }
         listEl.append(card);
