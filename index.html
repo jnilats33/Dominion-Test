@@ -4025,6 +4025,8 @@
     }
     function canChangeEntry(category, action, entry) {
       if (category === 'aufgaben' && currentRole === 'Master') return true;
+      if(category==='regeln'&&currentRole==='Master')return true;
+      if(category==='regeln'&&entry){try{const rows=DominionRuleTree.normalize(appState.mgmt.regeln);if(DominionRuleTree.locked(rows,entry.id))return false;if(action==='delete'&&[...DominionRuleTree.descendants(rows,entry.id)].some(id=>DominionRuleTree.locked(rows,id)))return false;}catch(e){return false;}}
       if (entry?.masterLocked === true) return false;
       if (currentRole === 'Master') return true;
       if (!entry || !['edit','delete'].includes(action)) return false;
@@ -7379,6 +7381,22 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
+    async function toggleRuleLock(id,branchLock){
+      if(currentRole!=='Master'||ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      const ref=firebaseDbRef,baseline=lastRemoteRawState?.mgmt?.regeln||[];
+      if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
+      ruleMovePending=true;
+      try{
+        const result=await ref.child('mgmt/regeln').transaction(current=>{
+          if(ref!==firebaseDbRef||currentRole!=='Master'||!sameRemoteValue(current||[],baseline))return;
+          const rows=DominionRuleTree.normalize(current),item=rows.find(x=>x.id===id);if(!item)return;
+          const field=branchLock?'branchLocked':'masterLocked';item[field]=!item[field];return rows;
+        },undefined,false);
+        if(!result.committed)throw Error('Serverstand geändert.');
+        ruleUndo=null;showToast('Regelsperre aktualisiert.');
+      }catch(e){showToast(e.message,'error');}
+      finally{ruleMovePending=false;renderVerwaltung();}
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7404,6 +7422,7 @@
         if(ruleEditMode){const controls=document.createElement('div');controls.className='flex flex-wrap gap-2 mt-2';
           if((currentRole==='Master'||!DominionRuleTree.locked(rows,item.id))&&canChangeEntry('regeln','edit',item))controls.append(button('✏️','Bearbeiten',()=>editMgmtItem('regeln',item.id)));
           if(currentRole==='Master')for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>commitRuleMove(item.id,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
+          if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
           card.append(controls);
         }
         listEl.append(card);
@@ -7642,6 +7661,7 @@
       const catObj = MGMT_CATEGORIES.find(c => c.id === catId);
       const item = (appState.mgmt[catId] || []).find(i => i.id === itemId);
       if (!canChangeEntry(catId, 'delete', item)) return;
+      if(catId==='regeln'){try{if(DominionRuleTree.descendants(DominionRuleTree.normalize(appState.mgmt.regeln),itemId).size>1){showToast('Regelzweig-Löschung noch nicht verfügbar.','error');return;}}catch(e){return;}}
       appState.mgmt[catId] = (appState.mgmt[catId] || []).filter(i => i.id !== itemId);
       if (item) {
         logActivity(`hat ${catObj ? catObj.singular : 'Eintrag'} gelöscht: „${item.title}“`, 'verwaltung', catId);
