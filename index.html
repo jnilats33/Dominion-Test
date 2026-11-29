@@ -7549,6 +7549,22 @@
       });
       grip.addEventListener('pointercancel',clear);grip.addEventListener('lostpointercapture',clear);
     }
+    let ruleHistoryOpen=false;
+    function renderRuleHistory(listEl){
+      const history=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(Boolean);
+      const section=document.createElement('details');section.className='rounded-xl border border-slate-700 p-3 mt-3';section.open=ruleHistoryOpen;
+      section.addEventListener('toggle',()=>{ruleHistoryOpen=section.open;});
+      const summary=document.createElement('summary');summary.className='cursor-pointer font-semibold text-amber-300';summary.textContent='Regelhistorie ('+history.length+')';section.append(summary);
+      for(const entry of history.slice(0,100)){
+        const card=document.createElement('div');card.className='mt-2 p-2 rounded-lg bg-white/5';
+        const heading=document.createElement('p');heading.className='text-sm font-semibold';heading.textContent=entry.action+' · '+entry.role;card.append(heading);
+        const time=document.createElement('p');time.className='text-xs text-slate-400';time.textContent=new Date(entry.at).toLocaleString('de-DE');card.append(time);
+        for(const change of Object.values(entry.changes||{})){const line=document.createElement('p');line.className='text-xs break-words mt-1';line.textContent=(change.oldNumber||'–')+' → '+(change.newNumber||'–')+' · '+change.title;card.append(line);}
+        section.append(card);
+      }
+      if(history.length>100){const p=document.createElement('p');p.className='text-xs text-slate-400';p.textContent='Die letzten 100 Ereignisse werden angezeigt.';section.append(p);}
+      listEl.append(section);
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7637,7 +7653,7 @@
       numberMgmtItems(appState);
       const items = appState.mgmt[activeMgmtCategory] || [];
       const listEl = document.getElementById('mgmt-items-list');
-      if (activeMgmtCategory === 'regeln') { renderRuleTree(listEl,items); return; }
+      if (activeMgmtCategory === 'regeln') { renderRuleTree(listEl,items); renderRuleHistory(listEl); return; }
       const rewardCategory = ['belohnungen', 'strafen'].includes(activeMgmtCategory);
       const catalogOpen = listEl.querySelector('[data-str-section="catalog"]')?.open ?? false;
       const wrapCatalog = () => {
