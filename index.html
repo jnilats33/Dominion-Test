@@ -7551,9 +7551,11 @@
           const live=DominionRuleTree.normalize(current.mgmt?.regeln);
           if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);recordRuleChange(current,live,current.mgmt.regeln,role,'Regel gelöscht',at,item.id);return current;}
           const p=current.permissions?.regeln;if(role!=='Daisy'||!p?.visible)return;
-          if(live.some(x=>branch.has(x.id)&&!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete)))return;
+          const canDelete=x=>!!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete);
+          const canEdit=x=>!!(p[x.createdBy===role?'editOwn':'editOthers']??p.edit);
+          if(!DominionRuleTree.deletionAllowed(live,item.id,mode,canDelete,canEdit))return;
           if(!p.reviewRequired){
-            let removed=null;try{removed=DominionRuleTree.remove(live,item.id,mode,role,x=>!!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete));}catch(err){}
+            let removed=null;try{removed=DominionRuleTree.remove(live,item.id,mode,role,canDelete,canEdit);}catch(err){}
             if(removed){current.mgmt.regeln=removed;recordRuleChange(current,live,removed,role,'Regel gelöscht',at,item.id);return current;}
           }
           const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
