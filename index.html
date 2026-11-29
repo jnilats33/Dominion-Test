@@ -7189,6 +7189,7 @@
                 next.mgmt.regeln=rows;
               }else{
               if (next.mgmt[request.category].some(item => item.id === request.item.id)) return;
+              if(request.category==='regeln'&&request.item.parentId&&!next.mgmt.regeln.some(x=>x.id===request.item.parentId))return;
               next.mgmt[request.category].unshift({...request.item});
               const key = 'item:' + request.item.id;
               const amount = rewardAmount(next.rewardRules?.[request.category]);
@@ -7478,6 +7479,37 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
+    async function addRuleChild(parent){
+      if(!hasPermission('regeln','add'))return;
+      const title=prompt('Bezeichnung der Unterregel','');if(!title?.trim())return;
+      const desc=prompt('Regeltext','');if(desc===null)return;
+      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
+      ruleMovePending=true;
+      try{
+        const result=await ref.transaction(current=>{
+          if(!current||ref!==firebaseDbRef||currentRole!==role)return;
+          const rows=DominionRuleTree.normalize(current.mgmt?.regeln),target=rows.find(x=>x.id===parent.id);
+          if(!target)return;
+          const p=current.permissions?.regeln||{};
+          if(role!=='Master'&&(!p.visible||!p.add))return;
+          const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
+          if(rows.some(x=>x.id===id)||requests.some(x=>x.item?.id===id))return;
+          current.mgmtCounters ||= {};
+          const numbers=[...rows,...requests.filter(x=>x.category==='regeln').map(x=>x.item||{})].map(x=>Number(String(x.itemNumber||'').match(/-(\d+)$/)?.[1])||0);
+          const n=Math.max(Number(current.mgmtCounters.regeln)||0,...numbers)+1;
+          current.mgmtCounters.regeln=n;
+          const item={id,parentId:parent.id,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
+          if(role!=='Master'){
+            current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
+          }else current.mgmt.regeln=[...rows,item];
+          return current;
+        },undefined,false);
+        if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
+        collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast(role==='Master'?'Unterregel angelegt.':'Unterregel zur Prüfung eingereicht.');
+      }catch(e){showToast(e.message,'error');}
+      finally{ruleMovePending=false;renderVerwaltung();}
+    }
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
@@ -7506,6 +7538,7 @@
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'editOwn':'editOthers']??appState.permissions?.regeln?.edit))for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>currentRole==='Master'?commitRuleMove(item.id,direction):proposeRuleMove(item,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
+          if(hasPermission('regeln','add'))controls.append(button('+ Unterregel','Unterregel anlegen oder vorschlagen',()=>addRuleChild(item)));
           card.append(controls);
         }
         listEl.append(card);
