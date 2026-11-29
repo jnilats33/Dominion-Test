@@ -415,3 +415,15 @@ exports.notifyTestRuleApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmtApp
       await notifyRole('Daisy',({approved:'Regelvorschlag freigegeben',rejected:'Regelvorschlag abgelehnt',revision:'Regelvorschlag: Nachbesserung'})[a.status],title,'rules');
   }
 });
+
+exports.notifyTestRuleChanges = onValueWritten({ref:`/rooms/${ROOM}/ruleHistory`,instance:'dominionapp-45bfa-default-rtdb',region:REGION,maxInstances:2,retry:false},async event=>{
+  const before=new Set(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>a.id));
+  for(const entry of Object.values(event.data.after.val()||{}).filter(Boolean)){
+    if(!entry.id||before.has(entry.id)||entry.action==='Antrag freigegeben')continue;
+    if(!['Master','Daisy'].includes(entry.role))continue;
+    const recipient=entry.role==='Master'?'Daisy':'Master';
+    const changes=Object.values(entry.changes||{}).filter(Boolean);
+    const title=changes.find(x=>entry.id.startsWith('rule-history-'+x.id+'-'))?.title||'Regelwerk';
+    await notifyRole(recipient,'Regelwerk: '+String(entry.action||'Geändert'),String(title),'rules');
+  }
+});
