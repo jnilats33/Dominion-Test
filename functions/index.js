@@ -127,7 +127,7 @@ exports.notifyTestChatV2 = onValueCreated({
 
 
 
-const PUSH_EVENTS = new Set(['chat','task','taskReview','taskDone','taskRejected','taskWithdrawn','taskCorrected','calendar','shopping','rewards','penalty','taskReminder','calendarReminder']);
+const PUSH_EVENTS = new Set(['chat','task','taskReview','taskDone','taskRejected','taskWithdrawn','taskCorrected','calendar','shopping','rewards','penalty','taskReminder','calendarReminder','rules']);
 const PUSH_PREF_PATH = 'pushPreferences/' + ROOM;
 exports.getTestPushPreferences = onCall({region:REGION,maxInstances:2,enforceAppCheck:true},async request => {
   const role=verifiedRole(request);
@@ -399,4 +399,31 @@ exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Eur
   }
   const old=await ledger.orderByChild('claimedAt').endAt(now-30*86400000).limitToFirst(100).get();
   if(old.exists()){const updates={};old.forEach(x=>{updates[x.key]=null;});await ledger.update(updates);}
+});
+
+exports.notifyTestRuleApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmtApplications`,instance:'dominionapp-45bfa-default-rtdb',region:REGION,maxInstances:2,retry:false},async event=>{
+  const before=new Map(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>[a.id,a]));
+  for(const a of Object.values(event.data.after.val()||{}).filter(Boolean)){
+    if(a.category!=='regeln'||typeof a.id!=='string')continue;
+    const author=a.submittedBy||a.history?.[0]?.role||a.item?.createdBy;
+    if(author!=='Daisy')continue;
+    const old=before.get(a.id);
+    if(old?.status===a.status)continue;
+    const title=String(a.item?.title||'Regel');
+    if(a.status==='pending')await notifyRole('Master','Regelvorschlag zur Prüfung',title,'rules');
+    else if(['approved','rejected','revision'].includes(a.status)&&old?.status==='pending')
+      await notifyRole('Daisy',({approved:'Regelvorschlag freigegeben',rejected:'Regelvorschlag abgelehnt',revision:'Regelvorschlag: Nachbesserung'})[a.status],title,'rules');
+  }
+});
+
+exports.notifyTestRuleChanges = onValueWritten({ref:`/rooms/${ROOM}/ruleHistory`,instance:'dominionapp-45bfa-default-rtdb',region:REGION,maxInstances:2,retry:false},async event=>{
+  const before=new Set(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>a.id));
+  for(const entry of Object.values(event.data.after.val()||{}).filter(Boolean)){
+    if(!entry.id||before.has(entry.id)||entry.action==='Antrag freigegeben')continue;
+    if(!['Master','Daisy'].includes(entry.role))continue;
+    const recipient=entry.role==='Master'?'Daisy':'Master';
+    const changes=Object.values(entry.changes||{}).filter(Boolean);
+    const title=changes.find(x=>entry.id.startsWith('rule-history-'+x.id+'-'))?.title||'Regelwerk';
+    await notifyRole(recipient,'Regelwerk: '+String(entry.action||'Geändert'),String(title),'rules');
+  }
 });
