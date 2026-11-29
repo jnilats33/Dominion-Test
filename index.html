@@ -7183,8 +7183,9 @@
             if (!current || !sameRemoteValue(current,baseline)) return;
             const next = sanitizeForFirebase(current);
             const request = (next.mgmtApplications || []).find(x => x.id === id);
-            if (!request || request.status !== 'pending' || !request.item ||
-                !Array.isArray(next.mgmt?.[request.category])) return;
+            if (!request || request.status !== 'pending' || !request.item) return;
+            if(request.category==='regeln'){next.mgmt ||= {};next.mgmt.regeln=DominionRuleTree.normalize(next.mgmt.regeln);}
+            if(!Array.isArray(next.mgmt?.[request.category]))return;
             if (decision === 'approved') {
               if(request.category==='regeln'&&request.ruleOperation==='delete'){
                 const rows=DominionRuleTree.normalize(next.mgmt.regeln);
@@ -7203,7 +7204,7 @@
               }else{
               if (next.mgmt[request.category].some(item => item.id === request.item.id)) return;
               if(request.category==='regeln'&&request.item.parentId&&!next.mgmt.regeln.some(x=>x.id===request.item.parentId))return;
-              next.mgmt[request.category].unshift({...request.item});
+              if(request.category==='regeln')next.mgmt.regeln.push({...request.item});else next.mgmt[request.category].unshift({...request.item});
               const key = 'item:' + request.item.id;
               const amount = rewardAmount(next.rewardRules?.[request.category]);
               if (amount > 0 && !(next.rewardLedger || []).some(row => row.id === key) &&
@@ -7555,6 +7556,7 @@
       try{
         const result=await ref.transaction(current=>{
           if(!current||ref!==firebaseDbRef||currentRole!==role)return;
+          current.mgmt ||= {};
           const rows=DominionRuleTree.normalize(current.mgmt?.regeln),target=rows.find(x=>x.id===parent?.id);
           if(parent&&!target)return;
           const p=current.permissions?.regeln||{};
@@ -7568,7 +7570,7 @@
           const item={id,parentId:parent?.id||null,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
           if(role!=='Master'&&(p.reviewRequired||(parent&&DominionRuleTree.branchLocked(rows,parent.id)))){
             current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
-          }else {current.mgmt.regeln=[...rows,item];recordRuleChange(current,rows,current.mgmt.regeln,role,parent?'Unterregel angelegt':'Hauptregel angelegt',at,id);}
+          }else {current.mgmt.regeln=[...rows,item];if(role==='Daisy'){const key='item:'+id,amount=rewardAmount(current.rewardRules?.regeln);const ledger=Object.values(current.rewardLedger||{}).filter(Boolean);if(amount>0&&!ledger.some(x=>x.id===key)&&!Object.values(current.deletedRewardKeys||{}).includes(key))current.rewardLedger=[...ledger,{id:key,amount,description:'Neuer Eintrag: '+title,timestamp:at,actorRole:role}];}recordRuleChange(current,rows,current.mgmt.regeln,role,parent?'Unterregel angelegt':'Hauptregel angelegt',at,id);}
           return current;
         },undefined,false);
         if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
