@@ -7439,12 +7439,35 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
-    async function proposeRuleEdit(item){
+    function openRuleDialog({heading,title='',desc='',deletion=false,count=1,submit}){
+      if(document.getElementById('rule-operation-dialog'))return;
+      const dialog=document.createElement('dialog');dialog.id='rule-operation-dialog';dialog.className='bg-slate-900 text-slate-100 border border-amber-600 rounded-xl p-4 w-[92vw] max-w-lg backdrop:bg-black/80';
+      const form=document.createElement('form');form.className='flex flex-col gap-3';dialog.append(form);
+      const h=document.createElement('h2');h.className='text-lg font-bold text-amber-300';h.textContent=heading;form.append(h);
+      let name,body,mode;
+      if(deletion){
+        const p=document.createElement('p');p.textContent=title+' · '+count+' Regel(n) im Zweig';form.append(p);
+        mode=document.createElement('select');mode.className='bg-slate-800 rounded p-2';
+        for(const [value,label] of [['','Bitte auswählen'],['branch','Gesamten Zweig löschen ('+count+')'],...(count>1?[['promote','Nur diese Regel löschen; Unterregeln erhalten']]:[])]){const o=document.createElement('option');o.value=value;o.textContent=label;mode.append(o);}
+        mode.required=true;form.append(mode);
+      }else{
+        name=document.createElement('input');name.className='bg-slate-800 rounded p-2';name.value=title;name.placeholder='Bezeichnung';name.required=true;name.setAttribute('aria-label','Bezeichnung');form.append(name);
+        body=document.createElement('textarea');body.className='bg-slate-800 rounded p-2 min-h-[120px]';body.value=desc;body.placeholder='Regeltext';body.setAttribute('aria-label','Regeltext');form.append(body);
+      }
+      const error=document.createElement('p');error.className='text-rose-300 text-sm';error.setAttribute('role','alert');form.append(error);
+      const buttons=document.createElement('div');buttons.className='flex justify-end gap-2';form.append(buttons);
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Abbrechen';cancel.className='rounded bg-slate-700 px-3 py-2';cancel.onclick=()=>dialog.close();buttons.append(cancel);
+      const save=document.createElement('button');save.type='submit';save.textContent=deletion?'Bestätigen':'Speichern';save.className='rounded bg-amber-700 px-3 py-2';buttons.append(save);
+      let busy=false;dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>dialog.remove());
+      form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;if(!deletion&&!name.value.trim()){error.textContent='Bezeichnung erforderlich.';return;}busy=true;save.disabled=cancel.disabled=true;error.textContent='';try{const ok=await submit(deletion?mode.value:{title:name.value.trim(),desc:body.value});if(ok===true)dialog.close();else error.textContent='Nicht gespeichert. Eingaben bleiben erhalten; bitte Synchronisation und Berechtigungen prüfen.';}catch(err){error.textContent=err.message||'Speichern fehlgeschlagen.';}finally{busy=false;save.disabled=cancel.disabled=false;}});
+      document.body.append(dialog);dialog.showModal();
+    }
+    async function proposeRuleEdit(item,draft){
       if(currentRole!=='Daisy'||!hasPermission('regeln','visible'))return;
       const permissions=appState.permissions?.regeln||{},own=item.createdBy===currentRole;
       if(!(permissions[own?'editOwn':'editOthers']??permissions.edit))return;
-      const title=prompt('Vorgeschlagene Bezeichnung',item.title||'');if(title===null||!title.trim())return;
-      const desc=prompt('Vorgeschlagener Regeltext',item.desc||'');if(desc===null)return;
+      if(!draft)return openRuleDialog({heading:'Regeländerung vorschlagen',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d)});
+      const {title,desc}=draft;
       if(!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')){showToast('Synchronisation zuerst prüfen.','error');return;}
       const ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
       try{
@@ -7457,7 +7480,7 @@
           current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'edit',ruleBaseline:baseline,item:{...target,title:title.trim(),desc},status:'pending',createdAt:at,history:[{action:'submitted',role:'Daisy',at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Regel oder Berechtigung inzwischen geändert.');
-        showToast('Regeländerung zur Prüfung eingereicht.');
+        showToast('Regeländerung zur Prüfung eingereicht.');return true;
       }catch(e){showToast(e.message,'error');}
     }
     async function proposeRuleMove(item,direction){
@@ -7480,10 +7503,9 @@
         showToast('Umgliederung zur Prüfung eingereicht.');
       }catch(e){showToast(e.message,'error');}
     }
-    async function requestRuleDelete(item){
+    async function requestRuleDelete(item,mode){
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),branch=DominionRuleTree.descendants(rows,item.id);
-      const mode=branch.size===1?'branch':confirm('Alle '+branch.size+' Regeln dieses Zweigs löschen? OK = gesamter Zweig, Abbrechen = Unterregeln erhalten.')?'branch':'promote';
-      if(!confirm((currentRole==='Master'?'Löschen':'Löschung vorschlagen')+': '+item.title+' – '+(mode==='branch'?'gesamter Zweig':'Unterregeln erhalten')+'?'))return;
+      if(!mode)return openRuleDialog({heading:currentRole==='Master'?'Regel löschen':'Löschung vorschlagen',title:item.title,deletion:true,count:branch.size,submit:m=>requestRuleDelete(item,m)});
       if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[]))return;
@@ -7500,14 +7522,14 @@
           current.mgmtApplications=[{id,category:'regeln',submittedBy:'Daisy',ruleOperation:'delete',deleteMode:mode,ruleStructure:live.map(x=>[x.id,x.parentId||'']),item:{...item,title:'Löschung: '+item.title},status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];return current;
         },undefined,false);
         if(!result.committed)throw Error('Serverstand oder Berechtigung geändert.');
-        ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschvorschlag eingereicht.');
+        ruleUndo=null;showToast(role==='Master'?'Regel gelöscht.':'Löschvorschlag eingereicht.');return true;
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
-    async function addRuleChild(parent){
+    async function addRuleChild(parent,draft){
       if(!hasPermission('regeln','add'))return;
-      const title=prompt('Bezeichnung der Unterregel','');if(!title?.trim())return;
-      const desc=prompt('Regeltext','');if(desc===null)return;
+      if(!draft)return openRuleDialog({heading:'Unterregel anlegen',submit:d=>addRuleChild(parent,d)});
+      const {title,desc}=draft;
       if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
       ruleMovePending=true;
@@ -7531,7 +7553,7 @@
           return current;
         },undefined,false);
         if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
-        collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast(role==='Master'?'Unterregel angelegt.':'Unterregel zur Prüfung eingereicht.');
+        collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast(role==='Master'?'Unterregel angelegt.':'Unterregel zur Prüfung eingereicht.');return true;
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
