@@ -3243,7 +3243,7 @@
     let activeAuthApp = null, authBusy = false, authReady = false;
     let pushRegistrationQueue = Promise.resolve();
     function roleWriteBusy() {
-      return authBusy || calendarWritePending || pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
+      return authBusy || ruleMovePending || calendarWritePending || pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
     }
     function roleFirebaseApp() {
       if (!activeAuthApp || !testAuthUser || testAuthRole !== currentRole) throw new Error('Keine passende Firebase-Sitzung.');
@@ -5719,7 +5719,7 @@
     }
     let calendarWritePending = false;
     async function commitCalendar(data, original, pair) {
-      if(calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || deadlineTransactionPending || mgmtDecisionPending || location.hostname!=='jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
+      if(ruleMovePending || calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || deadlineTransactionPending || mgmtDecisionPending || location.hostname!=='jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
         calendarConflictMessage('Speichern derzeit nicht möglich. Bitte Live-Synchronisation prüfen.'); return false;
       }
       const role=currentRole, room=firebaseDbRef, timestamp=Date.now(), actorName=getDisplayName(role);
@@ -6136,7 +6136,7 @@
     let deadlineTransactionPending = false;
     function processTaskDeadlines() {
       migrateLegacyTasks();
-      if (taskClosurePending || deadlineTransactionPending || !firebaseDbRef || !productionRoomLoaded ||
+      if (ruleMovePending || taskClosurePending || deadlineTransactionPending || !firebaseDbRef || !productionRoomLoaded ||
           productionSyncConflict || isApplyingRemoteUpdate || recoveryPending ||
           pendingCollectionWrites.size || !lastRemoteState || !lastRemoteRawState ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM) return false;
@@ -6256,7 +6256,7 @@
     let taskCreationPending = false;
     async function saveTask() {
       if (!editingTaskId && currentRole !== 'Master' && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
-      if (taskCreationPending) return;
+      if (ruleMovePending || taskCreationPending) return;
       const title = document.getElementById('task-title').value.trim();
       const desc = document.getElementById('task-desc').value.trim();
       const assignee = document.getElementById('task-assignee').value;
@@ -7125,7 +7125,7 @@
     }
     let mgmtDecisionPending = false;
     async function decideMgmtApplication(id, decision) {
-      if (currentRole !== 'Master' || !['approved','revision','rejected'].includes(decision) || mgmtDecisionPending) return;
+      if (currentRole !== 'Master' || !['approved','revision','rejected'].includes(decision) || mgmtDecisionPending || ruleMovePending) return;
       const application = (appState.mgmtApplications || []).find(x => x.id === id);
       if (!application || application.status !== 'pending') return;
       // Route comments through Dominion's own dialog, not browser prompts.
@@ -7389,7 +7389,9 @@
       if(action==='Antrag freigegeben')return; // Existing application feed already represents this decision.
       room.activityFeed=[{id:'rule-event-'+id+'-'+at,actorRole:role,actorName:role,action:'Regelwerk: '+action,targetTab:'verwaltung',targetSubCategory:'regeln',permissionKey:'regeln',targetItemId:id,timestamp:at,eventType:'ruleChanged'},...Object.values(room.activityFeed||{}).filter(Boolean)].slice(0,100);
     }
-    let ruleMovePending=false, ruleUndo=null;
+    var ruleMovePending=false;
+    let ruleUndo=null;
+    function ruleWriteBlocked(){return ruleMovePending||calendarWritePending||recoveryPending||deadlineTransactionPending||taskCreationPending||taskClosurePending||redemptionPending||mgmtDecisionPending||mgmtReadReceiptPending||developmentBalancePending||developmentImportPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==currentRole;}
     function ruleMovePlan(rows,id,direction){
       const r=rows.find(x=>x.id===id);if(!r)return null;
       const siblings=rows.filter(x=>x.parentId===r.parentId),i=siblings.findIndex(x=>x.id===id);
@@ -7400,13 +7402,14 @@
       return null;
     }
     async function commitRuleMove(id,direction,undo=false){
-      if(currentRole!=='Master'||ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')){showToast('Regelverschiebung derzeit nicht möglich.','error');return;}
+      if(currentRole!=='Master'||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')){showToast('Regelverschiebung derzeit nicht möglich.','error');return;}
       const ref=firebaseDbRef,role=currentRole;
       const baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
       ruleMovePending=true;
       let saved=null,previous=null;const at=Date.now(),eventId=undo?ruleUndo?.id:id;
       try{
+        await ref.once('value');
         const result=await ref.transaction(room=>{
           if(!room)return;const current=room.mgmt?.regeln;
           if(ref!==firebaseDbRef||currentRole!==role||!sameRemoteValue(current||[],baseline))return;
@@ -7424,11 +7427,12 @@
       finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function toggleRuleLock(id,branchLock){
-      if(currentRole!=='Master'||ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(currentRole!=='Master'||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,baseline=lastRemoteRawState?.mgmt?.regeln||[],at=Date.now();
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
       ruleMovePending=true;
       try{
+        await ref.once('value');
         const result=await ref.transaction(room=>{
           if(!room)return;const current=room.mgmt?.regeln;
           if(ref!==firebaseDbRef||currentRole!=='Master'||!sameRemoteValue(current||[],baseline))return;
@@ -7470,7 +7474,7 @@
         const request=role!=='Master'&&(p.reviewRequired||DominionRuleTree.locked(DominionRuleTree.normalize(appState.mgmt.regeln),item.id));
         return openRuleDialog({heading:request?'Regeländerung vorschlagen':'Regel bearbeiten',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d,request)});
       }
-      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return false;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return false;
       const {title,desc}=draft,ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
       ruleMovePending=true;
       try{
@@ -7496,10 +7500,12 @@
       finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function proposeRuleMove(item,direction){
-      if(currentRole!=='Daisy'||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(currentRole!=='Daisy'||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),plan=ruleMovePlan(rows,item.id,direction);if(!plan)return;
       const structure=rows.map(x=>[x.id,x.parentId||'']),ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID();
+      ruleMovePending=true;
       try{
+        await ref.once('value');
         const result=await ref.transaction(current=>{
           if(!current||ref!==firebaseDbRef||currentRole!=='Daisy')return;
           const p=current.permissions?.regeln;if(!p?.visible)return;
@@ -7518,15 +7524,17 @@
         if(!result.committed)throw Error('Struktur oder Berechtigung inzwischen geändert.');
         showToast('Umgliederung gespeichert oder zur Prüfung eingereicht.');
       }catch(e){showToast(e.message,'error');}
+      finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function requestRuleDelete(item,mode){
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),branch=DominionRuleTree.descendants(rows,item.id);
       if(!mode)return openRuleDialog({heading:currentRole==='Master'?'Regel löschen':'Löschung vorschlagen',title:item.title,deletion:true,count:branch.size,submit:m=>requestRuleDelete(item,m)});
-      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[]))return;
       ruleMovePending=true;
       try{
+        await ref.once('value');
         const result=await ref.transaction(current=>{
           if(!current||ref!==firebaseDbRef||currentRole!==role||!sameRemoteValue(current.mgmt?.regeln||[],baseline))return;
           const live=DominionRuleTree.normalize(current.mgmt?.regeln);
@@ -7550,10 +7558,11 @@
       if(!hasPermission('regeln','add'))return;
       if(!draft)return openRuleDialog({heading:parent?'Unterregel anlegen':'Hauptregel anlegen',submit:d=>addRuleChild(parent,d)});
       const {title,desc}=draft;
-      if(ruleMovePending||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
       ruleMovePending=true;
       try{
+        await ref.once('value');
         const result=await ref.transaction(current=>{
           if(!current||ref!==firebaseDbRef||currentRole!==role)return;
           current.mgmt ||= {};
