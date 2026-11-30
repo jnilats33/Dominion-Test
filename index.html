@@ -7703,7 +7703,9 @@
         if(item.depth===0)card.style.marginTop='14px';
         card.id='item-'+item.id;card.dataset.ruleId=item.id;
         const head=document.createElement('div');head.className='flex items-center gap-2';
-        if(rows.some(r=>r.parentId===item.id))head.append(button(collapsedRuleIds.has(item.id)?'▸':'▾','Unterregeln ein-/ausklappen',()=>{if(collapsedRuleIds.has(item.id))collapsedRuleIds.delete(item.id);else collapsedRuleIds.add(item.id);renderVerwaltung();}));
+        const toggleSlot=document.createElement('span');toggleSlot.className='inline-flex items-center justify-center shrink-0';toggleSlot.style.width='28px';
+        if(rows.some(r=>r.parentId===item.id)){const toggle=button(collapsedRuleIds.has(item.id)?'▸':'▾','Unterregeln ein-/ausklappen',()=>{if(collapsedRuleIds.has(item.id))collapsedRuleIds.delete(item.id);else collapsedRuleIds.add(item.id);renderVerwaltung();});toggle.style.width='28px';toggle.setAttribute('aria-expanded',String(!collapsedRuleIds.has(item.id)));toggleSlot.append(toggle);}
+        head.append(toggleSlot);
         if(collapsedRuleIds.has(item.id))hidden.add(item.id);
         const title=document.createElement('span');title.className='font-semibold text-sm break-words min-w-0';title.textContent=item.number+' '+(item.title||'');head.append(title);
         if(DominionRuleTree.locked(rows,item.id)){const lock=document.createElement('span');lock.textContent=item.branchLocked?'▣ 🔒':'🔒';lock.title=item.branchLocked?'Zweigsperre':item.masterLocked?'Einzelsperre':'Geerbte Sperre';lock.setAttribute('aria-label',lock.title);lock.className=item.branchLocked||item.masterLocked?'text-amber-400':'grayscale opacity-60';head.append(lock);}
