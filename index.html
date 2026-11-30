@@ -7694,7 +7694,14 @@
       for(const item of rows){
         if(hidden.has(item.parentId)){hidden.add(item.id);continue;}
         const card=document.createElement('div');card.className='p-3 rounded-xl bg-white/[0.03] border border-slate-800 mb-2';
-        card.style.marginLeft=Math.min(item.depth*12,72)+'px';card.id='item-'+item.id;card.dataset.ruleId=item.id;
+        // Visual hierarchy only: responsive indentation and subtle depth accents.
+        const indent=Math.min(item.depth*(window.innerWidth<480?18:24),window.innerWidth<480?72:120);
+        card.style.marginLeft=indent+'px';
+        const level=Math.min(item.depth,3);
+        card.style.backgroundColor=['rgba(201,151,62,0.075)','rgba(148,163,184,0.065)','rgba(100,116,139,0.105)','rgba(148,163,184,0.035)'][level];
+        card.style.borderLeft='3px solid '+['rgba(201,151,62,0.55)','rgba(201,151,62,0.32)','rgba(148,163,184,0.36)','rgba(148,163,184,0.20)'][level];
+        if(item.depth===0)card.style.marginTop='14px';
+        card.id='item-'+item.id;card.dataset.ruleId=item.id;
         const head=document.createElement('div');head.className='flex items-center gap-2';
         if(rows.some(r=>r.parentId===item.id))head.append(button(collapsedRuleIds.has(item.id)?'▸':'▾','Unterregeln ein-/ausklappen',()=>{if(collapsedRuleIds.has(item.id))collapsedRuleIds.delete(item.id);else collapsedRuleIds.add(item.id);renderVerwaltung();}));
         if(collapsedRuleIds.has(item.id))hidden.add(item.id);
