@@ -7681,11 +7681,11 @@
     function renderRuleTree(listEl,items) {
       listEl.replaceChildren();
       const toolbar=document.createElement('div');
-      toolbar.className='flex justify-between items-center mb-2';
+      toolbar.className='flex flex-wrap justify-between items-center gap-2 mb-3';
       const heading=document.createElement('span');heading.className='font-semibold text-amber-300';heading.textContent=(ruleCatalogOpen?'▾ ':'▸ ')+'Regelwerk ('+items.length+')';heading.setAttribute('role','button');heading.tabIndex=0;heading.setAttribute('aria-expanded',String(ruleCatalogOpen));heading.classList.add('cursor-pointer');heading.onclick=()=>{ruleCatalogOpen=!ruleCatalogOpen;renderVerwaltung();};heading.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();heading.click();}};toolbar.append(heading);
       const button=(label,title,action)=>{const b=document.createElement('button');b.type='button';b.className='px-2 py-1 rounded-lg bg-white/5 text-xs';b.textContent=label;b.title=title;b.onclick=action;return b;};
-      if(currentRole==='Master'||['edit','delete','editOwn','editOthers','add','deleteOwn','deleteOthers'].some(k=>hasPermission('regeln',k)))toolbar.append(button(ruleEditMode?'Lesemodus':'Bearbeiten','Ansicht wechseln',()=>{ruleEditMode=!ruleEditMode;renderVerwaltung();}));
-      if(ruleEditMode&&currentRole==='Master'&&ruleUndo)toolbar.append(button('↶','Letzte Verschiebung rückgängig',()=>commitRuleMove(null,null,true)));
+      if(currentRole==='Master'||['edit','delete','editOwn','editOthers','add','deleteOwn','deleteOthers'].some(k=>hasPermission('regeln',k))){const modeButton=button(ruleEditMode?'✓ Zum Ansichtsmodus':'✏️ Bearbeiten','Ansicht wechseln',()=>{ruleEditMode=!ruleEditMode;renderVerwaltung();});modeButton.className='px-3 py-2 rounded-lg text-xs font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25';modeButton.setAttribute('aria-pressed',String(ruleEditMode));toolbar.append(modeButton);}
+      if(ruleEditMode&&currentRole==='Master'&&ruleUndo){const undoButton=button('↶ Rückgängig','Letzte Verschiebung rückgängig',()=>commitRuleMove(null,null,true));undoButton.className='px-3 py-2 rounded-lg text-xs font-semibold border border-slate-500 bg-slate-700/50 text-slate-100 hover:bg-slate-700';toolbar.append(undoButton);}
       if(ruleEditMode&&hasPermission('regeln','add'))toolbar.append(button('+ Hauptregel','Hauptregel anlegen',()=>addRuleChild(null)));
       listEl.append(toolbar);
       if(!ruleCatalogOpen)return;
