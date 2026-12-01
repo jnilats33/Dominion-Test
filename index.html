@@ -3885,8 +3885,9 @@
 
       setTimeout(() => {
         if (itemId) {
-          const el = document.getElementById('item-' + itemId);
+          const el = document.getElementById((tabId==='aufgaben'?'task-card-':'item-') + itemId);
           if (el) {
+            const group=el.closest('details[data-task-group]'); if(group) group.open=true;
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             el.classList.add('highlight-target');
             setTimeout(() => el.classList.remove('highlight-target'), 2300);
