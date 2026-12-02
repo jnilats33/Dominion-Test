@@ -7119,7 +7119,9 @@
         (currentRole === 'Master' || applicationAuthor(a) === currentRole));
       const requestsOpen = panel.querySelector('[data-str-section="requests"]')?.open ?? true;
       const historyOpen = panel.querySelector('details:not([data-str-section="requests"])')?.open ?? false;
-      document.getElementById("rule-application-history")?.remove();
+      const previousRuleHistory=document.getElementById("rule-application-history");
+      const ruleApplicationHistoryOpen=previousRuleHistory?.open??false;
+      previousRuleHistory?.remove();
       panel.classList.toggle('hidden', !MGMT_CATEGORIES.some(cat => cat.id === activeMgmtCategory && cat.id !== 'aufgaben' && (appState.permissions?.[cat.id]?.reviewRequired || applications.length || history.length)));
       const labels = {pending:'Zur Prüfung',revision:'Nachbesserung erforderlich',rejected:'Abgelehnt',approved:'Freigegeben'};
       panel.innerHTML = (applications.length ? '<h3 class="font-semibold text-amber-300">Anträge zur Bearbeitung</h3>' : '') + applications.map(a => {
@@ -7178,7 +7180,7 @@
         }
         if(activeMgmtCategory==="regeln"){
           const historyNode=panel.querySelector("details:not([data-str-section])");
-          if(historyNode){historyNode.id="rule-application-history";historyNode.open=false;document.getElementById("mgmt-items-list").after(historyNode);}
+          if(historyNode){historyNode.id="rule-application-history";historyNode.open=ruleApplicationHistoryOpen;document.getElementById("mgmt-items-list").after(historyNode);}
           panel.classList.toggle("hidden",!applications.length);
           requestSection.open=true;
         }
