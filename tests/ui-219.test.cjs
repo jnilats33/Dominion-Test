@@ -17,3 +17,5 @@ test('rule history placement and empty queue',()=>{assert.ok(html.includes('if(a
 test('rule creator is rendered as text',()=>assert.ok(html.includes('owner.textContent="Ersteller: "+getDisplayName(item.createdBy)')));
 test('activity actions stack and wrap',()=>{assert.ok(html.includes('flex flex-col items-stretch lg:flex-row lg:items-center'));assert.ok(html.includes('flex flex-wrap justify-end gap-2 min-w-0'));});
 test('inline scripts parse',()=>{for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1])&&!/type=["'](?:application\/json|module)/.test(m[1]))new vm.Script(m[2]);}});
+test('mobile chat composer has two rows and shrinkable input',()=>{assert.match(html,/id="chat-composer"/);assert.match(html,/id="chat-input"[\s\S]*?class="flex-1 min-w-0/);assert.ok(html.includes('@media (max-width: 480px)'));assert.ok(html.includes('grid-column: 1 / 5; grid-row: 2'));assert.ok(html.includes('grid-column: 5; grid-row: 2'));});
+test('management tabs wrap instead of scrolling',()=>assert.match(html,/id="verwaltung-subtabs" class="flex flex-wrap gap-2/));
