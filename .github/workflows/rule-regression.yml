@@ -1,7 +1,7 @@
 name: Rule regression
 on:
   push:
-    branches: [feature/rule-tree, feature/ui-refinement]
+    branches: [feature/rule-tree, feature/ui-refinement, feature/ui-219]
   pull_request:
     branches: [main]
   workflow_dispatch:
