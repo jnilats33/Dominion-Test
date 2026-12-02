@@ -4965,7 +4965,7 @@
           const liveActorName = getDisplayName(item.actorRole) || item.actorName;
 
           return `
-            <div class="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-slate-800 flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3 transition">
+            <div class="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-slate-800 flex flex-col items-stretch lg:flex-row lg:items-center justify-between gap-3 transition">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeColor}">
@@ -7091,7 +7091,7 @@
 
 
     function ruleMovePreview(a) {
-      if(a.ruleOperation!=="move")return "";
+      if(a.category!=="regeln"||a.ruleOperation!=="move")return "";
       try {
         const rows=DominionRuleTree.normalize(appState.mgmt.regeln);
         if(!sameRemoteValue(rows.map(x=>[x.id,x.parentId||""]),a.ruleStructure)||!sameRemoteValue(ruleMoveApprovalBaseline(rows,a.item.id,a.destinationParent,appState.permissions?.regeln),a.ruleApprovalBaseline))throw Error();
