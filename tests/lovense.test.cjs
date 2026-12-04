@@ -287,3 +287,84 @@ test('L26: Invalid device status rejected', () => {
   body.toys.example.status = 99;
   assert.equal(parsePairingCallback(body), null);
 });
+
+const {
+  completePairing,
+  revokePairing,
+  publicPairingStatus
+} = require('../functions/lovense.js');
+
+function completionFixture() {
+  const { token, record } = createPairing();
+  const body = callbackFixture();
+  body.utoken = token;
+
+  return {
+    record,
+    callback: parsePairingCallback(body)
+  };
+}
+
+test('L27: Valid pairing completion stores devices', () => {
+  const { record, callback } = completionFixture();
+  const result = completePairing(record, callback);
+  assert.equal(result.status, 'consumed');
+  assert.equal(result.devices[0].model, 'lush');
+  assert.equal(result.devices[0].reportedConnected, true);
+});
+
+test('L28: Completed pairing cannot be replayed', () => {
+  const { record, callback } = completionFixture();
+  const completed = completePairing(record, callback);
+  assert.equal(
+    completePairing(completed, callback), undefined
+  );
+});
+
+test('L29: Revoked pairing cannot be restored', () => {
+  const { record, callback } = completionFixture();
+  const revoked = revokePairing(record);
+  assert.equal(
+    completePairing(revoked, callback), undefined
+  );
+});
+
+test('L30: Expired pairing cannot be completed', () => {
+  const { record, callback } = completionFixture();
+  assert.equal(
+    completePairing(record, callback, record.expiresAt),
+    undefined
+  );
+});
+
+test('L31: Completion removes verification token hash', () => {
+  const { record, callback } = completionFixture();
+  const completed = completePairing(record, callback);
+  assert.equal('tokenHash' in completed, false);
+  assert.equal('token' in completed, false);
+});
+
+test('L32: Public status does not expose token hash', () => {
+  const { record } = completionFixture();
+  const status = publicPairingStatus(record);
+  assert.equal(status.status, 'pending');
+  assert.equal('tokenHash' in status, false);
+});
+
+test('L33: Completed pairing exposes reported devices', () => {
+  const { record, callback } = completionFixture();
+  const completed = completePairing(record, callback);
+  const status = publicPairingStatus(completed);
+  assert.equal(status.status, 'paired');
+  assert.equal(status.devices.length, 1);
+});
+
+test('L34: Revocation removes device information', () => {
+  const { record, callback } = completionFixture();
+  const completed = completePairing(record, callback);
+  const revoked = revokePairing(completed);
+  assert.equal('devices' in revoked, false);
+  assert.equal(
+    publicPairingStatus(revoked).status, 'unpaired'
+  );
+});

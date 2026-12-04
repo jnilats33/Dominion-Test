@@ -169,3 +169,51 @@ function parsePairingCallback(body) {
 }
 
 module.exports.parsePairingCallback = parsePairingCallback;
+
+function completePairing(record, callback, now = Date.now()) {
+  if (!callback) return undefined;
+
+  const consumed = consumePairing(
+    record, callback.token, now
+  );
+
+  if (!consumed) return undefined;
+
+  return {
+    ...consumed,
+    devices: callback.devices,
+    reportedAt: now
+  };
+}
+
+function revokePairing(record, now = Date.now()) {
+  return {
+    status: 'revoked',
+    revokedAt: now
+  };
+}
+
+function publicPairingStatus(record) {
+  if (!record) return { status: 'unpaired' };
+
+  if (record.status === 'pending') {
+    return {
+      status: record.expiresAt > Date.now()
+        ? 'pending' : 'expired'
+    };
+  }
+
+  if (record.status === 'consumed') {
+    return {
+      status: 'paired',
+      devices: record.devices || [],
+      reportedAt: record.reportedAt || null
+    };
+  }
+
+  return { status: 'unpaired' };
+}
+
+module.exports.completePairing = completePairing;
+module.exports.revokePairing = revokePairing;
+module.exports.publicPairingStatus = publicPairingStatus;
