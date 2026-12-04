@@ -307,7 +307,7 @@
               <span>📰 Aktuelles Update – Änderungen anzeigen</span>
               <span class="group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
             </summary>
-            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.20 TEST</p><h4 class="font-semibold text-[#e5b55c]">Geräteverbindungen – experimentelle Vorschau</h4><p>Neue Geräteansicht für Daisy unter Einstellungen. Echte Kopplung bleibt bis zur API-Prüfung gesperrt. Keine Gerätesteuerung.</p><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
+            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.20 TEST</p><h4 class="font-semibold text-[#e5b55c]">Geräteverbindungen – experimentelle Vorschau</h4><p>Neue Geräteansicht für Daisy unter Einstellungen. QR-Kopplung zur praktischen Erprobung freigegeben. Keine Gerätesteuerung.</p><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
           </details>
           <details id="dashboard-news-history" class="group border-t border-slate-800 pt-3">
             <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold text-[#e5b55c] hover:text-white">
@@ -8078,7 +8078,7 @@
       deviceCall(v,'GetStatus');
     }
     async function deviceCall(v,action,data={}){
-      if(!deviceViewValid(v)||v.busy||action==='CreatePairing')return;
+      if(!deviceViewValid(v)||v.busy)return;
       v.busy=true;v.error=false;v.lastPoll=Date.now();drawDevicePanel(v);
       try{
         const app=roleFirebaseApp();
@@ -8115,7 +8115,7 @@
         if(v.reportedAt)add('p','Momentaufnahme: '+new Date(v.reportedAt).toLocaleString('de-DE'));
       }
       if(!v.error&&['unpaired','expired'].includes(v.status)){
-        const b=button('Gerät koppeln – Vorschau',()=>{});b.disabled=true;add('p','Kopplung wird nach API-Prüfung freigegeben.','text-xs text-slate-400');
+        button('Gerät koppeln',()=>{if(confirm('Möchtest du dein Gerät freiwillig mit Dominion TEST koppeln?'))deviceCall(v,'CreatePairing',{consent:true});});
       }
       if(['pending','paired'].includes(v.status)||v.error)button('Dominion-Kopplung widerrufen',()=>{if(confirm('Dominion-Kopplung widerrufen?'))deviceCall(v,'Disconnect');});
       button('Status aktualisieren',()=>deviceCall(v,'GetStatus'));
