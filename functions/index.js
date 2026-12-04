@@ -433,24 +433,69 @@ exports.lovenseTestCallback = require(
   'firebase-functions/v2/https'
 ).onRequest({
   region: REGION,
-  maxInstances: 1,
-  timeoutSeconds: 10,
-  memory: '256MiB',
-}, (req, res) => {
+  maxInstances: 2,
+  timeoutSeconds: 30,
+  memory: '256MiB'
+}, async (req, res) => {
   res.set('Cache-Control', 'no-store');
 
   if (req.method === 'GET') {
     return res.status(200).json({
       service: 'Dominion Lovense TEST',
       status: 'ready',
-      pairingEnabled: false
+      pairingEnabled: true
     });
   }
 
-  return res.status(405).json({
-    error: 'Method not allowed'
-  });
+  if (req.method !== 'POST') {
+    return res.status(405).end();
+  }
+
+  if (!req.is('application/json')) {
+    return res.status(415).end();
+  }
+
+  if (req.rawBody?.length > 32768) {
+    return res.status(413).end();
+  }
+
+  const callback = lovenseCore.parsePairingCallback(req.body);
+
+  if (!callback) {
+    return res.status(400).end();
+  }
+
+  const ref = getDatabase().ref(
+    'lovenseTestPrivate/pairings/dominion-test-daisy'
+  );
+
+  try {
+    const snapshot = await ref.get();
+
+    if (!snapshot.exists()) {
+      return res.status(403).end();
+    }
+
+    const result = await ref.transaction(current => {
+      if (current === null) return null;
+
+      return lovenseCore.completePairing(
+        current, callback, Date.now()
+      );
+    });
+
+    if (!result.committed ||
+        result.snapshot.val()?.status !== 'consumed') {
+      return res.status(403).end();
+    }
+
+    return res.status(200).json({ success: true });
+
+  } catch {
+    return res.status(503).end();
+  }
 });
+
 
 // Lovense TEST: authenticated pairing initiation.
 const lovenseCore = require('./lovense');
@@ -536,4 +581,59 @@ exports.lovenseTestCreatePairing = onCall({
       'Lovense pairing request failed.'
     );
   }
+});
+
+
+
+// Lovense TEST: owner-only status.
+exports.lovenseTestGetStatus = onCall({
+  region: REGION,
+  maxInstances: 2,
+  enforceAppCheck: true
+}, async request => {
+  if (verifiedRole(request) !== 'Daisy') {
+    throw new HttpsError(
+      'permission-denied',
+      'Device owner access required.'
+    );
+  }
+
+  const snapshot = await getDatabase().ref(
+    'lovenseTestPrivate/pairings/dominion-test-daisy'
+  ).get();
+
+  return lovenseCore.publicPairingStatus(
+    snapshot.val()
+  );
+});
+
+// Lovense TEST: owner-controlled revocation.
+exports.lovenseTestDisconnect = onCall({
+  region: REGION,
+  maxInstances: 2,
+  enforceAppCheck: true
+}, async request => {
+  if (verifiedRole(request) !== 'Daisy') {
+    throw new HttpsError(
+      'permission-denied',
+      'Device owner access required.'
+    );
+  }
+
+  const ref = getDatabase().ref(
+    'lovenseTestPrivate/pairings/dominion-test-daisy'
+  );
+
+  const result = await ref.transaction(current =>
+    lovenseCore.revokePairing(current, Date.now())
+  );
+
+  if (!result.committed) {
+    throw new HttpsError(
+      'aborted',
+      'Revocation failed. Please retry.'
+    );
+  }
+
+  return { status: 'unpaired' };
 });
