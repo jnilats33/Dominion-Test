@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f1117" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Dominion TEST – v2.19</title>
+  <title>Dominion TEST – v2.20</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -300,14 +300,14 @@
             <h3 class="font-display text-sm font-bold text-[#e5b55c] flex items-center gap-2">
               <span>🚀</span> Update-News: Dominion <span id="dashboard-version-news"></span>
             </h3>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#c9973e]/15 text-[#e5b55c] border border-[#c9973e]/30">Version 2.19</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#c9973e]/15 text-[#e5b55c] border border-[#c9973e]/30">Version 2.20</span>
           </div>
           <details id="dashboard-news-current" class="group border-t border-slate-800 pt-3" open>
             <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold text-[#e5b55c] hover:text-white">
               <span>📰 Aktuelles Update – Änderungen anzeigen</span>
               <span class="group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
             </summary>
-            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
+            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.20 TEST</p><h4 class="font-semibold text-[#e5b55c]">Geräteverbindungen – experimentelle Vorschau</h4><p>Neue Geräteansicht für Daisy unter Einstellungen. Echte Kopplung bleibt bis zur API-Prüfung gesperrt. Keine Gerätesteuerung.</p><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
           </details>
           <details id="dashboard-news-history" class="group border-t border-slate-800 pt-3">
             <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold text-[#e5b55c] hover:text-white">
@@ -1181,7 +1181,7 @@
      * DOMINION APP v2.3 - STATE, MIGRATION & FCM PUSH ENGINE
      * =========================================================================
      */
-    const APP_VERSION = '2.19';
+    const APP_VERSION = '2.20';
     const STORAGE_KEY = 'dominion_test_state_20261114';
     const LEGACY_KEYS = [];
     const DEVICE_PREFS_KEY = 'dominion_test_device_prefs_20261114';
@@ -8078,7 +8078,7 @@
       deviceCall(v,'GetStatus');
     }
     async function deviceCall(v,action,data={}){
-      if(!deviceViewValid(v)||v.busy)return;
+      if(!deviceViewValid(v)||v.busy||action==='CreatePairing')return;
       v.busy=true;v.error=false;v.lastPoll=Date.now();drawDevicePanel(v);
       try{
         const app=roleFirebaseApp();
@@ -8115,7 +8115,7 @@
         if(v.reportedAt)add('p','Momentaufnahme: '+new Date(v.reportedAt).toLocaleString('de-DE'));
       }
       if(!v.error&&['unpaired','expired'].includes(v.status)){
-        const b=button('Gerät koppeln',()=>{if(confirm('Möchtest du dein Gerät freiwillig mit Dominion TEST koppeln?'))deviceCall(v,'CreatePairing',{consent:true});});
+        const b=button('Gerät koppeln – Vorschau',()=>{});b.disabled=true;add('p','Kopplung wird nach API-Prüfung freigegeben.','text-xs text-slate-400');
       }
       if(['pending','paired'].includes(v.status)||v.error)button('Dominion-Kopplung widerrufen',()=>{if(confirm('Dominion-Kopplung widerrufen?'))deviceCall(v,'Disconnect');});
       button('Status aktualisieren',()=>deviceCall(v,'GetStatus'));
