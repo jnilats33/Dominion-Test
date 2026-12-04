@@ -229,3 +229,61 @@ test('L20: Untrusted QR URLs are rejected', async () => {
     /Invalid QR URL/
   );
 });
+
+const { parsePairingCallback } =
+  require('../functions/lovense.js');
+
+function callbackFixture() {
+  return {
+    uid: 'dominion-test-daisy',
+    utoken: 'a'.repeat(64),
+    toys: {
+      example: {
+        id: 'example',
+        name: 'lush',
+        status: 1
+      }
+    },
+    domain: 'example.lovense.club',
+    httpsPort: '34568',
+    platform: 'android'
+  };
+}
+
+test('L21: Valid callback format accepted', () => {
+  const result = parsePairingCallback(callbackFixture());
+  assert.equal(result.devices.length, 1);
+  assert.equal(result.devices[0].model, 'lush');
+  assert.equal(result.devices[0].reportedConnected, true);
+});
+
+test('L22: Unknown user rejected', () => {
+  const body = callbackFixture();
+  body.uid = 'unknown';
+  assert.equal(parsePairingCallback(body), null);
+});
+
+test('L23: Malformed token rejected', () => {
+  const body = callbackFixture();
+  body.utoken = 'invalid';
+  assert.equal(parsePairingCallback(body), null);
+});
+
+test('L24: Malformed device data rejected', () => {
+  const body = callbackFixture();
+  body.toys = [];
+  assert.equal(parsePairingCallback(body), null);
+});
+
+test('L25: Unnecessary network data discarded', () => {
+  const result = parsePairingCallback(callbackFixture());
+  assert.equal('domain' in result, false);
+  assert.equal('httpsPort' in result, false);
+  assert.equal('id' in result.devices[0], false);
+});
+
+test('L26: Invalid device status rejected', () => {
+  const body = callbackFixture();
+  body.toys.example.status = 99;
+  assert.equal(parsePairingCallback(body), null);
+});

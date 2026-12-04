@@ -451,3 +451,89 @@ exports.lovenseTestCallback = require(
     error: 'Method not allowed'
   });
 });
+
+// Lovense TEST: authenticated pairing initiation.
+const lovenseCore = require('./lovense');
+const lovenseDeveloperToken = require(
+  'firebase-functions/params'
+).defineSecret('LOVENSE_TEST_TOKEN');
+
+exports.lovenseTestCreatePairing = onCall({
+  region: REGION,
+  maxInstances: 2,
+  enforceAppCheck: true,
+  timeoutSeconds: 30,
+  secrets: [lovenseDeveloperToken]
+}, async request => {
+  const role = verifiedRole(request);
+
+  if (role !== 'Daisy') {
+    throw new HttpsError(
+      'permission-denied',
+      'Only the device owner may initiate pairing.'
+    );
+  }
+
+  if (request.data?.consent !== true) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Explicit consent required.'
+    );
+  }
+
+  const uid = 'dominion-test-daisy';
+  const ref = getDatabase().ref(
+    'lovenseTestPrivate/pairings/' + uid
+  );
+
+  const { token, record } = lovenseCore.createPairing();
+
+  const reservation = await ref.transaction(current => {
+    if (current?.status === 'consumed') {
+      return undefined;
+    }
+
+    if (current?.status === 'pending' &&
+        current.expiresAt > Date.now()) {
+      return undefined;
+    }
+
+    return record;
+  });
+
+  if (!reservation.committed) {
+    throw new HttpsError(
+      'failed-precondition',
+      'An existing pairing must expire or be revoked first.'
+    );
+  }
+
+  try {
+    const result = await lovenseCore.requestQrCode({
+      developerToken: lovenseDeveloperToken.value(),
+      uid,
+      uname: 'Dominion TEST',
+      token
+    });
+
+    return {
+      qr: result.qr,
+      expiresAt: record.expiresAt
+    };
+
+  } catch {
+    await ref.transaction(current => {
+      if (current?.status === 'pending' &&
+          current.tokenHash === record.tokenHash) {
+        return null;
+      }
+
+      return undefined;
+    });
+
+    throw new HttpsError(
+      'unavailable',
+      'Lovense pairing request failed.'
+    );
+  }
+});

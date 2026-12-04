@@ -128,3 +128,44 @@ async function requestQrCode({
 }
 
 module.exports.requestQrCode = requestQrCode;
+
+function parsePairingCallback(body) {
+  if (!body || typeof body !== 'object' ||
+      Array.isArray(body)) return null;
+
+  if (body.uid !== 'dominion-test-daisy') return null;
+
+  if (typeof body.utoken !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(body.utoken)) return null;
+
+  if (!body.toys || typeof body.toys !== 'object' ||
+      Array.isArray(body.toys)) return null;
+
+  const entries = Object.values(body.toys);
+
+  if (entries.length > 20) return null;
+
+  const devices = [];
+
+  for (const toy of entries) {
+    if (!toy || typeof toy.name !== 'string' ||
+        toy.name.length < 1 ||
+        toy.name.length > 80) return null;
+
+    if (![0, 1, '0', '1'].includes(toy.status)) {
+      return null;
+    }
+
+    devices.push({
+      model: toy.name,
+      reportedConnected: Number(toy.status) === 1
+    });
+  }
+
+  return {
+    token: body.utoken,
+    devices
+  };
+}
+
+module.exports.parsePairingCallback = parsePairingCallback;
