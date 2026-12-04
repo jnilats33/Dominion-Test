@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f1117" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Dominion TEST – v2.19</title>
+  <title>Dominion TEST – v2.20</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -300,14 +300,14 @@
             <h3 class="font-display text-sm font-bold text-[#e5b55c] flex items-center gap-2">
               <span>🚀</span> Update-News: Dominion <span id="dashboard-version-news"></span>
             </h3>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#c9973e]/15 text-[#e5b55c] border border-[#c9973e]/30">Version 2.19</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#c9973e]/15 text-[#e5b55c] border border-[#c9973e]/30">Version 2.20</span>
           </div>
           <details id="dashboard-news-current" class="group border-t border-slate-800 pt-3" open>
             <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold text-[#e5b55c] hover:text-white">
               <span>📰 Aktuelles Update – Änderungen anzeigen</span>
               <span class="group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
             </summary>
-            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
+            <div class="mt-3 space-y-3 text-xs text-slate-300"><p class="text-[11px] text-slate-400">Version 2.20 TEST</p><h4 class="font-semibold text-[#e5b55c]">Geräteverbindungen – experimentelle Vorschau</h4><p>Neue Geräteansicht für Daisy unter Einstellungen. Echte Kopplung bleibt bis zur API-Prüfung gesperrt. Keine Gerätesteuerung.</p><p class="text-[11px] text-slate-400">Version 2.19 TEST</p><h4 class="font-semibold text-[#e5b55c]">Regelwerk und Bedienkomfort</h4><ul class="list-disc pl-4 space-y-1"><li>Antragsverlauf unterhalb des Regelwerks, standardmäßig geschlossen; leere Antragsbereiche werden ausgeblendet.</li><li>Umgliederungsanträge zeigen bisherige und beantragte Position sowie betroffene Unterregeln.</li><li>Dezente Erstellerangaben und kompaktere Aktionen im Aktivitätsstream.</li><li>Zentrierte, responsive Darstellung und chronologisch gruppierte Aufgaben mit Ersteller und Datum.</li><li>Erinnerungsversand bleibt Gegenstand separater Prüfungen.</li></ul></div>
           </details>
           <details id="dashboard-news-history" class="group border-t border-slate-800 pt-3">
             <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold text-[#e5b55c] hover:text-white">
@@ -1010,6 +1010,7 @@
           </div>
 
           <!-- SUB-TAB C: SICHERHEIT & PUSH (MASTER ONLY) -->
+          <div id="settings-panel-devices" class="hidden space-y-3"></div>
           <div id="settings-panel-benachrichtigungen" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="push-preferences-list" class="space-y-2"></div><p id="push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge; persönliche Standardwerte werden serverseitig gespeichert.</p><div id="daisy-reminder-defaults" class="space-y-3"></div></div>
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3.5">
               <h3 class="font-semibold text-sm text-white">🔔 Benachrichtigungen auf diesem Gerät</h3>
@@ -1180,7 +1181,7 @@
      * DOMINION APP v2.3 - STATE, MIGRATION & FCM PUSH ENGINE
      * =========================================================================
      */
-    const APP_VERSION = '2.19';
+    const APP_VERSION = '2.20';
     const STORAGE_KEY = 'dominion_test_state_20261114';
     const LEGACY_KEYS = [];
     const DEVICE_PREFS_KEY = 'dominion_test_device_prefs_20261114';
@@ -3285,6 +3286,7 @@
       return app.functions('europe-west1');
     }
     function activateRoleSession() {
+      clearDevicePanel();
       const app = roleApps.get(currentRole);
       const user = app && verifiedSessions.get(app);
       const next = user && app.auth().currentUser === user ? app : null;
@@ -3921,6 +3923,7 @@
     }
 
     function selectRole(role) {
+      clearDevicePanel();
       if (role === 'Master') {
         document.getElementById('role-select-buttons').classList.add('hidden');
         document.getElementById('master-pin-box').classList.remove('hidden');
@@ -3982,6 +3985,7 @@
     }
 
     function logoutRole() {
+      clearDevicePanel();
       if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       if (!profileCanLeave()) return;
       stopPresence();
@@ -4432,6 +4436,7 @@
       });
     }
     function switchTab(tabId) {
+      if(tabId !== 'einstellungen') clearDevicePanel();
       if (activeTab === 'profil' && tabId !== 'profil' && !profileCanLeave()) return;
       if(tabId==='aufgaben'&&!hasPermission('aufgaben','visible')) tabId='dashboard';
       if (currentRole === 'Daisy' && ['kalender', 'einkauf', 'strafbuch'].includes(tabId)) {
@@ -8049,6 +8054,72 @@
       refreshAllUI();
     }
 
+    let deviceView = null;
+    function clearDevicePanel(){
+      if(deviceView){clearInterval(deviceView.timer);deviceView=null;}
+      const p=document.getElementById('settings-panel-devices');if(p)p.replaceChildren();
+    }
+    function deviceViewValid(v){
+      return deviceView===v && currentRole==='Daisy' && activeTab==='einstellungen' && activeSettingsSubTab==='devices' && testAuthUser===v.user && activeAuthApp===v.app;
+    }
+    function syncDevicePanel(){
+      if(currentRole!=='Daisy'||activeTab!=='einstellungen'||activeSettingsSubTab!=='devices'){clearDevicePanel();return;}
+      if(deviceView && deviceViewValid(deviceView))return;
+      clearDevicePanel();
+      const v={user:testAuthUser,app:activeAuthApp,status:'loading',busy:false,qr:null,expiresAt:0,lastPoll:0};
+      deviceView=v;drawDevicePanel(v);
+      v.timer=setInterval(()=>{
+        if(!deviceViewValid(v)){clearDevicePanel();return;}
+        if(v.qr && Date.now()>=v.expiresAt){v.qr=null;v.status='expired';drawDevicePanel(v);}
+        const clock=document.getElementById('device-countdown');
+        if(clock)clock.textContent=Math.max(0,Math.ceil((v.expiresAt-Date.now())/1000))+' Sekunden';
+        if(v.status==='pending'&&!v.busy&&Date.now()-v.lastPoll>=3000)deviceCall(v,'GetStatus');
+      },1000);
+      deviceCall(v,'GetStatus');
+    }
+    async function deviceCall(v,action,data={}){
+      if(!deviceViewValid(v)||v.busy||action==='CreatePairing')return;
+      v.busy=true;v.error=false;v.lastPoll=Date.now();drawDevicePanel(v);
+      try{
+        const app=roleFirebaseApp();
+        const functions=await prepareRoleCallable(app);
+        if(!deviceViewValid(v))return;
+        const result=(await functions.httpsCallable('lovenseTest'+action)(data)).data;
+        if(!deviceViewValid(v))return;
+        if(action==='CreatePairing'){
+          const url=new URL(result.qr);
+          if(url.protocol!=='https:'||url.username||url.password||!(url.hostname==='lovense.com'||url.hostname.endsWith('.lovense.com'))||!Number.isFinite(result.expiresAt))throw Error('QR');
+          v.qr=url.href;v.expiresAt=result.expiresAt;v.status='pending';
+        }else{
+          v.status=result.status;v.devices=result.devices||[];v.reportedAt=result.reportedAt;
+          if(v.status!=='pending')v.qr=null;
+        }
+      }catch{if(deviceViewValid(v))v.error=true;}
+      finally{if(deviceViewValid(v)){v.busy=false;drawDevicePanel(v);}}
+    }
+    function drawDevicePanel(v){
+      if(!deviceViewValid(v))return;
+      const p=document.getElementById('settings-panel-devices');p.replaceChildren();
+      function add(tag,content,cls=''){const e=document.createElement(tag);e.textContent=content;e.className=cls;p.appendChild(e);return e;}
+      function button(label,fn){const b=add('button',label,'px-4 py-2 rounded-xl bg-white/10 text-sm');b.disabled=v.busy;b.onclick=fn;return b;}
+      add('h3','Geräteverbindungen · Lovense','font-semibold text-lg');
+      add('p','TEST – Keine Gerätesteuerung. Deine Freigabe ist freiwillig und widerrufbar.','text-sm text-slate-300');
+      add('p',v.error?'Kommunikationsfehler – Status nicht bestätigt.':({loading:'Status wird geladen',unpaired:'Nicht gekoppelt',pending:'Kopplung ausstehend',paired:'Gekoppelt',expired:'Kopplung abgelaufen'}[v.status]||'Status unbekannt'));
+      if(v.qr&&v.expiresAt>Date.now()){
+        const img=add('img','','w-48 max-w-full rounded-xl bg-white');img.alt='Lovense Kopplungs-QR';img.referrerPolicy='no-referrer';img.src=v.qr;
+        add('p','QR-Code mit der Lovense-App scannen.');
+        add('p',Math.ceil((v.expiresAt-Date.now())/1000)+' Sekunden').id='device-countdown';
+      }
+      if(v.status==='paired'){
+        for(const d of v.devices||[])add('p',String(d.model)+' – zuletzt gemeldet: '+(d.reportedConnected?'verbunden':'nicht verbunden'));
+        if(v.reportedAt)add('p','Momentaufnahme: '+new Date(v.reportedAt).toLocaleString('de-DE'));
+      }
+      if(!v.error&&['unpaired','expired'].includes(v.status)){
+        const b=button('Gerät koppeln – Vorschau',()=>{});b.disabled=true;add('p','Kopplung wird nach API-Prüfung freigegeben.','text-xs text-slate-400');
+      }
+      if(['pending','paired'].includes(v.status)||v.error)button('Dominion-Kopplung widerrufen',()=>{if(confirm('Dominion-Kopplung widerrufen?'))deviceCall(v,'Disconnect');});
+      button('Status aktualisieren',()=>deviceCall(v,'GetStatus'));
+    }
     function renderEinstellungen() {
       const isMaster = currentRole === 'Master';
       const subTabsEl = document.getElementById('settings-subtabs');
@@ -8072,7 +8143,7 @@
           </button>
         `;
       } else {
-        if (!['basics', 'ansicht', 'benachrichtigungen', 'daisy-security'].includes(activeSettingsSubTab)) activeSettingsSubTab = 'basics';
+        if (!['basics', 'ansicht', 'benachrichtigungen', 'daisy-security', 'devices'].includes(activeSettingsSubTab)) activeSettingsSubTab = 'basics';
         subTabsEl.innerHTML = `
           <button onclick="selectSettingsSubTab('basics')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'basics' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
             🎛️ Basics
@@ -8084,6 +8155,7 @@
           <button onclick="selectSettingsSubTab('benachrichtigungen')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'benachrichtigungen' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
             🔔 Benachrichtigungen
           </button>
+          <button onclick="selectSettingsSubTab('devices')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap ${activeSettingsSubTab === 'devices' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300'}">🔗 Geräteverbindungen</button>
         `;
       }
 
@@ -8100,6 +8172,8 @@
       document.getElementById('settings-panel-entwicklung').classList.toggle('hidden', !isMaster || activeSettingsSubTab !== 'entwicklung');
       if (isMaster && activeSettingsSubTab === 'entwicklung') renderDevelopmentPanel();
       document.getElementById('settings-panel-benachrichtigungen').classList.toggle('hidden', isMaster || activeSettingsSubTab !== 'benachrichtigungen');
+      document.getElementById('settings-panel-devices').classList.toggle('hidden', isMaster || activeSettingsSubTab !== 'devices');
+      syncDevicePanel();
       renderPushPrefs();
       const authParent = document.getElementById(isMaster ? 'settings-panel-sicherheit' : 'settings-panel-benachrichtigungen');
       let authPanel = document.getElementById('test-firebase-auth-panel');
@@ -8317,7 +8391,7 @@
       if (box) box.scrollIntoView({behavior:'smooth',block:'start'});
     }
     function selectSettingsSubTab(subTab) {
-      if (currentRole !== 'Master' && !['basics', 'ansicht', 'benachrichtigungen', 'daisy-security'].includes(subTab)) return;
+      if (currentRole !== 'Master' && !['basics', 'ansicht', 'benachrichtigungen', 'daisy-security', 'devices'].includes(subTab)) return;
       activeSettingsSubTab = subTab;
       renderEinstellungen();
     }
