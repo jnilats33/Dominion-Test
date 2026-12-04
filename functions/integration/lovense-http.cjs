@@ -8,7 +8,7 @@ const base = 'http://127.0.0.1:5001/' + projectId + '/europe-west1/';
 if (process.env.FIREBASE_DATABASE_EMULATOR_HOST !== '127.0.0.1:9000') {
   throw new Error('Local database emulator required');
 }
-const app = initializeApp({projectId, databaseURL: 'https://' + projectId + '-default-rtdb.firebaseio.com'}, 'lovense-http');
+const app = initializeApp({projectId, databaseURL: 'https://' + projectId + '.firebaseio.com'}, 'lovense-http');
 const ref = getDatabase(app).ref('lovenseTestPrivate/pairings/dominion-test-daisy');
 let passed = 0;
 async function check(id, fn) {
