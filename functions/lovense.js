@@ -62,3 +62,13 @@ function consumePairing(record, token, now = Date.now()) {
 }
 
 module.exports.consumePairing = consumePairing;
+
+async function consumePairingAtomic(ref, token) {
+  const result = await ref.transaction(current => {
+    return consumePairing(current, token, Date.now());
+  });
+
+  return result.committed === true;
+}
+
+module.exports.consumePairingAtomic = consumePairingAtomic;

@@ -107,3 +107,51 @@ test('L13: Original record remains unchanged', () => {
 
   assert.equal(JSON.stringify(record), before);
 });
+
+const { consumePairingAtomic } = require('../functions/lovense.js');
+
+function mockRef(initial) {
+  let state = initial;
+
+  return {
+    async transaction(update) {
+      const next = update(state);
+
+      if (next === undefined) {
+        return { committed: false };
+      }
+
+      state = next;
+      return { committed: true };
+    }
+  };
+}
+
+test('L14: Valid atomic consumption succeeds', async () => {
+  const { token, record } = createPairing();
+  const ref = mockRef(record);
+
+  assert.equal(await consumePairingAtomic(ref, token), true);
+});
+
+test('L15: Invalid atomic consumption fails', async () => {
+  const { record } = createPairing();
+  const ref = mockRef(record);
+
+  assert.equal(
+    await consumePairingAtomic(ref, '0'.repeat(64)),
+    false
+  );
+});
+
+test('L16: Duplicate consumption is rejected', async () => {
+  const { token, record } = createPairing();
+  const ref = mockRef(record);
+
+  const results = await Promise.all([
+    consumePairingAtomic(ref, token),
+    consumePairingAtomic(ref, token)
+  ]);
+
+  assert.equal(results.filter(Boolean).length, 1);
+});
