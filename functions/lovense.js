@@ -72,3 +72,59 @@ async function consumePairingAtomic(ref, token) {
 }
 
 module.exports.consumePairingAtomic = consumePairingAtomic;
+
+const LOVENSE_QR_URL =
+  'https://api.lovense-api.com/api/lan/getQrCode';
+
+async function requestQrCode({
+  developerToken,
+  uid,
+  uname,
+  token,
+  fetchImpl = globalThis.fetch
+}) {
+  if (!developerToken || !uid || !token) {
+    throw new Error('Missing pairing parameters');
+  }
+
+  const response = await fetchImpl(LOVENSE_QR_URL, {
+    method: 'POST',
+    redirect: 'error',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({
+      token: developerToken,
+      uid,
+      uname,
+      utoken: token,
+      v: 2
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('Lovense HTTP error');
+  }
+
+  const result = await response.json();
+
+  if (result.code !== 0 ||
+      result.result !== true ||
+      typeof result.data?.qr !== 'string') {
+    throw new Error('Lovense QR request failed');
+  }
+
+  const qr = new URL(result.data.qr);
+
+  if (qr.protocol !== 'https:' ||
+      qr.username || qr.password ||
+      !(qr.hostname === 'lovense.com' ||
+        qr.hostname.endsWith('.lovense.com'))) {
+    throw new Error('Invalid QR URL');
+  }
+
+  return { qr: qr.href };
+}
+
+module.exports.requestQrCode = requestQrCode;

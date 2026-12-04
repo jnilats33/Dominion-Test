@@ -155,3 +155,77 @@ test('L16: Duplicate consumption is rejected', async () => {
 
   assert.equal(results.filter(Boolean).length, 1);
 });
+
+const { requestQrCode } = require('../functions/lovense.js');
+
+function qrTestOptions(fetchImpl) {
+  return {
+    developerToken: 'test-secret',
+    uid: 'test-user',
+    uname: 'Dominion TEST',
+    token: 'test-pairing-token',
+    fetchImpl
+  };
+}
+
+test('L17: QR request uses documented API parameters', async () => {
+  const result = await requestQrCode(qrTestOptions(
+    async (url, options) => {
+      assert.equal(url,
+        'https://api.lovense-api.com/api/lan/getQrCode');
+      assert.equal(options.method, 'POST');
+
+      const body = JSON.parse(options.body);
+      assert.equal(body.token, 'test-secret');
+      assert.equal(body.uid, 'test-user');
+      assert.equal(body.utoken, 'test-pairing-token');
+      assert.equal(body.v, 2);
+
+      return {
+        ok: true,
+        json: async () => ({
+          code: 0,
+          result: true,
+          data: { qr: 'https://test2.lovense.com/qr.jpg' }
+        })
+      };
+    }
+  ));
+
+  assert.equal(result.qr,
+    'https://test2.lovense.com/qr.jpg');
+  assert.equal(Object.keys(result).length, 1);
+});
+
+test('L18: HTTP errors are rejected', async () => {
+  await assert.rejects(
+    requestQrCode(qrTestOptions(async () => ({
+      ok: false
+    }))),
+    /Lovense HTTP error/
+  );
+});
+
+test('L19: API errors are rejected', async () => {
+  await assert.rejects(
+    requestQrCode(qrTestOptions(async () => ({
+      ok: true,
+      json: async () => ({ code: 1, result: false })
+    }))),
+    /Lovense QR request failed/
+  );
+});
+
+test('L20: Untrusted QR URLs are rejected', async () => {
+  await assert.rejects(
+    requestQrCode(qrTestOptions(async () => ({
+      ok: true,
+      json: async () => ({
+        code: 0,
+        result: true,
+        data: { qr: 'https://example.org/qr.jpg' }
+      })
+    }))),
+    /Invalid QR URL/
+  );
+});
