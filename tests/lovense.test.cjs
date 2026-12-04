@@ -1,0 +1,109 @@
+﻿'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  PAIRING_TTL_MS,
+  createPairing,
+  verifyPairing
+} = require('../functions/lovense.js');
+
+test('L01: Unique random pairing tokens', () => {
+  const a = createPairing();
+  const b = createPairing();
+  assert.notEqual(a.token, b.token);
+  assert.equal(a.token.length, 64);
+});
+
+test('L02: Raw token is not stored in record', () => {
+  const { token, record } = createPairing();
+  assert.equal(JSON.stringify(record).includes(token), false);
+});
+
+test('L03: Valid token accepted', () => {
+  const { token, record } = createPairing(1000);
+  assert.equal(verifyPairing(record, token, 1001), true);
+});
+
+test('L04: Wrong token rejected', () => {
+  const { record } = createPairing(1000);
+  assert.equal(
+    verifyPairing(record, '0'.repeat(64), 1001), false
+  );
+});
+
+test('L05: Expired token rejected', () => {
+  const { token, record } = createPairing(1000);
+  assert.equal(
+    verifyPairing(record, token, 1000 + PAIRING_TTL_MS),
+    false
+  );
+});
+
+test('L06: Consumed token rejected', () => {
+  const { token, record } = createPairing(1000);
+  record.status = 'consumed';
+  assert.equal(verifyPairing(record, token, 1001), false);
+});
+
+test('L07: Revoked pairing rejected', () => {
+  const { token, record } = createPairing(1000);
+  record.status = 'revoked';
+  assert.equal(verifyPairing(record, token, 1001), false);
+});
+
+test('L08: Malformed input rejected', () => {
+  const { record } = createPairing();
+  for (const value of [null, undefined, {}, '', 'abc']) {
+    assert.equal(verifyPairing(record, value), false);
+  }
+  assert.equal(verifyPairing(null, 'abc'), false);
+});
+
+const { consumePairing } = require('../functions/lovense.js');
+
+test('L09: Valid pairing can be consumed', () => {
+  const { token, record } = createPairing(1000);
+  const result = consumePairing(record, token, 1001);
+
+  assert.equal(result.status, 'consumed');
+  assert.equal(result.consumedAt, 1001);
+});
+
+test('L10: Consumed pairing cannot be reused', () => {
+  const { token, record } = createPairing(1000);
+  const result = consumePairing(record, token, 1001);
+
+  assert.equal(
+    consumePairing(result, token, 1002),
+    undefined
+  );
+});
+
+test('L11: Invalid token cannot consume pairing', () => {
+  const { record } = createPairing(1000);
+
+  assert.equal(
+    consumePairing(record, '0'.repeat(64), 1001),
+    undefined
+  );
+  assert.equal(record.status, 'pending');
+});
+
+test('L12: Consumed record contains no token hash', () => {
+  const { token, record } = createPairing(1000);
+  const result = consumePairing(record, token, 1001);
+
+  assert.equal('tokenHash' in result, false);
+  assert.equal('token' in result, false);
+});
+
+test('L13: Original record remains unchanged', () => {
+  const { token, record } = createPairing(1000);
+  const before = JSON.stringify(record);
+
+  consumePairing(record, token, 1001);
+
+  assert.equal(JSON.stringify(record), before);
+});
