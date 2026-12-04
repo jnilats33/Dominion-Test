@@ -427,3 +427,27 @@ exports.notifyTestRuleChanges = onValueWritten({ref:`/rooms/${ROOM}/ruleHistory`
     await notifyRole(recipient,'Regelwerk: '+String(entry.action||'Geändert'),String(title),'rules');
   }
 });
+
+// Lovense TEST: isolated connectivity endpoint.
+exports.lovenseTestCallback = require(
+  'firebase-functions/v2/https'
+).onRequest({
+  region: REGION,
+  maxInstances: 1,
+  timeoutSeconds: 10,
+  memory: '256MiB',
+}, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      service: 'Dominion Lovense TEST',
+      status: 'ready',
+      pairingEnabled: false
+    });
+  }
+
+  return res.status(405).json({
+    error: 'Method not allowed'
+  });
+});
