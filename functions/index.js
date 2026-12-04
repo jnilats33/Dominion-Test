@@ -561,6 +561,15 @@ exports.lovenseTestCreatePairing = onCall({
       token
     });
 
+    const latestPairing = (await ref.get()).val();
+
+    if (!lovenseCore.verifyPairing(latestPairing, token)) {
+      throw new HttpsError(
+        'aborted',
+        'Pairing expired or revoked.'
+      );
+    }
+
     return {
       qr: result.qr,
       expiresAt: record.expiresAt
