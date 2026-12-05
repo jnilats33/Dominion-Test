@@ -19,6 +19,15 @@ try {
         Copy-Item (Join-Path $repo $file) ".\www\$file" -Force
     }
 
+    Copy-Item (Join-Path $mobile "native-version.js") ".\www\native-version.js" -Force
+    $index = Join-Path $mobile "www\index.html"
+    $html = [System.IO.File]::ReadAllText($index)
+    if ([regex]::Matches($html, '</body>').Count -ne 1) {
+        throw "Expected exactly one closing body tag."
+    }
+    $html = $html.Replace('</body>', '<script src="native-version.js"></script></body>')
+    [System.IO.File]::WriteAllText($index, $html, [System.Text.UTF8Encoding]::new($false))
+
     & npx.cmd cap sync android
     if ($LASTEXITCODE -ne 0) {
         throw "Capacitor sync failed."
