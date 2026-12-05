@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "channel": "test",
+  "packageName": "app.dominion.mobile.test",
+  "versionName": "2.21.1",
+  "versionCode": 22101,
+  "available": false,
+  "downloadUrl": null,
+  "sha256": null,
+  "releaseNotes": [
+    "Erster erfolgreicher Android-Update-Test."
+  ]
+}
