@@ -1,0 +1,29 @@
+
+# Local development
+/database-debug.log
+/database.emulator.rules.json
+/firebase.emulator.json
+node_modules/
+.secret.local
+.secret.*
+.env
+.env.*
+
+# Android generated files
+/mobile/mobile/
+/mobile/www/
+*.apk
+*.aab
+
+# Android signing
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+key.properties
+signing.properties
+google-services.json
+

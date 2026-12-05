@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dominion TEST</string>
+    <string name="title_activity_main">Dominion TEST</string>
+    <string name="package_name">app.dominion.mobile.test</string>
+    <string name="custom_url_scheme">app.dominion.mobile.test</string>
+</resources>
