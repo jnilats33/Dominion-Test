@@ -35,6 +35,10 @@
   function savedBinding() {
     try { return JSON.parse(localStorage.getItem(bindingKey)||'null'); } catch (_) { return null; }
   }
+  const pendingKey = 'dominion-native-push-pending-v1';
+  function pendingBinding() {
+    try { return JSON.parse(localStorage.getItem(pendingKey)||'null'); } catch (_) { return null; }
+  }
   async function cleanup(previous) {
     if (!previous) return true;
     const app = previous.app || roleApps.get(previous.role);
@@ -45,6 +49,9 @@
       const saved = savedBinding();
       if (saved?.token === previous.token && saved?.deviceId === previous.deviceId && saved?.role === previous.role)
         localStorage.removeItem(bindingKey);
+      const pending = pendingBinding();
+      if (pending?.token === previous.token && pending?.deviceId === previous.deviceId && pending?.role === previous.role)
+        localStorage.removeItem(pendingKey);
       return true;
     } catch (_) { return false; }
   }
@@ -55,7 +62,10 @@
     const local = plugin.deactivate();
     return enqueue(async () => {
       await local;
-      if (!await cleanup(previous || savedBinding())) console.warn('Native push deregistration pending');
+      const pending = pendingBinding();
+      const pendingCleaned = await cleanup(pending);
+      const previousCleaned = await cleanup(previous || savedBinding());
+      if (!pendingCleaned || !previousCleaned) console.warn('Native push deregistration pending');
     });
   }
   async function register(prompt) {
@@ -64,8 +74,11 @@
       if (epoch !== generation) return;
       await plugin.deactivate();
       if (!optedIn && !prompt) return;
+      const uncertain = pendingBinding();
       const previous = savedBinding();
-      const cleaned = await cleanup(previous);
+      const uncertainCleaned = await cleanup(uncertain);
+      const previousCleaned = await cleanup(previous);
+      const cleaned = uncertainCleaned && previousCleaned;
       if (!cleaned) console.warn('Previous native registration requires atomic replacement');
       if (epoch !== generation) return;
       let app;
@@ -86,7 +99,7 @@
           prefs.nativePushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
           saveDevicePrefs(prefs);
         }
-        if (!cleaned && previous?.deviceId !== prefs.nativePushDeviceId) {
+        if ((!uncertainCleaned && uncertain?.deviceId !== prefs.nativePushDeviceId) || (!previousCleaned && previous?.deviceId !== prefs.nativePushDeviceId)) {
           setPushPermissionStatus('TEST-Push deaktiviert: frühere Geräte-ID muss bereinigt werden',false);
           return;
         }
@@ -97,14 +110,15 @@
         step = 'N3: Serverregistrierung';
         // Keep the previous binding until the atomic server replacement is confirmed.
         const next = {role,token:result.token,deviceId:prefs.nativePushDeviceId};
-        if (cleaned) localStorage.setItem(bindingKey, JSON.stringify(next));
+        localStorage.setItem(pendingKey, JSON.stringify(next));
         const reply = await nativeCallable(app, 'registerTestPushDevice', {
           token: result.token, deviceId: prefs.nativePushDeviceId
         }, check, valid);
         if (reply.data?.registered !== true) throw new Error('Registration not confirmed');
         localStorage.setItem(bindingKey, JSON.stringify(next));
+        localStorage.removeItem(pendingKey);
         if (!valid()) {
-          try { await nativeCallable(app, 'unregisterTestPushDevice', {token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
+          await cleanup({app,...next});
           return;
         }
         binding = {app,role,token:result.token,deviceId:prefs.nativePushDeviceId};
