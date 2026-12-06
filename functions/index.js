@@ -66,9 +66,12 @@ exports.unregisterTestPushDevice = onCall({
   if (typeof token !== 'string' || token.length < 50 || token.length > 4096 ||
       typeof deviceId !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(deviceId))
     throw new HttpsError('invalid-argument', 'Invalid device registration.');
-  await getDatabase().ref(`pushDevices/${ROOM}/${role}/${deviceId}`).transaction(entry =>
+  const result = await getDatabase().ref(`pushDevices/${ROOM}/${role}/${deviceId}`).transaction(entry =>
     entry?.token === token ? null : undefined);
-  return { unregistered: true };
+  const removed = result.committed;
+  const absent = !result.snapshot.exists();
+  logger.info('test_push_device_unregistered', {role, removed, absent});
+  return { unregistered: removed || absent };
 });
 
 // New function name deliberately leaves the deployed legacy trigger untouched.
@@ -378,7 +381,7 @@ function reminderCandidates(room,now,diagnose=false){
     for(const item of Object.values(items||{})){
       if(!item||typeof item.id!=='string')continue;
       const task=kind==='taskReminder';
-      if(task&&item.status!=='open')continue;
+      if(task&&!['open','overdue'].includes(item.status))continue;
       // Old single-value reminders were never active server-side: only explicit new configurations.
       const d=item.reminders;if(!d?.enabled)continue;
       const at=reminderTime(task?item.deadline:item.date+'T'+(item.time||'00:00'));
@@ -386,6 +389,8 @@ function reminderCandidates(room,now,diagnose=false){
       const recipients=d.recipient==='both'?[...ROLES]:d.recipient==='assignee'?[task?item.assignee:item.owner]:[d.recipient];
       for(const offset of new Set(Object.values(d.offsets||{}))){
         if(![0,5,15,30,60,120,240,1440,2880,4320,10080,20160].includes(offset))continue;
+        // An overdue task may still receive its deadline reminder, never a late advance reminder.
+        if(task&&item.status==='overdue'&&offset!==0)continue;
         const due=at-offset*60000;
         if(diagnose && Math.abs(due-now)<=180000) logger.info('test_reminder_evaluation',{id:item.id,kind,offset,due,now,configuredAt:d.configuredAt||null,eligible:!(due>now||due<=now-120000||(Number.isFinite(d.configuredAt)&&due<d.configuredAt))});
         if(due>now||due<=now-120000||(Number.isFinite(d.configuredAt)&&due<d.configuredAt))continue;
