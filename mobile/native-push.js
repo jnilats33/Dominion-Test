@@ -31,6 +31,23 @@
     queue = run;
     return run;
   }
+  const bindingKey = 'dominion-native-push-binding-v1';
+  function savedBinding() {
+    try { return JSON.parse(localStorage.getItem(bindingKey)||'null'); } catch (_) { return null; }
+  }
+  async function cleanup(previous) {
+    if (!previous) return true;
+    const app = previous.app || roleApps.get(previous.role);
+    if (!app?.auth().currentUser) return false;
+    try {
+      const reply = await nativeCallable(app,'unregisterTestPushDevice',{token:previous.token,deviceId:previous.deviceId});
+      if (reply.data?.unregistered !== true) return false;
+      const saved = savedBinding();
+      if (saved?.token === previous.token && saved?.deviceId === previous.deviceId && saved?.role === previous.role)
+        localStorage.removeItem(bindingKey);
+      return true;
+    } catch (_) { return false; }
+  }
   function invalidate() {
     generation++;
     const previous = binding;
@@ -38,12 +55,7 @@
     const local = plugin.deactivate();
     return enqueue(async () => {
       await local;
-      if (previous) {
-        try {
-          const reply = await nativeCallable(previous.app, 'unregisterTestPushDevice', {token:previous.token,deviceId:previous.deviceId});
-          if (reply.data?.unregistered !== true) throw new Error('Deregistration not confirmed');
-        } catch (_) { console.warn('Native push deregistration not confirmed'); }
-      }
+      if (!await cleanup(previous || savedBinding())) console.warn('Native push deregistration pending');
     });
   }
   async function register(prompt) {
@@ -52,6 +64,7 @@
       if (epoch !== generation) return;
       await plugin.deactivate();
       if (!optedIn && !prompt) return;
+      if (!await cleanup(savedBinding())) console.warn('Previous native registration cleanup pending');
       let app;
       try { app = roleFirebaseApp(); } catch (_) { return; }
       const user = app.auth().currentUser;
@@ -75,6 +88,7 @@
         if (!check?.token) throw new Error('AppCheck token unavailable');
         if (!valid()) return;
         step = 'N3: Serverregistrierung';
+        localStorage.setItem(bindingKey, JSON.stringify({role,token:result.token,deviceId:prefs.nativePushDeviceId}));
         const reply = await nativeCallable(app, 'registerTestPushDevice', {
           token: result.token, deviceId: prefs.nativePushDeviceId
         }, check, valid);
@@ -83,7 +97,7 @@
           try { await nativeCallable(app, 'unregisterTestPushDevice', {token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
           return;
         }
-        binding = {app,token:result.token,deviceId:prefs.nativePushDeviceId};
+        binding = {app,role,token:result.token,deviceId:prefs.nativePushDeviceId};
         step = 'N4: Native Freigabe';
         await plugin.confirmRegistration({token: result.token, role});
         if (!valid()) { await plugin.deactivate(); return; }
