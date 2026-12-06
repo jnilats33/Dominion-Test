@@ -5,6 +5,9 @@ import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    static volatile boolean foreground = false;
+    @Override public void onResume() { super.onResume(); foreground = true; }
+    @Override public void onPause() { foreground = false; super.onPause(); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
