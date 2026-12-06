@@ -181,14 +181,14 @@ async function notifyOtherRole(sender, recipient, title, body, kind, preferenceK
   return notifyRole(recipient,title,body,kind,preferenceKey);
 }
 async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
-  if (!ROLES.has(recipient)) return;
-  if (!PUSH_EVENTS.has(preferenceKey)) return;
+  if (!ROLES.has(recipient)) return {status:'invalid_recipient'};
+  if (!PUSH_EVENTS.has(preferenceKey)) return {status:'invalid_preference'};
   const preference=await getDatabase().ref(PUSH_PREF_PATH+'/'+recipient+'/'+preferenceKey).get();
-  if (preference.val() === false) { logger.info('test_push_preference_disabled',{recipient,preferenceKey}); return; }
+  if (preference.val() === false) { logger.info('test_push_preference_disabled',{recipient,preferenceKey}); return {status:'disabled'}; }
   const snapshot = await getDatabase().ref(`pushDevices/${ROOM}/${recipient}`).get();
   const devices = Object.entries(snapshot.val() || {}).filter(([, value]) => typeof value?.token === 'string');
   logger.info('test_push_device_count',{kind,recipient,count:devices.length});
-  if (!devices.length) { logger.info('test_push_no_devices',{kind,recipient}); return; }
+  if (!devices.length) { logger.info('test_push_no_devices',{kind,recipient}); return {status:'no_devices'}; }
   const selected = devices.slice(0, 500);
   const response = await getMessaging().sendEachForMulticast({
     tokens: selected.map(([, value]) => value.token),
@@ -212,6 +212,7 @@ async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
   await Promise.all(invalid.map(id => getDatabase().ref(`pushDevices/${ROOM}/${recipient}/${id}`).remove()));
   logger.info('test_push_domain_result', {kind, recipient, successCount: response.successCount,
     failureCount: response.failureCount});
+  return {status:response.failureCount===0?'accepted':response.successCount>0?'partial':'failed',successCount:response.successCount,failureCount:response.failureCount};
 }
 
 function otherRole(sender) {
@@ -416,8 +417,13 @@ exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Eur
     const claim=await ledger.child(candidate.key).transaction(v=>v==null?{claimedAt:now}:undefined);
     if(!claim.committed){logger.info('test_reminder_skipped',{id:candidate.id,reason:'already_claimed',due:candidate.due});continue;}
     try{
-      await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',candidate.title,candidate.kind);
-    }catch(error){logger.error('test_reminder_delivery_failed',{key:candidate.key,error:String(error)});}
+      const outcome=await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',candidate.title,candidate.kind);
+      await ledger.child(candidate.key).update({outcome,finishedAt:Date.now()});
+      logger.info('test_reminder_outcome',{key:candidate.key,...outcome});
+    }catch(error){
+      logger.error('test_reminder_delivery_failed',{key:candidate.key,error:String(error)});
+      await ledger.child(candidate.key).update({outcome:{status:'uncertain'},finishedAt:Date.now()});
+    }
   }
   const old=await ledger.orderByChild('claimedAt').endAt(now-30*86400000).limitToFirst(100).get();
   if(old.exists()){const updates={};old.forEach(x=>{updates[x.key]=null;});await ledger.update(updates);}
