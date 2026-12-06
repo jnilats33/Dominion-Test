@@ -3,6 +3,8 @@ package app.dominion.mobile.test;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import com.google.firebase.appcheck.FirebaseAppCheck;
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory;
 
 public class MainActivity extends BridgeActivity {
     static volatile boolean foreground = false;
@@ -11,6 +13,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+            PlayIntegrityAppCheckProviderFactory.getInstance());
+        registerPlugin(DominionAppCheckPlugin.class);
         registerPlugin(DominionUpdatePlugin.class);
         registerPlugin(DominionPushPlugin.class);
         super.onCreate(savedInstanceState);
