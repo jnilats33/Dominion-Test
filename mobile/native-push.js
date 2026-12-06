@@ -3,6 +3,7 @@
   if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const plugin = cap.Plugins.DominionPush;
   let generation = 0;
+  let binding = null;
   let queue = Promise.resolve();
   let optedIn = localStorage.getItem('dominion-native-push-enabled') === 'yes';
   function enqueue(fn) {
@@ -12,7 +13,17 @@
   }
   function invalidate() {
     generation++;
-    return enqueue(() => plugin.deactivate());
+    const previous = binding;
+    binding = null;
+    const local = plugin.deactivate();
+    return enqueue(async () => {
+      await local;
+      if (previous) {
+        try {
+          await previous.app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:previous.token,deviceId:previous.deviceId});
+        } catch (_) { /* Local delivery stays disabled; next registration replaces stale entry. */ }
+      }
+    });
   }
   async function register(prompt) {
     const epoch = generation;
@@ -40,7 +51,12 @@
         const reply = await app.functions('europe-west1').httpsCallable('registerTestPushDevice')({
           token: result.token, deviceId: prefs.pushDeviceId
         });
-        if (!valid() || reply.data?.registered !== true) return;
+        if (reply.data?.registered !== true) return;
+        if (!valid()) {
+          try { await app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:result.token,deviceId:prefs.pushDeviceId}); } catch (_) {}
+          return;
+        }
+        binding = {app,token:result.token,deviceId:prefs.pushDeviceId};
         await plugin.confirmRegistration({token: result.token, role});
         if (!valid()) { await plugin.deactivate(); return; }
         optedIn = true;
