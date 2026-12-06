@@ -1,0 +1,59 @@
+(function () {
+  const cap = window.Capacitor;
+  if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
+  const plugin = cap.Plugins.DominionPush;
+  let generation = 0;
+  let queue = Promise.resolve();
+  let optedIn = localStorage.getItem('dominion-native-push-enabled') === 'yes';
+  function enqueue(fn) {
+    const run = queue.catch(() => {}).then(fn);
+    queue = run;
+    return run;
+  }
+  function invalidate() {
+    generation++;
+    return enqueue(() => plugin.deactivate());
+  }
+  async function register(prompt) {
+    const epoch = generation;
+    return enqueue(async () => {
+      if (epoch !== generation) return;
+      await plugin.deactivate();
+      if (!optedIn && !prompt) return;
+      let app;
+      try { app = roleFirebaseApp(); } catch (_) { return; }
+      const user = app.auth().currentUser;
+      const valid = () => {
+        try { return epoch === generation && app === roleFirebaseApp() && user === app.auth().currentUser; }
+        catch (_) { return false; }
+      };
+      if (!user || !valid()) return;
+      try {
+        const result = await plugin.enable();
+        if (!valid()) return;
+        const prefs = getDevicePrefs();
+        if (!prefs.pushDeviceId) {
+          prefs.pushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
+          saveDevicePrefs(prefs);
+        }
+        const reply = await app.functions('europe-west1').httpsCallable('registerTestPushDevice')({
+          token: result.token, deviceId: prefs.pushDeviceId
+        });
+        if (!valid() || reply.data?.registered !== true) return;
+        await plugin.confirmRegistration({token: result.token});
+        if (!valid()) { await plugin.deactivate(); return; }
+        optedIn = true;
+        localStorage.setItem('dominion-native-push-enabled','yes');
+        setPushPermissionStatus('Nativer TEST-Push registriert',true);
+      } catch (_) {
+        await plugin.deactivate();
+        if (valid()) setPushPermissionStatus('Native Push-Registrierung fehlgeschlagen',false);
+      }
+    });
+  }
+  window.DominionNativePush = {invalidate, register};
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && optedIn) register(false).catch(() => {});
+  });
+  invalidate().then(() => register(false)).catch(() => {});
+})();
