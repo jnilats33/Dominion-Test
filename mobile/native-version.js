@@ -23,25 +23,33 @@
   button.addEventListener('click', async () => {
     button.disabled = true;
     updateStatus.textContent = 'Update-Status wird geprüft …';
+    let stage = 'D2: Firebase-Sitzung';
+    let httpStatus = null;
     try {
       const app = roleFirebaseApp();
       const user = app.auth().currentUser;
       if (!user) throw new Error('No session');
+      stage = 'D3: Anmeldetoken';
       const token = await user.getIdToken();
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      stage = 'D4: Storage-Netzwerkzugriff';
       const response = await fetch('https://firebasestorage.googleapis.com/v0/b/dominionapp-45bfa.firebasestorage.app/o/updates%2Ftest%2Fmanifest.json?alt=media', {
         headers: { Authorization: 'Firebase ' + token },
         cache: 'no-store', redirect: 'error', credentials: 'omit'
       });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      httpStatus = response.status;
+      stage = 'D5: Storage-HTTP-Antwort';
+      if (!response.ok) throw new Error('HTTP error');
+      stage = 'D6: Manifest lesen';
       const manifest = await response.json();
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      stage = 'D7: Manifest validieren';
       if (manifest.schemaVersion !== 1 || manifest.channel !== 'test' || manifest.packageName !== installed.packageName || !Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1 || typeof manifest.available !== 'boolean') throw new Error('Invalid manifest');
       updateStatus.textContent = manifest.available && manifest.versionCode > installed.versionCode
         ? 'Neuere TEST-Version vorhanden. Installation noch nicht freigegeben.'
         : 'Versionsabfrage erfolgreich. Kein freigegebenes neueres Update.';
     } catch (e) {
-      updateStatus.textContent = 'Versionsabfrage fehlgeschlagen. Firebase-Anmeldung und Verbindung prüfen.';
+      updateStatus.textContent = 'Versionsabfrage fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
     } finally { button.disabled = false; }
   });
   panel.prepend(card);
