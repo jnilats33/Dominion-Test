@@ -64,11 +64,9 @@
       if (epoch !== generation) return;
       await plugin.deactivate();
       if (!optedIn && !prompt) return;
-      if (!await cleanup(savedBinding())) {
-        console.warn('Previous native registration cleanup pending');
-        if (epoch === generation) setPushPermissionStatus('TEST-Push deaktiviert: frühere Geräteregistrierung noch nicht bereinigt',false);
-        return;
-      }
+      const previous = savedBinding();
+      const cleaned = await cleanup(previous);
+      if (!cleaned) console.warn('Previous native registration requires atomic replacement');
       if (epoch !== generation) return;
       let app;
       try { app = roleFirebaseApp(); } catch (_) { return; }
@@ -88,16 +86,23 @@
           prefs.nativePushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
           saveDevicePrefs(prefs);
         }
+        if (!cleaned && previous?.deviceId !== prefs.nativePushDeviceId) {
+          setPushPermissionStatus('TEST-Push deaktiviert: frühere Geräte-ID muss bereinigt werden',false);
+          return;
+        }
         step = 'N2: AppCheck';
         const check = await cap.Plugins.DominionAppCheck.getToken();
         if (!check?.token) throw new Error('AppCheck token unavailable');
         if (!valid()) return;
         step = 'N3: Serverregistrierung';
-        localStorage.setItem(bindingKey, JSON.stringify({role,token:result.token,deviceId:prefs.nativePushDeviceId}));
+        // Keep the previous binding until the atomic server replacement is confirmed.
+        const next = {role,token:result.token,deviceId:prefs.nativePushDeviceId};
+        if (cleaned) localStorage.setItem(bindingKey, JSON.stringify(next));
         const reply = await nativeCallable(app, 'registerTestPushDevice', {
           token: result.token, deviceId: prefs.nativePushDeviceId
         }, check, valid);
         if (reply.data?.registered !== true) throw new Error('Registration not confirmed');
+        localStorage.setItem(bindingKey, JSON.stringify(next));
         if (!valid()) {
           try { await nativeCallable(app, 'unregisterTestPushDevice', {token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
           return;
