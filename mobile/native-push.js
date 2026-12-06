@@ -3,7 +3,7 @@
   if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const plugin = cap.Plugins.DominionPush;
   async function nativeCallable(app, name, data, check = null, valid = null) {
-    if (!['registerTestPushDevice','unregisterTestPushDevice'].includes(name)) throw new Error('Unsupported callable');
+    if (!['registerTestPushDevice','unregisterTestPushDevice','getTestPushPreferences','setTestPushPreference','setTestReminderDefaults'].includes(name)) throw new Error('Unsupported callable');
     const user = app.auth().currentUser;
     if (!user) throw new Error('No session');
     const auth = await user.getIdToken();
@@ -12,7 +12,7 @@
     const response = await cap.Plugins.CapacitorHttp.post({
       url: 'https://europe-west1-dominionapp-45bfa.cloudfunctions.net/' + name,
       headers: {'Content-Type':'application/json', Authorization:'Bearer ' + auth, 'X-Firebase-AppCheck':check.token},
-      data: {data}, disableRedirects:true, connectTimeout:10000, readTimeout:15000, responseType:'json'
+      data: {data: data ?? {}}, disableRedirects:true, connectTimeout:10000, readTimeout:15000, responseType:'json'
     });
     const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
     if (response.status !== 200 || body?.error || !body || !('result' in body)) {
@@ -40,8 +40,9 @@
       await local;
       if (previous) {
         try {
-          await nativeCallable(previous.app, 'unregisterTestPushDevice', {token:previous.token,deviceId:previous.deviceId});
-        } catch (_) { /* Local delivery stays disabled; next registration replaces stale entry. */ }
+          const reply = await nativeCallable(previous.app, 'unregisterTestPushDevice', {token:previous.token,deviceId:previous.deviceId});
+          if (reply.data?.unregistered !== true) throw new Error('Deregistration not confirmed');
+        } catch (_) { console.warn('Native push deregistration not confirmed'); }
       }
     });
   }
@@ -99,7 +100,18 @@
       }
     });
   }
-  window.DominionNativePush = {invalidate, register};
+  window.DominionNativePush = {invalidate, register, prepareCallable(app) {
+    const user = app.auth().currentUser;
+    const role = currentRole;
+    const valid = () => { try { return role === currentRole && app === roleFirebaseApp() && user === app.auth().currentUser; } catch (_) { return false; } };
+    if (!user || !valid()) throw new Error('Session changed');
+    return {httpsCallable: name => async data => {
+      if (!valid()) throw new Error('Session changed');
+      const reply = await nativeCallable(app, name, data, null, valid);
+      if (!valid()) throw new Error('Session changed');
+      return reply;
+    }};
+  }};
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && optedIn) register(false).catch(() => {});
   });
