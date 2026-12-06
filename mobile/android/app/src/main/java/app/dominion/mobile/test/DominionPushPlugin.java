@@ -1,0 +1,44 @@
+package app.dominion.mobile.test;
+
+import android.Manifest;
+import android.os.Build;
+import androidx.core.app.NotificationManagerCompat;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.*;
+import com.google.firebase.messaging.FirebaseMessaging;
+
+@CapacitorPlugin(name="DominionPush", permissions={
+    @Permission(alias="notifications", strings={Manifest.permission.POST_NOTIFICATIONS})
+})
+public class DominionPushPlugin extends Plugin {
+    @PluginMethod public void enable(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "permissionResult");
+        } else permissionResult(call);
+    }
+    @PermissionCallback private void permissionResult(PluginCall call) {
+        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
+            call.reject("Notifications disabled"); return;
+        }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || task.getResult() == null) { call.reject("FCM token unavailable"); return; }
+            JSObject result = new JSObject();
+            result.put("token", task.getResult());
+            call.resolve(result);
+        });
+    }
+    @PluginMethod public void deactivate(PluginCall call) {
+        getContext().getSharedPreferences(DominionMessagingService.PREFS, 0).edit().putBoolean("registered", false).commit();
+        getContext().getSystemService(android.app.NotificationManager.class).cancelAll();
+        call.resolve();
+    }
+    @PluginMethod public void confirmRegistration(PluginCall call) {
+        String token = call.getString("token");
+        if (token == null) { call.reject("Missing token"); return; }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || !token.equals(task.getResult())) { call.reject("Token changed"); return; }
+            getContext().getSharedPreferences(DominionMessagingService.PREFS, 0).edit().putBoolean("registered", true).commit();
+            call.resolve();
+        });
+    }
+}
