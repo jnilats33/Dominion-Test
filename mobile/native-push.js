@@ -44,19 +44,19 @@
         const result = await plugin.enable();
         if (!valid()) return;
         const prefs = getDevicePrefs();
-        if (!prefs.pushDeviceId) {
-          prefs.pushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
+        if (!prefs.nativePushDeviceId) {
+          prefs.nativePushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
           saveDevicePrefs(prefs);
         }
         const reply = await app.functions('europe-west1').httpsCallable('registerTestPushDevice')({
-          token: result.token, deviceId: prefs.pushDeviceId
+          token: result.token, deviceId: prefs.nativePushDeviceId
         });
         if (reply.data?.registered !== true) return;
         if (!valid()) {
-          try { await app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:result.token,deviceId:prefs.pushDeviceId}); } catch (_) {}
+          try { await app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
           return;
         }
-        binding = {app,token:result.token,deviceId:prefs.pushDeviceId};
+        binding = {app,token:result.token,deviceId:prefs.nativePushDeviceId};
         await plugin.confirmRegistration({token: result.token, role});
         if (!valid()) { await plugin.deactivate(); return; }
         optedIn = true;
