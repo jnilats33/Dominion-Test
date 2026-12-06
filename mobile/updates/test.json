@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "channel": "test",
   "packageName": "app.dominion.mobile.test",
-  "versionName": "2.21.5",
-  "versionCode": 22105,
+  "versionName": "2.21.6",
+  "versionCode": 22106,
   "available": false,
   "sha256": null,
   "releaseNotes": [
-    "Integrierter TEST-Update-Mechanismus; Freigabe ausstehend."
+    "Erster integrierter Android-Update-Test."
   ]
 }
