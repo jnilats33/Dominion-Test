@@ -23,6 +23,7 @@
       let app;
       try { app = roleFirebaseApp(); } catch (_) { return; }
       const user = app.auth().currentUser;
+      const role = currentRole;
       const valid = () => {
         try { return epoch === generation && app === roleFirebaseApp() && user === app.auth().currentUser; }
         catch (_) { return false; }
@@ -40,7 +41,7 @@
           token: result.token, deviceId: prefs.pushDeviceId
         });
         if (!valid() || reply.data?.registered !== true) return;
-        await plugin.confirmRegistration({token: result.token});
+        await plugin.confirmRegistration({token: result.token, role});
         if (!valid()) { await plugin.deactivate(); return; }
         optedIn = true;
         localStorage.setItem('dominion-native-push-enabled','yes');
