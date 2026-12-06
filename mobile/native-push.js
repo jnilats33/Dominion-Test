@@ -2,13 +2,13 @@
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const plugin = cap.Plugins.DominionPush;
-  async function nativeCallable(app, name, data) {
+  async function nativeCallable(app, name, data, check = null, valid = null) {
     if (!['registerTestPushDevice','unregisterTestPushDevice'].includes(name)) throw new Error('Unsupported callable');
     const user = app.auth().currentUser;
     if (!user) throw new Error('No session');
     const auth = await user.getIdToken();
-    const check = await cap.Plugins.DominionAppCheck.getToken();
-    if (!check?.token || user !== app.auth().currentUser) throw new Error('Session changed or AppCheck unavailable');
+    check = check || await cap.Plugins.DominionAppCheck.getToken();
+    if (!check?.token || user !== app.auth().currentUser || (valid && !valid())) throw new Error('Session changed or AppCheck unavailable');
     const response = await cap.Plugins.CapacitorHttp.post({
       url: 'https://europe-west1-dominionapp-45bfa.cloudfunctions.net/' + name,
       headers: {'Content-Type':'application/json', Authorization:'Bearer ' + auth, 'X-Firebase-AppCheck':check.token},
@@ -76,7 +76,7 @@
         step = 'N3: Serverregistrierung';
         const reply = await nativeCallable(app, 'registerTestPushDevice', {
           token: result.token, deviceId: prefs.nativePushDeviceId
-        });
+        }, check, valid);
         if (reply.data?.registered !== true) throw new Error('Registration not confirmed');
         if (!valid()) {
           try { await nativeCallable(app, 'unregisterTestPushDevice', {token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
@@ -94,7 +94,7 @@
         const code = String(error?.code || '').replace(/[^a-zA-Z0-9_/-]/g,'').slice(0,80);
         if (valid()) {
           setPushPermissionStatus(step + ' fehlgeschlagen' + (code ? ' (' + code + ')' : ''),false);
-          showToast(step + ' fehlgeschlagen' + (code ? ' (' + code + ')' : ''),'error');
+          if (typeof showToast === 'function') showToast(step + ' fehlgeschlagen' + (code ? ' (' + code + ')' : ''),'error');
         }
       }
     });
