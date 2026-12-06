@@ -10,6 +10,7 @@ try {
         Copy-Item (Join-Path $repo $file) ".\www\$file" -Force
     }
     Copy-Item (Join-Path $mobile "native-version.js") ".\www\native-version.js" -Force
+    Copy-Item (Join-Path $mobile "native-push.js") ".\www\native-push.js" -Force
     $index = Join-Path $mobile "www\index.html"
     $html = [System.IO.File]::ReadAllText($index)
     $gradle = [System.IO.File]::ReadAllText((Join-Path $mobile "android\app\build.gradle"))
@@ -22,7 +23,13 @@ try {
     $html = [regex]::Replace($html, '<title>Dominion TEST [^<]*</title>', "<title>Dominion TEST - v$version</title>")
     Write-Host "Android UI version: $version"
     if ([regex]::Matches($html, '</body>').Count -ne 1) { throw "Expected exactly one closing body tag." }
-    $html = $html.Replace('</body>', '<script src="native-version.js"></script></body>')
+    foreach ($hook in @('function selectRole(role) {','function logoutRole() {','function activateRoleSession() {')) {
+        if ([regex]::Matches($html, [regex]::Escape($hook)).Count -ne 1) { throw "Missing native push session hook: $hook" }
+        $html = $html.Replace($hook, $hook + ' window.DominionNativePush?.invalidate();')
+    }
+    $html = $html.Replace('function registerTestPushToken() {', 'function registerTestPushToken() { if (window.DominionNativePush) return window.DominionNativePush.register(false);')
+    $html = $html.Replace('async function requestPushPermissions() {', 'async function requestPushPermissions() { if (window.DominionNativePush) return window.DominionNativePush.register(true);')
+    $html = $html.Replace('</body>', '<script src="native-version.js"></script><script src="native-push.js"></script></body>')
     [System.IO.File]::WriteAllText($index, $html, [System.Text.UTF8Encoding]::new($false))
     & npx.cmd cap sync android
     if ($LASTEXITCODE -ne 0) { throw "Capacitor sync failed." }
