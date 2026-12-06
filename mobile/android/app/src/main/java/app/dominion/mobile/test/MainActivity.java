@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DominionUpdatePlugin.class);
+        registerPlugin(DominionPushPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
