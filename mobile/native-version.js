@@ -33,15 +33,16 @@
       const token = await user.getIdToken();
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
       stage = 'D4: Storage-Netzwerkzugriff';
-      const response = await fetch('https://firebasestorage.googleapis.com/v0/b/dominionapp-45bfa.firebasestorage.app/o/updates%2Ftest%2Fmanifest.json?alt=media', {
-        headers: { Authorization: 'Firebase ' + token },
-        cache: 'no-store', redirect: 'error', credentials: 'omit'
+      const response = await cap.Plugins.CapacitorHttp.get({
+        url: 'https://firebasestorage.googleapis.com/v0/b/dominionapp-45bfa.firebasestorage.app/o/updates%2Ftest%2Fmanifest.json?alt=media',
+        headers: { Authorization: 'Firebase ' + token, 'Cache-Control': 'no-cache' },
+        disableRedirects: true, connectTimeout: 10000, readTimeout: 10000, responseType: 'json'
       });
       httpStatus = response.status;
       stage = 'D5: Storage-HTTP-Antwort';
-      if (!response.ok) throw new Error('HTTP error');
+      if (response.status !== 200) throw new Error('HTTP error');
       stage = 'D6: Manifest lesen';
-      const manifest = await response.json();
+      const manifest = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
       stage = 'D7: Manifest validieren';
       if (manifest.schemaVersion !== 1 || manifest.channel !== 'test' || manifest.packageName !== installed.packageName || !Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1 || typeof manifest.available !== 'boolean') throw new Error('Invalid manifest');
