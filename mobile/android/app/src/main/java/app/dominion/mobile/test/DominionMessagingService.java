@@ -21,6 +21,8 @@ public class DominionMessagingService extends FirebaseMessagingService {
 
     @Override public void onMessageReceived(RemoteMessage message) {
         if (!getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("registered", false)) return;
+        String role = getSharedPreferences(PREFS, MODE_PRIVATE).getString("role", "");
+        if (!("Master".equals(role) || "Daisy".equals(role)) || !role.equals(message.getData().get("recipient"))) return;
         if (MainActivity.foreground) return;
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return;
         NotificationManager manager = getSystemService(NotificationManager.class);
