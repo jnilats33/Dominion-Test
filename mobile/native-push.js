@@ -2,6 +2,26 @@
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const plugin = cap.Plugins.DominionPush;
+  async function nativeCallable(app, name, data) {
+    if (!['registerTestPushDevice','unregisterTestPushDevice'].includes(name)) throw new Error('Unsupported callable');
+    const user = app.auth().currentUser;
+    if (!user) throw new Error('No session');
+    const auth = await user.getIdToken();
+    const check = await cap.Plugins.DominionAppCheck.getToken();
+    if (!check?.token || user !== app.auth().currentUser) throw new Error('Session changed or AppCheck unavailable');
+    const response = await cap.Plugins.CapacitorHttp.post({
+      url: 'https://europe-west1-dominionapp-45bfa.cloudfunctions.net/' + name,
+      headers: {'Content-Type':'application/json', Authorization:'Bearer ' + auth, 'X-Firebase-AppCheck':check.token},
+      data: {data}, disableRedirects:true, connectTimeout:10000, readTimeout:15000, responseType:'json'
+    });
+    const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+    if (response.status !== 200 || body?.error || !body || !('result' in body)) {
+      const error = new Error('Callable failed');
+      error.code = body?.error?.status || 'HTTP_' + response.status;
+      throw error;
+    }
+    return {data:body.result};
+  }
   let generation = 0;
   let binding = null;
   let queue = Promise.resolve();
@@ -20,7 +40,7 @@
       await local;
       if (previous) {
         try {
-          await previous.app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:previous.token,deviceId:previous.deviceId});
+          await nativeCallable(previous.app, 'unregisterTestPushDevice', {token:previous.token,deviceId:previous.deviceId});
         } catch (_) { /* Local delivery stays disabled; next registration replaces stale entry. */ }
       }
     });
@@ -50,16 +70,16 @@
           saveDevicePrefs(prefs);
         }
         step = 'N2: AppCheck';
-        const check = await app.appCheck().getToken(false);
+        const check = await cap.Plugins.DominionAppCheck.getToken();
         if (!check?.token) throw new Error('AppCheck token unavailable');
         if (!valid()) return;
         step = 'N3: Serverregistrierung';
-        const reply = await app.functions('europe-west1').httpsCallable('registerTestPushDevice')({
+        const reply = await nativeCallable(app, 'registerTestPushDevice', {
           token: result.token, deviceId: prefs.nativePushDeviceId
         });
-        if (reply.data?.registered !== true) return;
+        if (reply.data?.registered !== true) throw new Error('Registration not confirmed');
         if (!valid()) {
-          try { await app.functions('europe-west1').httpsCallable('unregisterTestPushDevice')({token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
+          try { await nativeCallable(app, 'unregisterTestPushDevice', {token:result.token,deviceId:prefs.nativePushDeviceId}); } catch (_) {}
           return;
         }
         binding = {app,token:result.token,deviceId:prefs.nativePushDeviceId};
