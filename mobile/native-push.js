@@ -64,7 +64,12 @@
       if (epoch !== generation) return;
       await plugin.deactivate();
       if (!optedIn && !prompt) return;
-      if (!await cleanup(savedBinding())) console.warn('Previous native registration cleanup pending');
+      if (!await cleanup(savedBinding())) {
+        console.warn('Previous native registration cleanup pending');
+        if (epoch === generation) setPushPermissionStatus('TEST-Push deaktiviert: frühere Geräteregistrierung noch nicht bereinigt',false);
+        return;
+      }
+      if (epoch !== generation) return;
       let app;
       try { app = roleFirebaseApp(); } catch (_) { return; }
       const user = app.auth().currentUser;
