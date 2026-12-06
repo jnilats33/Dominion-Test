@@ -438,6 +438,23 @@ exports.notifyTestRuleApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmtApp
   }
 });
 
+// Catalog applications are distinct from penalty ledger and reward redemption events.
+exports.notifyTestCatalogApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmtApplications`,instance:'dominionapp-45bfa-default-rtdb',region:REGION,maxInstances:2,retry:false},async event=>{
+  const before=new Map(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>[a.id,a]));
+  for(const a of Object.values(event.data.after.val()||{}).filter(Boolean)){
+    const kind=a.category==='strafen'?'penalty':a.category==='belohnungen'?'rewards':null;
+    if(!kind||typeof a.id!=='string')continue;
+    const author=a.submittedBy||a.history?.[0]?.role||a.item?.createdBy;
+    if(author!=='Daisy')continue;
+    const old=before.get(a.id);
+    if(old?.status===a.status)continue;
+    const label=kind==='penalty'?'Strafantrag':'Belohnungsantrag';
+    if(a.status==='pending')await notifyRole('Master',label,'Neuer Antrag zur Prüfung',kind);
+    else if(['approved','rejected','revision'].includes(a.status)&&old?.status==='pending')
+      await notifyRole('Daisy',label,({approved:'Antrag freigegeben',rejected:'Antrag abgelehnt',revision:'Nachbesserung erforderlich'})[a.status],kind);
+  }
+});
+
 exports.notifyTestRuleChanges = onValueWritten({ref:`/rooms/${ROOM}/ruleHistory`,instance:'dominionapp-45bfa-default-rtdb',region:REGION,maxInstances:2,retry:false},async event=>{
   const before=new Set(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>a.id));
   for(const entry of Object.values(event.data.after.val()||{}).filter(Boolean)){
