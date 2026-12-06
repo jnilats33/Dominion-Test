@@ -95,10 +95,12 @@ exports.notifyTestChatV2 = onValueCreated({
     const response = await getMessaging().sendEachForMulticast({
       tokens,
       data: {
+        recipient,
         title: 'Dominion-Test',
         body: message.audio ? 'Neue Sprachnachricht' : message.image ? 'Neue Bildnachricht' : 'Neue Chatnachricht',
         url: 'https://jnilats33.github.io/Dominion-Test/',
       },
+      android: { priority: 'high' },
       webpush: { fcmOptions: { link: 'https://jnilats33.github.io/Dominion-Test/' } },
     });
     const invalid = [];
@@ -175,12 +177,14 @@ async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
   const response = await getMessaging().sendEachForMulticast({
     tokens: selected.map(([, value]) => value.token),
     data: {
+      recipient,
       title: String(title).slice(0, 100),
       body: String(body).slice(0, 220),
       kind,
       url: 'https://jnilats33.github.io/Dominion-Test/',
     },
-    webpush: { fcmOptions: { link: 'https://jnilats33.github.io/Dominion-Test/' } },
+    android: { priority: 'high' },
+      webpush: { fcmOptions: { link: 'https://jnilats33.github.io/Dominion-Test/' } },
   });
   const invalid = [];
   response.responses.forEach((result, index) => {
