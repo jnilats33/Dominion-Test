@@ -29,6 +29,16 @@ try {
     }
     $html = $html.Replace('function registerTestPushToken() {', 'function registerTestPushToken() { if (window.DominionNativePush) return window.DominionNativePush.register(false);')
     $html = $html.Replace('async function requestPushPermissions() {', 'async function requestPushPermissions() { if (window.DominionNativePush) return window.DominionNativePush.register(true);')
+    $nativeHooks = @(
+        @('async function prepareRoleCallable(app) {', 'async function prepareRoleCallable(app) { if (window.DominionNativePush) return window.DominionNativePush.prepareCallable(app);'),
+        @('await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);', 'if (window.DominionNativePush) await window.DominionNativePush.invalidate();' + [char]10 + '        await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);'),
+        @("firebaseRoomPathPending!==DEFAULT_ROOM_CODE||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;", "firebaseRoomPathPending!==DEFAULT_ROOM_CODE||(!window.DominionNativePush&&(location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))))return;")
+    )
+    $html = $html.Replace("`r`n", "`n")
+    foreach ($pair in $nativeHooks) {
+        if ([regex]::Matches($html, [regex]::Escape($pair[0])).Count -ne 1) { throw "Missing or ambiguous native hook: $($pair[0])" }
+        $html = $html.Replace($pair[0], $pair[1])
+    }
     $html = $html.Replace('</body>', '<script src="native-version.js"></script><script src="native-push.js"></script></body>')
     [System.IO.File]::WriteAllText($index, $html, [System.Text.UTF8Encoding]::new($false))
     & npx.cmd cap sync android
