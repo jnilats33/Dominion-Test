@@ -46,11 +46,25 @@
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
       stage = 'D7: Manifest validieren';
       if (manifest.schemaVersion !== 1 || manifest.channel !== 'test' || manifest.packageName !== installed.packageName || !Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1 || typeof manifest.available !== 'boolean') throw new Error('Invalid manifest');
-      updateStatus.textContent = manifest.available && manifest.versionCode > installed.versionCode
-        ? 'Neuere TEST-Version vorhanden. Installation noch nicht freigegeben.'
-        : 'Versionsabfrage erfolgreich. Kein freigegebenes neueres Update.';
+      if (!manifest.available || manifest.versionCode <= installed.versionCode) {
+        updateStatus.textContent = 'Versionsabfrage erfolgreich. Kein freigegebenes neueres Update.';
+        return;
+      }
+      if (!/^[a-f0-9]{64}$/.test(manifest.sha256 || '') || manifest.versionCode > 2147483647 ||
+          typeof manifest.versionName !== 'string' || !/^\d+\.\d+(\.\d+)?$/.test(manifest.versionName)) throw new Error('Invalid release');
+      updateStatus.textContent = 'Update ' + manifest.versionName + ' verfügbar.';
+      if (!window.confirm('Dominion TEST ' + manifest.versionName + ' herunterladen und installieren?')) return;
+      stage = 'D8: Update vorbereiten';
+      const freshToken = await user.getIdToken();
+      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      stage = 'D9: APK herunterladen und prüfen';
+      updateStatus.textContent = 'APK wird heruntergeladen und geprüft …';
+      const result = await cap.Plugins.DominionUpdate.installUpdate({token: freshToken, sha256: manifest.sha256, versionCode: manifest.versionCode});
+      updateStatus.textContent = result.permissionRequired
+        ? 'Bitte Installation aus dieser Quelle erlauben, zurückkehren und erneut auf Updates prüfen.'
+        : 'APK geprüft. Bitte Installation im Android-Dialog bestätigen.';
     } catch (e) {
-      updateStatus.textContent = 'Versionsabfrage fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
+      updateStatus.textContent = 'Update-Vorgang fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
     } finally { button.disabled = false; }
   });
   panel.prepend(card);
