@@ -39,12 +39,6 @@ try {
         if ([regex]::Matches($html, [regex]::Escape($pair[0])).Count -ne 1) { throw "Missing or ambiguous native hook: $($pair[0])" }
         $html = $html.Replace($pair[0], $pair[1])
     }
-    if ([regex]::Matches($html, [regex]::Escape('const edit = canChangeEntry(''aufgaben'',''edit'',t) && status === ''open'' ? ''<button onclick="editTask(\'''' + t.id + ''\'')" class="px-3 py-1 rounded-lg bg-white/10">Bearbeiten</button>'' : '''';')).Count -ne 1) { throw "Task card hook missing or ambiguous" }
-    $html = $html.Replace('const edit = canChangeEntry(''aufgaben'',''edit'',t) && status === ''open'' ? ''<button onclick="editTask(\'''' + t.id + ''\'')" class="px-3 py-1 rounded-lg bg-white/10">Bearbeiten</button>'' : '''';', 'const edit = canChangeEntry(''aufgaben'',''edit'',t) && status === ''open'' ? ''<button onclick="editTask(\'''' + t.id + ''\'')" class="px-2 py-1 rounded-lg bg-white/10" title="Aufgabe bearbeiten" aria-label="Aufgabe bearbeiten">✎</button>'' : '''';')
-    if ([regex]::Matches($html, [regex]::Escape('<div class="task-card-lock">'' + lock +')).Count -ne 1) { throw "Task card hook missing or ambiguous" }
-    $html = $html.Replace('<div class="task-card-lock">'' + lock +', '<div class="task-card-lock flex items-center gap-1">'' + edit + lock +')
-    if ([regex]::Matches($html, [regex]::Escape('+ buttons + reviewButtons + edit +')).Count -ne 1) { throw "Task card hook missing or ambiguous" }
-    $html = $html.Replace('+ buttons + reviewButtons + edit +', '+ buttons + reviewButtons +')
     $html = $html.Replace('</body>', '<script src="native-version.js"></script><script src="native-push.js"></script></body>')
     [System.IO.File]::WriteAllText($index, $html, [System.Text.UTF8Encoding]::new($false))
     & npx.cmd cap sync android
