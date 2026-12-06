@@ -21,10 +21,17 @@
   const notes = document.createElement('div');
   notes.className = 'text-xs text-slate-300 space-y-1';
   notes.hidden = true;
-  card.append(heading, status, button, updateStatus, notes);
+  const install = document.createElement('button');
+  install.className = 'px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs';
+  install.textContent = 'Update herunterladen und installieren';
+  install.hidden = true;
+  let pending = null;
+  card.append(heading, status, button, updateStatus, notes, install);
   let installed = null;
   button.addEventListener('click', async () => {
     button.disabled = true;
+    pending = null;
+    install.hidden = true;
     notes.replaceChildren();
     notes.hidden = true;
     updateStatus.textContent = 'Update-Status wird geprüft …';
@@ -75,20 +82,40 @@
         notes.append(label, list);
         notes.hidden = false;
       }
-      if (!window.confirm('Dominion TEST ' + manifest.versionName + ' herunterladen und installieren?' +
-        (releaseNotes.length ? '\n\nNeuerungen:\n' + releaseNotes.map(n => '• ' + n).join('\n') : ''))) return;
-      stage = 'D8: Update vorbereiten';
+      pending = {app, user, manifest};
+      install.hidden = false;
+    } catch (e) {
+      updateStatus.textContent = 'Update-Vorgang fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
+    } finally { button.disabled = false; }
+  });
+  install.addEventListener('click', async () => {
+    if (!pending || install.disabled || button.disabled) return;
+    const {app, user, manifest} = pending;
+    if (app !== roleFirebaseApp() || user !== app.auth().currentUser) {
+      pending = null;
+      install.hidden = true;
+      notes.hidden = true;
+      updateStatus.textContent = 'Sitzung geändert. Bitte erneut auf Updates prüfen.';
+      return;
+    }
+    install.disabled = true;
+    button.disabled = true;
+    try {
       const freshToken = await user.getIdToken();
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
-      stage = 'D9: APK herunterladen und prüfen';
       updateStatus.textContent = 'APK wird heruntergeladen und geprüft …';
       const result = await cap.Plugins.DominionUpdate.installUpdate({token: freshToken, sha256: manifest.sha256, versionCode: manifest.versionCode});
       updateStatus.textContent = result.permissionRequired
         ? 'Bitte Installation aus dieser Quelle erlauben, zurückkehren und erneut auf Updates prüfen.'
         : 'APK geprüft. Bitte Installation im Android-Dialog bestätigen.';
     } catch (e) {
-      updateStatus.textContent = 'Update-Vorgang fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
-    } finally { button.disabled = false; }
+      updateStatus.textContent = 'Update konnte nicht vorbereitet werden. Bitte erneut auf Updates prüfen.';
+    } finally {
+      pending = null;
+      install.hidden = true;
+      install.disabled = false;
+      button.disabled = false;
+    }
   });
   panel.prepend(card);
   Promise.resolve().then(() => cap.Plugins.DominionUpdate.getVersion()).then(info => {
