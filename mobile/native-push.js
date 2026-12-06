@@ -40,6 +40,7 @@
         catch (_) { return false; }
       };
       if (!user || !valid()) return;
+      let step = 'N1: Android/FCM';
       try {
         const result = await plugin.enable();
         if (!valid()) return;
@@ -48,6 +49,11 @@
           prefs.nativePushDeviceId = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
           saveDevicePrefs(prefs);
         }
+        step = 'N2: AppCheck';
+        const check = await app.appCheck().getToken(false);
+        if (!check?.token) throw new Error('AppCheck token unavailable');
+        if (!valid()) return;
+        step = 'N3: Serverregistrierung';
         const reply = await app.functions('europe-west1').httpsCallable('registerTestPushDevice')({
           token: result.token, deviceId: prefs.nativePushDeviceId
         });
@@ -57,14 +63,19 @@
           return;
         }
         binding = {app,token:result.token,deviceId:prefs.nativePushDeviceId};
+        step = 'N4: Native Freigabe';
         await plugin.confirmRegistration({token: result.token, role});
         if (!valid()) { await plugin.deactivate(); return; }
         optedIn = true;
         localStorage.setItem('dominion-native-push-enabled','yes');
         setPushPermissionStatus('Nativer TEST-Push registriert',true);
-      } catch (_) {
+      } catch (error) {
         await plugin.deactivate();
-        if (valid()) setPushPermissionStatus('Native Push-Registrierung fehlgeschlagen',false);
+        const code = String(error?.code || '').replace(/[^a-zA-Z0-9_/-]/g,'').slice(0,80);
+        if (valid()) {
+          setPushPermissionStatus(step + ' fehlgeschlagen' + (code ? ' (' + code + ')' : ''),false);
+          showToast(step + ' fehlgeschlagen' + (code ? ' (' + code + ')' : ''),'error');
+        }
       }
     });
   }
