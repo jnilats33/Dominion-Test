@@ -18,10 +18,15 @@
   button.disabled = true;
   const updateStatus = document.createElement('p');
   updateStatus.className = 'text-xs text-slate-300';
-  card.append(heading, status, button, updateStatus);
+  const notes = document.createElement('div');
+  notes.className = 'text-xs text-slate-300 space-y-1';
+  notes.hidden = true;
+  card.append(heading, status, button, updateStatus, notes);
   let installed = null;
   button.addEventListener('click', async () => {
     button.disabled = true;
+    notes.replaceChildren();
+    notes.hidden = true;
     updateStatus.textContent = 'Update-Status wird geprüft …';
     let stage = 'D2: Firebase-Sitzung';
     let httpStatus = null;
@@ -53,7 +58,25 @@
       if (!/^[a-f0-9]{64}$/.test(manifest.sha256 || '') || manifest.versionCode > 2147483647 ||
           typeof manifest.versionName !== 'string' || !/^\d+\.\d+(\.\d+)?$/.test(manifest.versionName)) throw new Error('Invalid release');
       updateStatus.textContent = 'Update ' + manifest.versionName + ' verfügbar.';
-      if (!window.confirm('Dominion TEST ' + manifest.versionName + ' herunterladen und installieren?')) return;
+      const releaseNotes = Array.isArray(manifest.releaseNotes)
+        ? manifest.releaseNotes.filter(n => typeof n === 'string' && n.trim()).slice(0,30).map(n => n.slice(0,500))
+        : [];
+      if (releaseNotes.length) {
+        const label = document.createElement('p');
+        label.className = 'font-semibold';
+        label.textContent = 'Neuerungen in ' + manifest.versionName;
+        const list = document.createElement('ul');
+        list.className = 'list-disc pl-5 space-y-1';
+        for (const note of releaseNotes) {
+          const li = document.createElement('li');
+          li.textContent = note;
+          list.append(li);
+        }
+        notes.append(label, list);
+        notes.hidden = false;
+      }
+      if (!window.confirm('Dominion TEST ' + manifest.versionName + ' herunterladen und installieren?' +
+        (releaseNotes.length ? '\n\nNeuerungen:\n' + releaseNotes.map(n => '• ' + n).join('\n') : ''))) return;
       stage = 'D8: Update vorbereiten';
       const freshToken = await user.getIdToken();
       if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
