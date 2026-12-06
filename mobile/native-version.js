@@ -12,10 +12,43 @@
   const status = document.createElement('p');
   status.className = 'text-xs text-slate-300';
   status.textContent = 'Version wird ermittelt …';
-  card.append(heading, status);
+  const button = document.createElement('button');
+  button.className = 'px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs';
+  button.textContent = 'Auf Updates prüfen';
+  button.disabled = true;
+  const updateStatus = document.createElement('p');
+  updateStatus.className = 'text-xs text-slate-300';
+  card.append(heading, status, button, updateStatus);
+  let installed = null;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    updateStatus.textContent = 'Update-Status wird geprüft …';
+    try {
+      const app = roleFirebaseApp();
+      const user = app.auth().currentUser;
+      if (!user) throw new Error('No session');
+      const token = await user.getIdToken();
+      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      const response = await fetch('https://firebasestorage.googleapis.com/v0/b/dominionapp-45bfa.firebasestorage.app/o/updates%2Ftest%2Fmanifest.json?alt=media', {
+        headers: { Authorization: 'Firebase ' + token },
+        cache: 'no-store', redirect: 'error', credentials: 'omit'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const manifest = await response.json();
+      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      if (manifest.schemaVersion !== 1 || manifest.channel !== 'test' || manifest.packageName !== installed.packageName || !Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1 || typeof manifest.available !== 'boolean') throw new Error('Invalid manifest');
+      updateStatus.textContent = manifest.available && manifest.versionCode > installed.versionCode
+        ? 'Neuere TEST-Version vorhanden. Installation noch nicht freigegeben.'
+        : 'Versionsabfrage erfolgreich. Kein freigegebenes neueres Update.';
+    } catch (e) {
+      updateStatus.textContent = 'Versionsabfrage fehlgeschlagen. Firebase-Anmeldung und Verbindung prüfen.';
+    } finally { button.disabled = false; }
+  });
   panel.prepend(card);
   Promise.resolve().then(() => cap.Plugins.DominionUpdate.getVersion()).then(info => {
     if (info.packageName !== 'app.dominion.mobile.test' || !Number.isSafeInteger(info.versionCode) || typeof info.versionName !== 'string') throw new Error('Invalid version');
+    installed = info;
+    button.disabled = false;
     status.textContent = 'Installierte Version: ' + info.versionName + ' (Build ' + info.versionCode + ') · TEST';
   }).catch(() => {
     status.textContent = 'Installierte Android-Version konnte nicht ermittelt werden.';
