@@ -27,6 +27,9 @@ try {
         if ([regex]::Matches($html, [regex]::Escape($hook)).Count -ne 1) { throw "Missing native push session hook: $hook" }
         $html = $html.Replace($hook, $hook + ' window.DominionNativePush?.invalidate();')
     }
+    foreach ($hook in @('function registerTestPushToken() {', 'async function requestPushPermissions() {')) {
+        if ([regex]::Matches($html, [regex]::Escape($hook)).Count -ne 1) { throw "Missing or ambiguous native push hook: $hook" }
+    }
     $html = $html.Replace('function registerTestPushToken() {', 'function registerTestPushToken() { if (window.DominionNativePush) return window.DominionNativePush.register(false);')
     $html = $html.Replace('async function requestPushPermissions() {', 'async function requestPushPermissions() { if (window.DominionNativePush) return window.DominionNativePush.register(true);')
     $nativeHooks = @(
