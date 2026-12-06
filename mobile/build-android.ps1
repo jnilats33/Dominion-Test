@@ -23,7 +23,7 @@ try {
     $html = [regex]::Replace($html, '<title>Dominion TEST [^<]*</title>', "<title>Dominion TEST - v$version</title>")
     Write-Host "Android UI version: $version"
     if ([regex]::Matches($html, '</body>').Count -ne 1) { throw "Expected exactly one closing body tag." }
-    foreach ($hook in @('function selectRole(role) {','function logoutRole() {','function activateRoleSession() {')) {
+    foreach ($hook in @('function activateRoleSession() {')) {
         if ([regex]::Matches($html, [regex]::Escape($hook)).Count -ne 1) { throw "Missing native push session hook: $hook" }
         $html = $html.Replace($hook, $hook + ' window.DominionNativePush?.invalidate();')
     }
