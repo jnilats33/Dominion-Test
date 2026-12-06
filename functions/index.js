@@ -58,6 +58,19 @@ exports.registerTestPushDevice = onCall({
   return { registered: true };
 });
 
+exports.unregisterTestPushDevice = onCall({
+  region: REGION, maxInstances: 2, enforceAppCheck: true,
+}, async request => {
+  const role = verifiedRole(request);
+  const { token, deviceId } = request.data || {};
+  if (typeof token !== 'string' || token.length < 50 || token.length > 4096 ||
+      typeof deviceId !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(deviceId))
+    throw new HttpsError('invalid-argument', 'Invalid device registration.');
+  await getDatabase().ref(`pushDevices/${ROOM}/${role}/${deviceId}`).transaction(entry =>
+    entry?.token === token ? null : undefined);
+  return { unregistered: true };
+});
+
 // New function name deliberately leaves the deployed legacy trigger untouched.
 // Deploy only notifyTestChatV2 after checking the Firebase project and region.
 exports.notifyTestChatV2 = onValueCreated({
