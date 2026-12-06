@@ -4,8 +4,8 @@
   "packageName": "app.dominion.mobile.test",
   "versionName": "2.21.6",
   "versionCode": 22106,
-  "available": false,
-  "sha256": null,
+  "available": true,
+  "sha256": "c1afc1b7dd415df3a5252fc2a3654cd6d931cc94051bf6bfee7b1a495c25cfb9",
   "releaseNotes": [
     "Erster integrierter Android-Update-Test."
   ]
