@@ -92,6 +92,19 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
      check(s);
     });
    },
+   async removeLinked(entries){
+    const ids=new Set(entries.filter(e=>e.disposition==='linked'&&e.storageStatus==='present').map(e=>e.id));
+    return serialize(async()=>{
+     check(s);
+     const raw=await persistence.get(key);
+     check(s);
+     const existing=raw==null?[]:validate(JSON.parse(raw));
+     const remaining=existing.filter(e=>!ids.has(e.id)||e.state!=='confirmed');
+     await persistence.set(key,JSON.stringify(remaining));
+     check(s);
+     return existing.length-remaining.length;
+    });
+   },
    async read(){
     check(s);
     const raw=await persistence.get(key);
