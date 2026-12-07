@@ -6550,12 +6550,13 @@
       return next;
     }
     // E.2.4: guarded Firebase transaction for attachment edits; not activated yet.
-    async function commitTaskAttachmentEdit(roomRef, baselineTask, values, references, activity) {
+    async function commitTaskAttachmentEdit(roomRef, baselineTask, values, references, activity, contextValid) {
       const role = currentRole;
       const user = testAuthUser;
       function authorized() {
         const task = appState.mgmt.aufgaben.find(t => t.id === baselineTask.id);
-        return roomRef && roomRef === firebaseDbRef && user && testAuthUser === user &&
+        return typeof contextValid === 'function' && contextValid() &&
+          roomRef && roomRef === firebaseDbRef && user && testAuthUser === user &&
           currentRole === role && testAuthRole === role && productionRoomLoaded &&
           !productionSyncConflict && task && task.status === 'open' &&
           canChangeEntry('aufgaben','edit',task) && (role === 'Master' || !task.masterLocked);
@@ -6605,7 +6606,7 @@
       if(!valid() || !draft.length)throw Error('Anhangsspeicherung nicht verfügbar.');
       const references=await transferTaskAttachmentBatch();
       if(!valid())throw Error('Aufgabenkontext geändert; Wiederherstellung bleibt erhalten.');
-      await commitTaskAttachmentEdit(roomRef,baselineTask,values,references,activity);
+      await commitTaskAttachmentEdit(roomRef,baselineTask,values,references,activity,valid);
       await finalizeCommittedTaskAttachments(references,valid);
       // A confirmed transaction is the save boundary. Recovery is still read-only.
       if(valid())taskRecoveryScanSession=null;
