@@ -754,6 +754,7 @@
         <div class="glass-card rounded-2xl p-5 space-y-4">
           <h2 class="font-display text-lg font-bold text-[#e5b55c]">✅ Aufgaben</h2>
           <div class="flex justify-end"><button type="button" onclick="openTaskDialog()" class="px-4 py-2.5 rounded-xl gold-gradient font-semibold text-sm">＋ Neue Aufgabe</button></div>
+          <div id="task-recovery-summary" class="hidden rounded-xl border border-slate-700 p-3 text-sm text-slate-300" role="status" aria-live="polite"></div>
           <div id="task-dialog" class="hidden fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm overflow-y-auto p-3 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title" onclick="if(event.target===this)closeTaskDialog()">
             <div class="max-w-xl mx-auto my-4 sm:my-10 rounded-2xl border border-slate-700 bg-[#202331] shadow-2xl p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between gap-3"><h3 id="task-dialog-title" class="text-lg font-semibold text-white">Neue Aufgabe anlegen</h3><button type="button" onclick="closeTaskDialog()" aria-label="Schließen" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300">✕</button></div>
@@ -3322,6 +3323,23 @@
       return app.functions('europe-west1');
     }
     let taskRecoveryScanSession = null;
+    function renderTaskRecoverySummary() {
+      const panel=document.getElementById('task-recovery-summary');
+      if(!panel)return;
+      panel.textContent='';
+      panel.classList.add('hidden');
+      const ticket=taskRecoveryScanSession;
+      if(window.Capacitor?.isNativePlatform?.()!==true || window.Capacitor?.getPlatform?.()!=='android' ||
+         !ticket?.groups?.length || !testAuthUser || ticket.user!==testAuthUser ||
+         ticket.role!==currentRole || ticket.app!==activeAuthApp ||
+         ticket.app.auth().currentUser!==testAuthUser || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM)return;
+      const groups=ticket.groups;
+      const conflicts=groups.filter(g=>g.status==='conflict').length;
+      const review=groups.filter(g=>g.status==='review-required').length;
+      const linked=groups.filter(g=>g.status==='all-observed-linked').length;
+      panel.textContent='Wiederherstellungsprüfung: '+groups.length+' erfasste Vorgänge · '+conflicts+' Konflikte · '+review+' zu prüfen · '+linked+' mit bestätigter Zuordnung aller erfassten Dateien.';
+      panel.classList.remove('hidden');
+    }
     async function scanTaskRecoveryAfterAuth() {
       if(window.Capacitor?.isNativePlatform?.()!==true || window.Capacitor?.getPlatform?.()!=='android')return;
       const user=testAuthUser,role=currentRole,app=activeAuthApp;
@@ -3344,8 +3362,10 @@
         if(!valid())throw Error('Sitzung geändert.');
         ticket.results=reconciled;
         ticket.groups=groups;
+        renderTaskRecoverySummary();
       }catch(error){
         if(taskRecoveryScanSession===ticket)taskRecoveryScanSession=null;
+        renderTaskRecoverySummary();
         console.warn('Aufgaben-Wiederherstellungsprüfung nicht abgeschlossen.');
       }
     }
@@ -3365,6 +3385,7 @@
       updateAuthenticatedFirebaseSync();
       if(!testAuthUser || taskRecoveryScanSession?.user!==testAuthUser || taskRecoveryScanSession?.app!==activeAuthApp)
         taskRecoveryScanSession=null;
+      renderTaskRecoverySummary();
       void scanTaskRecoveryAfterAuth();
       loadPushPrefs();
       registerTestPushToken().catch(e => console.warn('Push registration pending:', e.message));
