@@ -3334,6 +3334,7 @@
       if(!panel)return;
       panel.textContent='';
       panel.classList.add('hidden');
+      if(discretionEnabled())return;
       const ticket=taskRecoveryScanSession;
       if(window.Capacitor?.isNativePlatform?.()!==true || window.Capacitor?.getPlatform?.()!=='android' ||
          !ticket?.groups?.length || !testAuthUser || ticket.user!==testAuthUser ||
@@ -4581,7 +4582,7 @@
       const role=currentRole;
       if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
         storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
-        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));if(!document.getElementById('task-dialog')?.classList.contains('hidden'))closeTaskDialog();document.getElementById('task-closure-dialog')?.remove();document.getElementById('cal-dialog')?.classList.add('hidden');calendarEditingId=null;for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();document.getElementById('cal-dialog')?.classList.add('hidden');calendarEditingId=null;for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
       }));
       return discretionControllers.get(role);
     }
@@ -6702,6 +6703,17 @@
       document.getElementById('task-save-btn').textContent = 'Aufgabe anlegen';
       document.getElementById('task-dialog').classList.remove('hidden');
       document.getElementById('task-title').focus();
+    }
+    function closeTaskDialogsForDiscretionChange() {
+      const dialog=document.getElementById('task-dialog');
+      if(dialog){
+        dialog.classList.add('hidden');
+        // Invalidate pending dialog-bound work even when the dialog was already hidden.
+        resetTaskForm();
+      }
+      document.getElementById('task-closure-dialog')?.remove();
+      const recovery=document.getElementById('task-recovery-summary');
+      if(recovery){recovery.textContent='';recovery.classList.add('hidden');}
     }
     function closeTaskDialog() {
       document.getElementById('task-dialog').classList.add('hidden');
