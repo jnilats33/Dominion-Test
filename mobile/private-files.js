@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const journalQueues=new Map();
 function createPrivateFiles({storage,policy,channel,session,readBlob}){
  if(!['test','production'].includes(channel))throw Error('Ungültiger Kanal.');
  function current(){
@@ -19,9 +20,7 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
    started=true;
    async function record(state){
     if(!journal)return;
-    const entries=await journal.read();
-    const remaining=entries.filter(entry=>entry.id!==id);
-    await journal.write([...remaining,{id,kind,state}]);
+    await journal.record({id,kind,state});
    }
    await record('pending');
    check(s);
@@ -73,7 +72,26 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
     return {id:entry.id,kind:entry.kind,state:entry.state};
    });
   }
+  function serialize(operation){
+   const previous=journalQueues.get(key)||Promise.resolve();
+   const next=previous.catch(()=>{}).then(operation);
+   journalQueues.set(key,next);
+   const release=()=>{if(journalQueues.get(key)===next)journalQueues.delete(key);};
+   next.then(release,release);
+   return next;
+  }
   return Object.freeze({
+   async record(entry){
+    return serialize(async()=>{
+     check(s);
+     const raw=await persistence.get(key);
+     check(s);
+     const entries=raw==null?[]:validate(JSON.parse(raw));
+     const payload=JSON.stringify(validate([...entries.filter(item=>item.id!==entry.id),entry]));
+     await persistence.set(key,payload);
+     check(s);
+    });
+   },
    async read(){
     check(s);
     const raw=await persistence.get(key);
