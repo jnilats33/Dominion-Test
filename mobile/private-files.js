@@ -69,7 +69,9 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
     if(!entry||!['pending','confirmed','uncertain'].includes(entry.state)||seen.has(entry.id))throw Error('Ungültiger Journaleintrag.');
     policy.path(channel,entry.kind,entry.id);
     seen.add(entry.id);
-    return {id:entry.id,kind:entry.kind,state:entry.state};
+    const operationId=entry.operationId;
+    if(operationId!=null&&(typeof operationId!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(operationId)))throw Error('Ungültige Vorgangs-ID.');
+    return {id:entry.id,kind:entry.kind,state:entry.state,...(operationId==null?{}:{operationId})};
    });
   }
   function serialize(operation){
@@ -87,7 +89,10 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
      const raw=await persistence.get(key);
      check(s);
      const entries=raw==null?[]:validate(JSON.parse(raw));
-     const payload=JSON.stringify(validate([...entries.filter(item=>item.id!==entry.id),entry]));
+     const prior=entries.find(item=>item.id===entry.id);
+     if(prior?.operationId && entry.operationId && prior.operationId!==entry.operationId)throw Error('Widersprüchliche Vorgangs-ID.');
+     const merged={...entry,...(prior?.operationId?{operationId:prior.operationId}:{})};
+     const payload=JSON.stringify(validate([...entries.filter(item=>item.id!==entry.id),merged]));
      await persistence.set(key,payload);
      check(s);
     });
