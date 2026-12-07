@@ -6713,6 +6713,7 @@
         !!activeAuthApp && !!testAuthUser &&
         activeAuthApp.auth().currentUser===testAuthUser && testAuthRole===currentRole;
     }
+    const taskAttachmentRetryBlocked = new WeakSet();
     async function saveTask() {
       if (!editingTaskId && currentRole !== 'Master' && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
       if (ruleMovePending || taskCreationPending) return;
@@ -6734,6 +6735,8 @@
       }
       // Fail closed until attachment persistence and recovery are fully integrated.
       const attachmentReleaseEnabled = false;
+      if (taskAttachmentDraft.length && taskAttachmentRetryBlocked.has(taskAttachmentDraft))
+        return showToast('Vorheriger Speicherversuch ungeklärt. Bitte Wiederherstellung prüfen.','error');
       if (taskAttachmentDraft.length && !attachmentReleaseEnabled) {
         return showToast('Anhänge können noch nicht gespeichert werden. Der Entwurf bleibt erhalten.', 'error');
       }
@@ -6761,6 +6764,7 @@
           const activity={id:'act-'+crypto.randomUUID(),actorRole:role,actorName:storedRoleName(role),
             action:'hat Aufgabe angelegt/bearbeitet: „'+title+'“',targetTab:'aufgaben',
             targetSubCategory:null,permissionKey:'aufgaben',targetItemId:task.id,timestamp:stamp};
+          taskAttachmentRetryBlocked.add(draft);
           await saveExistingTaskAttachments(roomRef,matches[0],values,activity);
           if(valid()){closeTaskDialog();showToast('Aufgabe gespeichert.');}
         }catch(error){
@@ -6826,6 +6830,7 @@
           throw new Error('Aufgabennummern und Zähler sind nicht konsistent.');
         const newNumber = 'A-' + String(counter+1).padStart(4,'0');
         // Activation remains locked; only confirmed transfers may populate this list.
+        if(taskAttachmentDraft.length)taskAttachmentRetryBlocked.add(taskAttachmentDraft);
         const preparedAttachments = taskAttachmentDraft.length
           ? await prepareNewTaskAttachmentValues(roomRef,baseline,values) : null;
         const attachmentValues = preparedAttachments?.attachmentValues || {};
