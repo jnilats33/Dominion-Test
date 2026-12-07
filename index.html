@@ -6691,7 +6691,8 @@
         if (!canChangeEntry('aufgaben','edit',task)) return showToast('Du hast keine Bearbeitungsberechtigung mehr. Deine Änderungen wurden nicht gespeichert.','error');
       }
       // Fail closed until attachment persistence and recovery are fully integrated.
-      if (taskAttachmentDraft.length) {
+      const attachmentReleaseEnabled = false;
+      if (taskAttachmentDraft.length && (!attachmentReleaseEnabled || task)) {
         return showToast('Anhänge können noch nicht gespeichert werden. Der Entwurf bleibt erhalten.', 'error');
       }
       const values = { title, desc, assignee, deadline, reminderMinutes, reminders, taskKind: kind, plusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-plus').value) : 0, minusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-minus').value) : 0 };
@@ -6750,8 +6751,9 @@
           throw new Error('Aufgabennummern und Zähler sind nicht konsistent.');
         const newNumber = 'A-' + String(counter+1).padStart(4,'0');
         // Activation remains locked; only confirmed transfers may populate this list.
-        const confirmedAttachmentReferences = [];
-        const attachmentValues = taskAttachmentSaveValues(null,confirmedAttachmentReferences);
+        const preparedAttachments = taskAttachmentDraft.length
+          ? await prepareNewTaskAttachmentValues(roomRef,baseline,values) : null;
+        const attachmentValues = preparedAttachments?.attachmentValues || {};
         const newTask = {id:taskId,itemNumber:newNumber,taskV26:true,status:'open',
           cycle:0,history:[],done:false,createdBy:actorRole,...values,...attachmentValues};
         const activity = {id:activityId,actorRole,actorName,
@@ -6760,7 +6762,8 @@
           targetItemId:null,timestamp:stamp};
         const committed = await new Promise((resolve,reject)=>{
           roomRef.transaction(current=>{
-            if (!current || !sameRemoteValue(current.mgmt,baseline.mgmt) ||
+            if ((preparedAttachments && !preparedAttachments.valid()) ||
+                !current || !sameRemoteValue(current.mgmt,baseline.mgmt) ||
                 !sameRemoteValue(current.mgmtCounters,baseline.mgmtCounters) ||
                 !sameRemoteValue(current.activityFeed,baseline.activityFeed) ||
                 !sameRemoteValue(current.rewardLedger,baseline.rewardLedger) ||
@@ -6777,6 +6780,7 @@
           },(error,done)=>error ? reject(error) : resolve(done),false);
         });
         if (!committed) throw new Error('Transaktion nicht bestätigt; keine Aufgabe lokal angelegt.');
+        if (preparedAttachments) taskRecoveryScanSession=null;
         closeTaskDialog();
         showToast('Aufgabe '+newNumber+' atomar gespeichert.');
       } catch(error) {
