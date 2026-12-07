@@ -6386,6 +6386,11 @@
       })();
       return false;
     }
+    // E.2: local-only attachment selection; no upload or persistence here.
+    let taskAttachmentDraft = [];
+    function resetTaskAttachmentDraft() {
+      taskAttachmentDraft = [];
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
@@ -6408,6 +6413,7 @@
       resetTaskForm();
     }
     function resetTaskForm() {
+      resetTaskAttachmentDraft();
       editingTaskId = null;
       ['task-title', 'task-desc', 'task-deadline'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('task-assignee').value = 'Daisy';
@@ -6530,6 +6536,7 @@
     function editTask(id) {
       const t = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!t || t.status !== 'open' || !canChangeEntry('aufgaben','edit',t)) return;
+      resetTaskAttachmentDraft();
       editingTaskId = id;
       document.getElementById('task-title').value = t.title;
       document.getElementById('task-desc').value = t.desc || '';
