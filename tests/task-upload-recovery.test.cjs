@@ -146,3 +146,27 @@ test('aborted creation leaves input unchanged',()=>{
  assert.equal(context.buildAtomicTaskCreation(room,baseline,task,activity,1),undefined);
  assert.equal(JSON.stringify(room),before);
 });
+
+test('attachment edit rejects changed context on transaction retry',async()=>{
+ const {task,room}=editFixture();
+ const user={uid:'master'};
+ let valid=true, attempts=0;
+ const ref={transaction(update,done){
+  assert.ok(update(room)); attempts++;
+  valid=false;
+  assert.equal(update(room),undefined); attempts++;
+  done(null,false);
+ }};
+ const ctx={...context,currentRole:'Master',testAuthRole:'Master',testAuthUser:user,
+  firebaseDbRef:ref,productionRoomLoaded:true,productionSyncConflict:false,
+  appState:{mgmt:{aufgaben:[task]}},canChangeEntry:()=>true,
+  buildGuardedTaskAttachmentEdit:context.buildGuardedTaskAttachmentEdit};
+ vm.createContext(ctx);
+ const a=source.indexOf('async function commitTaskAttachmentEdit(');
+ const b=source.indexOf('// Only call after a successful server transaction',a);
+ assert.ok(a>=0&&b>a);
+ vm.runInContext(source.slice(a,b),ctx);
+ await assert.rejects(ctx.commitTaskAttachmentEdit(ref,task,{title:'new'},[added],{id:'a'},()=>valid),/nicht bestätigt/);
+ assert.equal(attempts,2);
+ assert.equal(room.mgmt.aufgaben[0].title,'old');
+});
