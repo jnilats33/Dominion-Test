@@ -6570,6 +6570,23 @@
       if (!committed) throw Error('Aufgabenänderung nicht bestätigt.');
       return true;
     }
+    // Internal edit pipeline; deliberately not bound to the public save button.
+    async function saveExistingTaskAttachments(roomRef,baselineTask,values,activity) {
+      const role=currentRole,user=testAuthUser,app=activeAuthApp,draft=taskAttachmentDraft;
+      const valid=()=>user && app && app.auth().currentUser===user &&
+        testAuthUser===user && currentRole===role && testAuthRole===role &&
+        activeAuthApp===app && roomRef===firebaseDbRef &&
+        firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM &&
+        editingTaskId===baselineTask.id && taskAttachmentDraft===draft &&
+        productionRoomLoaded && !productionSyncConflict;
+      if(!valid() || !draft.length)throw Error('Anhangsspeicherung nicht verfügbar.');
+      const references=await transferTaskAttachmentBatch();
+      if(!valid())throw Error('Aufgabenkontext geändert; Wiederherstellung bleibt erhalten.');
+      await commitTaskAttachmentEdit(roomRef,baselineTask,values,references,activity);
+      // A confirmed transaction is the save boundary. Recovery is still read-only.
+      if(valid())taskRecoveryScanSession=null;
+      return Object.freeze({committed:true,references:Object.freeze(references.slice())});
+    }
     // Internal orchestration only. The public save entry remains locked.
     async function transferTaskAttachmentBatch() {
       if (!taskAttachmentDraft.length) return [];
