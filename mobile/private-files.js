@@ -14,13 +14,13 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   const path=policy.path(channel,kind,id);
   const reference=Object.freeze({...meta,id,kind,createdBy:s.role,createdAt:Date.now(),discreet:discreet!==false});
   let started=false;
-  async function transfer(journal){
+  async function transfer(journal,operationId){
    check(s);
    if(started)throw Error('Upload bereits gestartet.');
    started=true;
    async function record(state){
     if(!journal)return;
-    await journal.record({id,kind,state});
+    await journal.record({id,kind,state,...(operationId==null?{}:{operationId})});
    }
    await record('pending');
    check(s);
