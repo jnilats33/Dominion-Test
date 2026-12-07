@@ -8,12 +8,23 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   return s;
  }
  function check(s){const next=current();if(next.uid!==s.uid||next.role!==s.role)throw Error('Anmeldung geändert.');}
- async function upload(file,kind,discreet=true){
+ function prepareUpload(file,kind,discreet=true){
   const s=current(),meta=policy.validate(file,kind),id=crypto.randomUUID();
   const path=policy.path(channel,kind,id);
-  await storage.ref(path).put(file,{contentType:meta.type,customMetadata:{ownerUid:s.uid}});
-  check(s);
-  return {...meta,id,kind,createdBy:s.role,createdAt:Date.now(),discreet:discreet!==false};
+  const reference=Object.freeze({...meta,id,kind,createdBy:s.role,createdAt:Date.now(),discreet:discreet!==false});
+  let started=false;
+  async function transfer(){
+   check(s);
+   if(started)throw Error('Upload bereits gestartet.');
+   started=true;
+   await storage.ref(path).put(file,{contentType:meta.type,customMetadata:{ownerUid:s.uid}});
+   check(s);
+   return reference;
+  }
+  return Object.freeze({reference,transfer});
+ }
+ async function upload(file,kind,discreet=true){
+  return prepareUpload(file,kind,discreet).transfer();
  }
  async function download(meta){
   const s=current(),path=policy.path(channel,meta.kind,meta.id);
@@ -23,7 +34,7 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   check(s);
   return blob;
  }
- return Object.freeze({upload,download});
+ return Object.freeze({upload,download,prepareUpload});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
