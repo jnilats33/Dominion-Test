@@ -6692,10 +6692,43 @@
       }
       // Fail closed until attachment persistence and recovery are fully integrated.
       const attachmentReleaseEnabled = false;
-      if (taskAttachmentDraft.length && (!attachmentReleaseEnabled || task)) {
+      if (taskAttachmentDraft.length && !attachmentReleaseEnabled) {
         return showToast('Anhänge können noch nicht gespeichert werden. Der Entwurf bleibt erhalten.', 'error');
       }
       const values = { title, desc, assignee, deadline, reminderMinutes, reminders, taskKind: kind, plusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-plus').value) : 0, minusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-minus').value) : 0 };
+      if (task && taskAttachmentDraft.length) {
+        const roomRef=firebaseDbRef, role=currentRole,user=testAuthUser,app=activeAuthApp,draft=taskAttachmentDraft;
+        const button=document.getElementById('task-save-btn');
+        const valid=()=>user && app && app.auth().currentUser===user && testAuthUser===user &&
+          activeAuthApp===app && currentRole===role && testAuthRole===role &&
+          roomRef===firebaseDbRef && firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM &&
+          editingTaskId===task.id && taskAttachmentDraft===draft && productionRoomLoaded &&
+          !productionSyncConflict && !pendingCollectionWrites.size;
+        if(!valid() || !roomRef || !lastRemoteRawState) return showToast('Synchronisation erst prüfen.','error');
+        taskCreationPending=true;
+        if(button)button.disabled=true;
+        try {
+          const baseline=(await roomRef.once('value')).val();
+          const raw=baseline?.mgmt?.aufgaben;
+          const previous=lastRemoteRawState?.mgmt?.aufgaben;
+          if(!valid() || !Array.isArray(raw) || !Array.isArray(previous) ||
+             !sameRemoteValue(raw,previous))throw Error('Serverstand verändert.');
+          const matches=raw.filter(t=>t?.id===task.id);
+          if(matches.length!==1)throw Error('Aufgabe nicht eindeutig.');
+          const stamp=Date.now();
+          const activity={id:'act-'+crypto.randomUUID(),actorRole:role,actorName:storedRoleName(role),
+            action:'hat Aufgabe angelegt/bearbeitet: „'+title+'“',targetTab:'aufgaben',
+            targetSubCategory:null,permissionKey:'aufgaben',targetItemId:task.id,timestamp:stamp};
+          await saveExistingTaskAttachments(roomRef,matches[0],values,activity);
+          if(valid()){closeTaskDialog();showToast('Aufgabe gespeichert.');}
+        }catch(error){
+          if(valid())showToast('Speicherung nicht bestätigt. Wiederherstellung bleibt erhalten.','error');
+        }finally{
+          taskCreationPending=false;
+          if(button)button.disabled=false;
+        }
+        return;
+      }
       if (task) {
         // Keep attachment writes disabled until the guarded server edit is ready.
         const confirmedAttachmentReferences = [];
