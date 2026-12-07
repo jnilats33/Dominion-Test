@@ -13,12 +13,23 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   const path=policy.path(channel,kind,id);
   const reference=Object.freeze({...meta,id,kind,createdBy:s.role,createdAt:Date.now(),discreet:discreet!==false});
   let started=false;
-  async function transfer(){
+  async function transfer(journal){
    check(s);
    if(started)throw Error('Upload bereits gestartet.');
    started=true;
+   async function record(state){
+    if(!journal)return;
+    const entries=await journal.read();
+    const remaining=entries.filter(entry=>entry.id!==id);
+    await journal.write([...remaining,{id,kind,state}]);
+   }
+   await record('pending');
+   check(s);
+   await record('uncertain');
+   check(s);
    await storage.ref(path).put(file,{contentType:meta.type,customMetadata:{ownerUid:s.uid}});
    check(s);
+   await record('confirmed');
    return reference;
   }
   return Object.freeze({reference,transfer});
