@@ -1,0 +1,44 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const create=require('../mobile/private-files.js');
+const {randomUUID}=require('node:crypto');
+function fixture(){
+ let user={uid:'test-user',role:'Master'};
+ const data=new Map(), objects=new Map();
+ const policy={validate:()=>({type:'text/plain'}),path:(c,k,id)=>c+'/'+k+'/'+id};
+ const storage={ref:path=>({put:async(file,meta)=>objects.set(path,meta),getMetadata:async()=>{if(!objects.has(path))throw Object.assign(Error('missing'),{code:'storage/object-not-found'});return objects.get(path);}})};
+ const persistence={get:async k=>data.get(k),set:async(k,v)=>data.set(k,v)};
+ const api=create({storage,policy,channel:'test',session:()=>user});
+ return {api,persistence,objects,change:()=>{user={uid:'other',role:'Daisy'};}};
+}
+test('parallel journal records preserve both entries',async()=>{
+ const {api,persistence}=fixture(),a=api.recoveryJournal(persistence),b=api.recoveryJournal(persistence);
+ await Promise.all([a.record({id:'a',kind:'attachment',state:'pending'}),b.record({id:'b',kind:'attachment',state:'confirmed'})]);
+ assert.equal((await a.read()).length,2);
+});
+test('role change invalidates existing journal',async()=>{
+ const f=fixture(),j=f.api.recoveryJournal(f.persistence);f.change();
+ await assert.rejects(j.read(),/Anmeldung/);
+});
+test('only confirmed linked entries are removed',async()=>{
+ const {api,persistence}=fixture(),j=api.recoveryJournal(persistence);
+ await j.record({id:'a',kind:'attachment',state:'confirmed'});
+ await j.record({id:'b',kind:'attachment',state:'uncertain'});
+ assert.equal(await j.removeLinked(['a','b'].map(id=>({id,disposition:'linked',storageStatus:'present'}))),1);
+ assert.equal((await j.read())[0].id,'b');
+});
+test('reconciliation distinguishes duplicate and missing links',()=>{
+ const {api}=fixture(),ref={id:'a',kind:'attachment'},entry={...ref,storageStatus:'present'};
+ const task={id:'1',attachments:{a:ref}};
+ assert.equal(api.reconcileTaskRecovery([entry],{mgmt:{aufgaben:[task]}})[0].disposition,'linked');
+ assert.equal(api.reconcileTaskRecovery([entry],{mgmt:{aufgaben:[task,{...task,id:'2'}]}})[0].disposition,'conflict');
+ assert.equal(api.reconcileTaskRecovery([entry],{mgmt:{aufgaben:[]}})[0].disposition,'unlinked');
+});
+test('storage absence is distinguished from presence',async()=>{
+ const {api,objects}=fixture();
+ assert.equal(await api.inspectUpload('a','attachment'),'absent');
+ objects.set('test/attachment/a',{customMetadata:{ownerUid:'test-user'}});
+ assert.equal(await api.inspectUpload('a','attachment'),'present');
+ objects.set('test/attachment/a',{customMetadata:{ownerUid:'other'}});
+ assert.equal(await api.inspectUpload('a','attachment'),'unverified');
+});
