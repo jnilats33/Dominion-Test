@@ -34,7 +34,21 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   check(s);
   return blob;
  }
- return Object.freeze({upload,download,prepareUpload});
+ // Read-only reconciliation; absence is distinct from network or permission failure.
+ async function inspectUpload(id,kind){
+  const s=current(),path=policy.path(channel,kind,id);
+  try{
+   const metadata=await storage.ref(path).getMetadata();
+   check(s);
+   if(metadata?.customMetadata?.ownerUid!==s.uid)return 'unverified';
+   return 'present';
+  }catch(error){
+   check(s);
+   if(error?.code==='storage/object-not-found')return 'absent';
+   throw error;
+  }
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
