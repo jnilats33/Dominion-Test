@@ -6570,7 +6570,30 @@
       if (!committed) throw Error('Aufgabenänderung nicht bestätigt.');
       return true;
     }
-    // Internal edit pipeline; deliberately not bound to the public save button.
+    // Only call after a successful server transaction. Never remove Storage objects.
+    async function finalizeCommittedTaskAttachments(references,valid) {
+      if(!references.length || !valid())return;
+      try {
+        const session=await privateFileSession();
+        if(!valid())return;
+        const journal=session.nativeRecoveryJournal();
+        const entries=await journal.read();
+        const ids=new Set(references.map(ref=>ref.id));
+        const confirmed=entries.filter(entry=>ids.has(entry.id)&&entry.state==='confirmed'&&
+          references.some(ref=>ref.id===entry.id&&ref.kind===entry.kind));
+        const linked=[];
+        for(const entry of confirmed){
+          if(!valid())return;
+          if(await session.inspectUpload(entry.id,entry.kind)==='present')
+            linked.push({...entry,storageStatus:'present',disposition:'linked'});
+        }
+        if(valid())await journal.removeLinked(linked);
+      }catch(error){
+        // A journal failure cannot turn a committed task into a failed save.
+        console.warn('Aufgabenanhang: Journalbereinigung zurückgestellt.');
+      }
+    }
+    // Internal edit pipeline; public activation remains locked.
     async function saveExistingTaskAttachments(roomRef,baselineTask,values,activity) {
       const role=currentRole,user=testAuthUser,app=activeAuthApp,draft=taskAttachmentDraft;
       const valid=()=>user && app && app.auth().currentUser===user &&
@@ -6583,6 +6606,7 @@
       const references=await transferTaskAttachmentBatch();
       if(!valid())throw Error('Aufgabenkontext geändert; Wiederherstellung bleibt erhalten.');
       await commitTaskAttachmentEdit(roomRef,baselineTask,values,references,activity);
+      await finalizeCommittedTaskAttachments(references,valid);
       // A confirmed transaction is the save boundary. Recovery is still read-only.
       if(valid())taskRecoveryScanSession=null;
       return Object.freeze({committed:true,references:Object.freeze(references.slice())});
@@ -6813,7 +6837,10 @@
           },(error,done)=>error ? reject(error) : resolve(done),false);
         });
         if (!committed) throw new Error('Transaktion nicht bestätigt; keine Aufgabe lokal angelegt.');
-        if (preparedAttachments) taskRecoveryScanSession=null;
+        if (preparedAttachments) {
+          await finalizeCommittedTaskAttachments(preparedAttachments.references,preparedAttachments.valid);
+          taskRecoveryScanSession=null;
+        }
         closeTaskDialog();
         showToast('Aufgabe '+newNumber+' atomar gespeichert.');
       } catch(error) {
