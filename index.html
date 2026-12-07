@@ -6659,6 +6659,18 @@
       return Object.freeze({references:Object.freeze(references.slice()),
         attachmentValues:taskAttachmentSaveValues(null,references),valid});
     }
+    function isTaskCreationTestEnvironment() {
+      if(location.protocol==='https:' && location.hostname==='jnilats33.github.io' &&
+         location.pathname.startsWith('/Dominion-Test/'))return true;
+      // Native test build only; never authorize an arbitrary localhost browser.
+      return window.Capacitor?.isNativePlatform?.()===true &&
+        window.Capacitor?.getPlatform?.()==='android' &&
+        location.hostname==='localhost' &&
+        ['https:','http:'].includes(location.protocol) &&
+        firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM &&
+        !!activeAuthApp && !!testAuthUser &&
+        activeAuthApp.auth().currentUser===testAuthUser && testAuthRole===currentRole;
+    }
     async function saveTask() {
       if (!editingTaskId && currentRole !== 'Master' && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
       if (ruleMovePending || taskCreationPending) return;
@@ -6693,8 +6705,7 @@
         return;
       }
       // Never fall back to local-only creation or independent collection writes.
-      if (location.hostname !== 'jnilats33.github.io' ||
-          !location.pathname.startsWith('/Dominion-Test/') ||
+      if (!isTaskCreationTestEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
           isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
