@@ -117,7 +117,20 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
    set:(key,value)=>storage.setItem(key,value)
   });
  }
- return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal});
+ // Read-only recovery scan after authenticated Android startup.
+ async function scanNativeRecovery(){
+  const s=current(),journal=nativeRecoveryJournal(),entries=await journal.read(),results=[];
+  for(const entry of entries){
+   check(s);
+   let status;
+   try{status=await inspectUpload(entry.id,entry.kind);}
+   catch(error){check(s);status='unknown';}
+   check(s);
+   results.push(Object.freeze({...entry,storageStatus:status}));
+  }
+  return Object.freeze(results);
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal,scanNativeRecovery});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
