@@ -220,3 +220,18 @@ test('recovery grouping does not claim unobserved files were committed',()=>{
  assert.ok(Object.isFrozen(groups[0].entries));
  assert.deepEqual(api.groupTaskRecovery([]),[]);
 });
+
+function recoveryPanelFixture(){
+ const panel={textContent:'',classList:{hidden:true,add(){this.hidden=true;},remove(){this.hidden=false;}}};
+ const user={uid:'test'},app={auth:()=>({currentUser:user})};
+ const ctx={document:{getElementById:()=>panel},window:{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android'}},
+ testAuthUser:user,currentRole:'Master',activeAuthApp:app,firebaseRoomPathPending:'test',DEVELOPMENT_TEST_ROOM:'test',
+ taskRecoveryScanSession:{user,role:'Master',app,groups:[{status:'conflict',entries:[{id:'secret-id',name:'secret.pdf'}]}]}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function renderTaskRecoverySummary()'),b=source.indexOf('async function scanTaskRecoveryAfterAuth()',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ return {ctx,panel};
+}
+test('recovery panel hides empty journal',()=>{const {ctx,panel}=recoveryPanelFixture();ctx.taskRecoveryScanSession.groups=[];ctx.renderTaskRecoverySummary();assert.ok(panel.classList.hidden);assert.equal(panel.textContent,'');});
+test('recovery panel shows valid native session without file details',()=>{const {ctx,panel}=recoveryPanelFixture();ctx.renderTaskRecoverySummary();assert.equal(panel.classList.hidden,false);assert.match(panel.textContent,/1 Konflikte/);assert.doesNotMatch(panel.textContent,/secret/);});
+test('recovery panel clears stale role, logout and browser results',()=>{for(const change of [c=>c.currentRole='Daisy',c=>c.testAuthUser=null,c=>c.window.Capacitor.isNativePlatform=()=>false,c=>c.activeAuthApp={}]){const {ctx,panel}=recoveryPanelFixture();ctx.renderTaskRecoverySummary();change(ctx);ctx.renderTaskRecoverySummary();assert.ok(panel.classList.hidden);assert.equal(panel.textContent,'');}});
