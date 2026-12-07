@@ -6391,6 +6391,29 @@
     function resetTaskAttachmentDraft() {
       taskAttachmentDraft = [];
     }
+    // E.2.2: validate the entire selection before modifying the local draft.
+    // The picker remains disconnected until the save integration is ready.
+    async function stageTaskAttachmentSelection(files) {
+      const draft = taskAttachmentDraft;
+      const taskId = editingTaskId;
+      const role = currentRole;
+      const session = await privateFileSession();
+      if (draft !== taskAttachmentDraft || taskId !== editingTaskId || role !== currentRole)
+        throw Error('Aufgabendialog wurde zwischenzeitlich geändert.');
+      if (taskId) {
+        const task = appState.mgmt.aufgaben.find(t => t.id === taskId);
+        if (!task || task.status !== 'open' || !canChangeEntry('aufgaben','edit',task) ||
+            (role !== 'Master' && task.masterLocked))
+          throw Error('Keine Bearbeitungsberechtigung.');
+      } else if (role !== 'Master' && !hasPermission('aufgaben','add')) {
+        throw Error('Keine Berechtigung zum Anlegen.');
+      }
+      const selected = Array.from(files || []).map(file => ({
+        file, metadata: window.DominionFilePolicy.validate(file,'attachment')
+      }));
+      taskAttachmentDraft = draft.concat(selected);
+      return taskAttachmentDraft.map(entry => ({...entry.metadata}));
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
