@@ -3870,6 +3870,8 @@
     }
 
     function jumpToTarget(tabId, subCategory = null, itemId = null) {
+      if(discretionEnabled()&&(!window.DominionDiscretion.visibleArea(tabId,true)||itemId))return;
+      const jumpEpoch=discretionSessionEpoch;
       if (currentRole === 'Daisy') {
         if (tabId === 'verwaltung' && subCategory) {
           const perm = appState.permissions[subCategory];
@@ -3896,6 +3898,7 @@
       switchTab(tabId);
 
       setTimeout(() => {
+        if(jumpEpoch!==discretionSessionEpoch||activeTab!==tabId||discretionEnabled())return;
         if (itemId) {
           const el = document.getElementById((tabId==='aufgaben'?'task-card-':'item-') + itemId);
           if (el) {
@@ -4059,6 +4062,8 @@
       finally { pushSaving=false; renderPushPrefs(); }
     }
     function canChangeEntry(category, action, entry) {
+      if(!currentRole||!entry)return false;
+      if(discretionEnabled()&&(!['aufgaben','kalender','einkauf'].includes(category)||entry.discreet!==false))return false;
       if (category === 'aufgaben' && currentRole === 'Master') return true;
       if(category==='regeln'&&currentRole==='Master')return true;
       if(category==='regeln'&&entry){try{const rows=DominionRuleTree.normalize(appState.mgmt.regeln);if(DominionRuleTree.locked(rows,entry.id))return false;if(action==='delete'&&[...DominionRuleTree.descendants(rows,entry.id)].some(id=>DominionRuleTree.locked(rows,id)))return false;}catch(e){return false;}}
@@ -4074,6 +4079,8 @@
       return typeof permissions[field] === 'boolean' ? permissions[field] : !!permissions[action];
     }
     function hasPermission(category, action) {
+      if(!currentRole)return false;
+      if(discretionEnabled()&&!['aufgaben','kalender','einkauf','username'].includes(category))return false;
       if (currentRole === 'Master') return true;
       if (category === 'username') return !!appState.permissions.username;
       const catPerm = appState.permissions[category];
@@ -4519,6 +4526,7 @@
       button.setAttribute('aria-label',controller.enabled()?'Ansicht wechseln':'Diskretionsmodus aktivieren');
     }
     function switchTab(tabId) {
+      if(discretionEnabled()&&!window.DominionDiscretion.visibleArea(tabId,true))tabId='dashboard';
       if(tabId !== 'einstellungen') clearDevicePanel();
       if (activeTab === 'profil' && tabId !== 'profil' && !profileCanLeave()) return;
       if(tabId==='aufgaben'&&!hasPermission('aufgaben','visible')) tabId='dashboard';
@@ -4585,6 +4593,18 @@
         }
       });
 
+      refreshDiscretionButton();
+      if(discretionEnabled()){
+        if(!window.DominionDiscretion.visibleArea(activeTab,true)){
+          activeTab='dashboard';
+          document.querySelectorAll('[id^="tab-"]').forEach(el=>{
+            if(['dashboard','chat','kalender','einkauf','strafbuch','aufgaben','rewards','verwaltung','profil','einstellungen'].includes(el.id.slice(4)))el.classList.toggle('hidden',el.id!=='tab-dashboard');
+          });
+        }
+        document.querySelectorAll('.nav-btn').forEach(btn=>{
+          if(!window.DominionDiscretion.visibleArea(btn.getAttribute('data-tab'),true))btn.classList.add('hidden');
+        });
+      }
       processTaskDeadlines();
       badgeRefresh();
       renderDashboard();
