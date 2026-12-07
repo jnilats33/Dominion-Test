@@ -5838,7 +5838,13 @@
       el.querySelectorAll('[data-day-event]').forEach(b=>b.onclick=()=>editCalendarEvent(b.dataset.dayEvent));
       el.querySelectorAll('[data-day-task]').forEach(b=>b.onclick=()=>openCalendarTask(b.dataset.dayTask));
     }
+    function taskVisibleForDirectAccess(id) {
+      if(currentRole!=='Master' && !hasPermission('aufgaben','visible'))return false;
+      const task=appState.mgmt.aufgaben.find(t=>t.id===id);
+      return !!task && (!discretionEnabled() || window.DominionDiscretion?.visibleItem(task,true)===true);
+    }
     function openCalendarTask(id) {
+      if (!taskVisibleForDirectAccess(id)) return;
       if (currentRole !== 'Master' && !hasPermission('aufgaben','visible')) return;
       switchTab('aufgaben');
       const card = document.getElementById('task-card-'+id);
@@ -6920,6 +6926,7 @@
       }
     }
     function editTask(id) {
+      if (!taskVisibleForDirectAccess(id)) return;
       const t = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!t || t.status !== 'open' || !canChangeEntry('aufgaben','edit',t)) return;
       resetTaskAttachmentDraft();
@@ -6941,6 +6948,7 @@
       document.getElementById('task-title').focus();
     }
     function reportTask(id) {
+      if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task || task.assignee !== 'Daisy' || task.taskKind === 'personal' || currentRole !== 'Daisy' || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
       processTaskDeadlines();
@@ -6951,6 +6959,7 @@
       persistState(); refreshAllUI(); showToast('Zur Prüfung eingereicht.');
     }
     function completeMasterTask(id) {
+      if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task || (task.taskKind !== 'personal' && task.assignee !== 'Master') || task.status === 'done' || (currentRole !== 'Master' && (currentRole !== 'Daisy' || task.assignee !== 'Daisy' || !hasPermission('aufgaben', 'visible')))) return;
       task.status = 'done'; task.done = true; task.lastEditedBy = currentRole;
@@ -6960,6 +6969,7 @@
 
     let taskClosurePending = false;
     function openTaskClosure(id) {
+      if (!taskVisibleForDirectAccess(id)) return;
       if (currentRole !== 'Master' || taskClosurePending) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task) return;
