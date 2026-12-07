@@ -4,6 +4,17 @@ const neutralAreas=new Set(['dashboard','aufgaben','kalender','planung','einkauf
 function visibleItem(item,enabled){return !enabled||item?.discreet===false;}
 function visibleArea(area,enabled){return !enabled||neutralAreas.has(area);}
 function visibleAttachments(task,enabled){return visibleItem(task,enabled)?Object.values(task?.attachments||{}).filter(m=>m&&visibleItem(m,enabled)):[];}
+// Preserve the authoritative attachment map, never rebuild it from visibleAttachments.
+function appendAttachments(task,references){
+ const existing=task?.attachments;
+ if(existing!=null&&(typeof existing!=='object'||Array.isArray(existing)))throw Error('Ungültiger Anhangsbestand.');
+ const result=Object.assign(Object.create(null),existing||{});
+ for(const meta of references){
+  if(!meta||meta.kind!=='attachment'||typeof meta.id!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(meta.id)||Object.prototype.hasOwnProperty.call(result,meta.id))throw Error('Ungültige oder doppelte Dateireferenz.');
+  result[meta.id]={...meta};
+ }
+ return result;
+}
 function createState(storage,role){
  if(!['Master','Daisy'].includes(role))throw Error('Ungültige Rolle.');
  const key='dominion.discretion.v1.'+role;
@@ -13,6 +24,6 @@ function createState(storage,role){
  function authorizedExit(){storage.setItem(key,'off');}
  return Object.freeze({enabled,enable,authorizedExit});
 }
-const api=Object.freeze({visibleItem,visibleArea,visibleAttachments,createState});
+const api=Object.freeze({visibleItem,visibleArea,visibleAttachments,appendAttachments,createState});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominionDiscretion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
