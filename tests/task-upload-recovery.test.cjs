@@ -235,3 +235,30 @@ function recoveryPanelFixture(){
 test('recovery panel hides empty journal',()=>{const {ctx,panel}=recoveryPanelFixture();ctx.taskRecoveryScanSession.groups=[];ctx.renderTaskRecoverySummary();assert.ok(panel.classList.hidden);assert.equal(panel.textContent,'');});
 test('recovery panel shows valid native session without file details',()=>{const {ctx,panel}=recoveryPanelFixture();ctx.renderTaskRecoverySummary();assert.equal(panel.classList.hidden,false);assert.match(panel.textContent,/1 Konflikte/);assert.doesNotMatch(panel.textContent,/secret/);});
 test('recovery panel clears stale role, logout and browser results',()=>{for(const change of [c=>c.currentRole='Daisy',c=>c.testAuthUser=null,c=>c.window.Capacitor.isNativePlatform=()=>false,c=>c.activeAuthApp={}]){const {ctx,panel}=recoveryPanelFixture();ctx.renderTaskRecoverySummary();change(ctx);ctx.renderTaskRecoverySummary();assert.ok(panel.classList.hidden);assert.equal(panel.textContent,'');}});
+
+test('delayed recovery response cannot publish results after role switch',async()=>{
+ const {ctx,panel}=recoveryPanelFixture();
+ ctx.taskRecoveryScanSession=null;
+ ctx.testAuthRole='Master';
+ let resolveSnapshot,signalRead;
+ const reading=new Promise(resolve=>{signalRead=resolve;});
+ ctx.firebaseDbRef={once(){signalRead();return new Promise(resolve=>{resolveSnapshot=resolve;});}};
+ let reconciliations=0;
+ ctx.privateFileSession=async()=>({scanNativeRecovery:async()=>[],reconcileTaskRecovery(){reconciliations++;return [];},groupTaskRecovery(){return [];}});
+ ctx.console={warn(){}};
+ const a=source.indexOf('async function scanTaskRecoveryAfterAuth()'),b=source.indexOf('function activateRoleSession()',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const pending=ctx.scanTaskRecoveryAfterAuth();
+ await reading;
+ const user={uid:'daisy'},app={auth:()=>({currentUser:user})};
+ const next={user,role:'Daisy',app,groups:[{status:'review-required'}]};
+ Object.assign(ctx,{currentRole:'Daisy',testAuthRole:'Daisy',testAuthUser:user,activeAuthApp:app,taskRecoveryScanSession:next});
+ ctx.renderTaskRecoverySummary();
+ const before=panel.textContent;
+ resolveSnapshot({val:()=>({})});
+ await pending;
+ assert.equal(reconciliations,0);
+ assert.equal(ctx.taskRecoveryScanSession,next);
+ assert.equal(panel.textContent,before);
+ assert.equal(panel.classList.hidden,false);
+});
