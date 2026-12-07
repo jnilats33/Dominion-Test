@@ -42,3 +42,28 @@ test('storage absence is distinguished from presence',async()=>{
  objects.set('test/attachment/a',{customMetadata:{ownerUid:'other'}});
  assert.equal(await api.inspectUpload('a','attachment'),'unverified');
 });
+
+test('journal failure prevents storage upload',async()=>{
+ const {api,objects}=fixture();
+ const upload=api.prepareUpload({},'attachment');
+ await assert.rejects(upload.transfer({record:async()=>{throw Error('journal failure');}}),/journal failure/);
+ assert.equal(objects.size,0);
+});
+test('successful upload records states in order',async()=>{
+ const {api,objects}=fixture(),states=[];
+ const upload=api.prepareUpload({},'attachment');
+ await upload.transfer({record:async e=>{states.push(e.state);}});
+ assert.deepEqual(states,['pending','uncertain','confirmed']);
+ assert.equal(objects.size,1);
+ await assert.rejects(upload.transfer(),/bereits gestartet/);
+});
+test('failed confirmation retains uncertain state',async()=>{
+ const {api,persistence,objects}=fixture(),journal=api.recoveryJournal(persistence);
+ const upload=api.prepareUpload({},'attachment');
+ await assert.rejects(upload.transfer({record:async e=>{
+  if(e.state==='confirmed')throw Error('confirmation failure');
+  await journal.record(e);
+ }}),/confirmation failure/);
+ assert.equal(objects.size,1);
+ assert.equal((await journal.read())[0].state,'uncertain');
+});
