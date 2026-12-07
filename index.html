@@ -3327,7 +3327,7 @@
       const user=testAuthUser,role=currentRole,app=activeAuthApp;
       if(!user || !app || testAuthRole!==role)return;
       if(taskRecoveryScanSession?.user===user && taskRecoveryScanSession?.app===app)return;
-      const ticket={user,role,app,results:null};
+      const ticket={user,role,app,results:null,groups:null};
       taskRecoveryScanSession=ticket;
       try{
         const session=await privateFileSession();
@@ -3339,7 +3339,11 @@
         const snapshot=await roomRef.once('value');
         if(!valid())throw Error('Sitzung geändert.');
         const room=snapshot.val();
-        ticket.results=session.reconcileTaskRecovery(results,room);
+        const reconciled=session.reconcileTaskRecovery(results,room);
+        const groups=session.groupTaskRecovery(reconciled);
+        if(!valid())throw Error('Sitzung geändert.');
+        ticket.results=reconciled;
+        ticket.groups=groups;
       }catch(error){
         if(taskRecoveryScanSession===ticket)taskRecoveryScanSession=null;
         console.warn('Aufgaben-Wiederherstellungsprüfung nicht abgeschlossen.');
