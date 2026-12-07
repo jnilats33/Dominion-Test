@@ -6453,6 +6453,8 @@
       const taskId = editingTaskId;
       const role = currentRole;
       const session = await privateFileSession();
+      const journal = session.nativeRecoveryJournal();
+      await journal.read();
       function checkContext() {
         if (draft !== taskAttachmentDraft || taskId !== editingTaskId || role !== currentRole)
           throw Error('Aufgabendialog wurde zwischenzeitlich geändert.');
@@ -6477,7 +6479,7 @@
             for (const upload of uploads) {
               checkContext();
               uncertain = upload.reference;
-              await upload.transfer();
+              await upload.transfer(journal);
               confirmed.push(upload.reference);
               uncertain = null;
               checkContext();
