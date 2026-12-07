@@ -6792,7 +6792,9 @@
       if (taskAttachmentDraft.length && !attachmentReleaseEnabled) {
         return showToast('Anhänge können noch nicht gespeichert werden. Der Entwurf bleibt erhalten.', 'error');
       }
-      const values = { title, desc, assignee, deadline, reminderMinutes, reminders, taskKind: kind, plusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-plus').value) : 0, minusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-minus').value) : 0 };
+      const classificationControl=document.getElementById('task-classification-toggle');
+      const classificationValues=classificationControl && !classificationControl.disabled && !document.getElementById('task-classification-editor').hidden ? window.DominionDiscretion.taskClassificationValues(taskClassificationDraft) : {};
+      const values = { ...classificationValues, title, desc, assignee, deadline, reminderMinutes, reminders, taskKind: kind, plusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-plus').value) : 0, minusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-minus').value) : 0 };
       if (task && taskAttachmentDraft.length) {
         const roomRef=firebaseDbRef, role=currentRole,user=testAuthUser,app=activeAuthApp,draft=taskAttachmentDraft;
         const button=document.getElementById('task-save-btn');
