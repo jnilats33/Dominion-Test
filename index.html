@@ -6480,6 +6480,11 @@
         }
       });
     }
+    // Build attachment changes from the authoritative task, not the filtered UI.
+    function taskAttachmentSaveValues(task, references) {
+      if (!references.length) return {};
+      return {attachments: window.DominionDiscretion.appendAttachments(task,references)};
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
