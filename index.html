@@ -3332,8 +3332,14 @@
       try{
         const session=await privateFileSession();
         const results=await session.scanNativeRecovery();
-        if(taskRecoveryScanSession===ticket && testAuthUser===user && currentRole===role && activeAuthApp===app)
-          ticket.results=results;
+        const roomRef=firebaseDbRef;
+        const valid=()=>taskRecoveryScanSession===ticket && testAuthUser===user && currentRole===role && activeAuthApp===app && app.auth().currentUser===user && firebaseDbRef===roomRef && firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM;
+        if(!roomRef || !valid())throw Error('Test-Raum nicht bestätigt.');
+        // Keep recovery read-only until the full native save flow is released.
+        const snapshot=await roomRef.once('value');
+        if(!valid())throw Error('Sitzung geändert.');
+        const room=snapshot.val();
+        ticket.results=session.reconcileTaskRecovery(results,room);
       }catch(error){
         if(taskRecoveryScanSession===ticket)taskRecoveryScanSession=null;
         console.warn('Aufgaben-Wiederherstellungsprüfung nicht abgeschlossen.');
