@@ -48,7 +48,36 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
    throw error;
   }
  }
- return Object.freeze({upload,download,prepareUpload,inspectUpload});
+ // Minimal recovery journal. Caller supplies an app-private persistence adapter.
+ function recoveryJournal(persistence){
+  const s=current();
+  const key='dominion-upload-recovery:'+channel+':'+s.uid+':'+s.role;
+  function validate(entries){
+   if(!Array.isArray(entries)||entries.length>500)throw Error('Ungültiges Wiederherstellungsjournal.');
+   const seen=new Set();
+   return entries.map(entry=>{
+    if(!entry||!['pending','confirmed','uncertain'].includes(entry.state)||seen.has(entry.id))throw Error('Ungültiger Journaleintrag.');
+    policy.path(channel,entry.kind,entry.id);
+    seen.add(entry.id);
+    return {id:entry.id,kind:entry.kind,state:entry.state};
+   });
+  }
+  return Object.freeze({
+   async read(){
+    check(s);
+    const raw=await persistence.get(key);
+    check(s);
+    return raw==null?[]:validate(JSON.parse(raw));
+   },
+   async write(entries){
+    check(s);
+    const payload=JSON.stringify(validate(entries));
+    await persistence.set(key,payload);
+    check(s);
+   }
+  });
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
