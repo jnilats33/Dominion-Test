@@ -3321,6 +3321,24 @@
       if (app !== roleFirebaseApp()) throw new Error('Rolle während Firebase-Aufruf gewechselt.');
       return app.functions('europe-west1');
     }
+    let taskRecoveryScanSession = null;
+    async function scanTaskRecoveryAfterAuth() {
+      if(window.Capacitor?.isNativePlatform?.()!==true || window.Capacitor?.getPlatform?.()!=='android')return;
+      const user=testAuthUser,role=currentRole,app=activeAuthApp;
+      if(!user || !app || testAuthRole!==role)return;
+      if(taskRecoveryScanSession?.user===user && taskRecoveryScanSession?.app===app)return;
+      const ticket={user,role,app,results:null};
+      taskRecoveryScanSession=ticket;
+      try{
+        const session=await privateFileSession();
+        const results=await session.scanNativeRecovery();
+        if(taskRecoveryScanSession===ticket && testAuthUser===user && currentRole===role && activeAuthApp===app)
+          ticket.results=results;
+      }catch(error){
+        if(taskRecoveryScanSession===ticket)taskRecoveryScanSession=null;
+        console.warn('Aufgaben-Wiederherstellungsprüfung nicht abgeschlossen.');
+      }
+    }
     function activateRoleSession() {
       clearDevicePanel();
       const app = roleApps.get(currentRole);
@@ -3335,6 +3353,9 @@
       }
       updateTestAuthPanel();
       updateAuthenticatedFirebaseSync();
+      if(!testAuthUser || taskRecoveryScanSession?.user!==testAuthUser || taskRecoveryScanSession?.app!==activeAuthApp)
+        taskRecoveryScanSession=null;
+      void scanTaskRecoveryAfterAuth();
       loadPushPrefs();
       registerTestPushToken().catch(e => console.warn('Push registration pending:', e.message));
     }
