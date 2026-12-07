@@ -188,9 +188,9 @@ exports.setTestReminderDefaults = onCall({region:REGION,maxInstances:2,enforceAp
 
 // Reuse the existing test FCM device registry and delivery mechanism.
 // These listeners do not modify app data and are scoped to the isolated test room.
-async function notifyOtherRole(sender, recipient, title, body, kind, preferenceKey = kind) {
+async function notifyOtherRole(sender, recipient, title, body, kind, preferenceKey = kind, neutral = false) {
   if (!ROLES.has(sender) || !ROLES.has(recipient) || sender === recipient) return;
-  return notifyRole(recipient,title,body,kind,preferenceKey);
+  return notifyRole(recipient,title,body,kind,preferenceKey,neutral);
 }
 async function notifyRole(recipient,title,body,kind,preferenceKey=kind,neutral=false) {
   if (!ROLES.has(recipient)) return {status:'invalid_recipient'};
@@ -252,7 +252,7 @@ exports.notifyTestTaskCreated = onValueWritten({
     logger.info('test_task_created_candidate',{id:task.id,sender:ROLES.has(sender)?sender:'invalid',recipient:ROLES.has(task.assignee)?task.assignee:'invalid'});
     if (!ROLES.has(sender) || task.assignee !== otherRole(sender)) { logger.info('test_task_created_skipped',{id:task.id,reason:'role_mismatch'}); continue; }
     await notifyOtherRole(sender, task.assignee, 'Neue Aufgabe für dich',
-      `${sender} hat dir eine Aufgabe zugewiesen: ${task.title || 'Ohne Titel'}`, 'task', 'task');
+      `${sender} hat dir eine Aufgabe zugewiesen: ${task.title || 'Ohne Titel'}`, 'task', 'task', task.discreet===false);
   }
 });
 
@@ -279,7 +279,7 @@ exports.notifyTestCalendarChanged = onValueWritten({
     await notifyOtherRole(sender, entry.owner,
       previous ? 'Termin geändert' : 'Neuer Termin für dich',
       `${sender} hat ${previous ? 'deinen Termin geändert' : 'einen Termin eingetragen'}: ${entry.title || 'Ohne Titel'} (${entry.date || ''} ${entry.time || ''})`,
-      previous ? 'calendar-updated' : 'calendar-created', 'calendar');
+      previous ? 'calendar-updated' : 'calendar-created', 'calendar', entry.discreet===false && after.filter(x=>x && (x.groupId||x.id)===(entry.groupId||entry.id)).every(x=>x.discreet===false));
   }
 });
 
@@ -301,7 +301,7 @@ exports.notifyTestShopping = onValueWritten({
     const actor=old?item.lastEditedBy:item.createdBy;
     if(!ROLES.has(actor))continue;
     await notifyOtherRole(actor,otherRole(actor),'Einkaufsliste',
-      old?'Einkaufsartikel geändert':'Neuer Einkaufsartikel','shopping');
+      old?'Einkaufsartikel geändert':'Neuer Einkaufsartikel','shopping','shopping',item.discreet===false);
   }
 });
 exports.notifyTestPenalty = onValueWritten({
@@ -347,12 +347,12 @@ exports.notifyTestTaskReview = onValueWritten({
       logger.info('test_task_push_classified',{preferenceKey:key});
       await notifyOtherRole('Master','Daisy','Aufgabenabschluss',
         corrected?'Ein Aufgabenabschluss wurde korrigiert.':item.status==='done'?'Eine Aufgabe wurde als erledigt abgeschlossen.':'Eine Aufgabe wurde als nicht erledigt abgeschlossen.',
-        'task-review',key);
+        'task-review',key,item.discreet===false);
       continue;
     }
     if(old.status===item.status || actor!=='Daisy' || item.status!=='review')continue;
     logger.info('test_task_push_classified',{preferenceKey:'taskReview'});
-    await notifyOtherRole('Daisy','Master','Aufgaben zur Prüfung','Eine Aufgabe wurde zur Prüfung gemeldet.','task-review','taskReview');
+    await notifyOtherRole('Daisy','Master','Aufgaben zur Prüfung','Eine Aufgabe wurde zur Prüfung gemeldet.','task-review','taskReview',item.discreet===false);
   }
 });
 exports.notifyTestRewards = onValueWritten({
