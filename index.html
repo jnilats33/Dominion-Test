@@ -6833,9 +6833,11 @@
       const activityId = 'act-' + stamp + '-' + Math.random().toString(36).slice(2,6);
       const actorRole = currentRole;
       const actorName = storedRoleName(actorRole);
+      const actorUser=testAuthUser,actorApp=activeAuthApp,creationDraft=taskAttachmentDraft;
+      const creationContextValid=()=>actorUser && actorApp && actorApp.auth().currentUser===actorUser && testAuthUser===actorUser && activeAuthApp===actorApp && currentRole===actorRole && testAuthRole===actorRole && firebaseDbRef===roomRef && firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM && !editingTaskId && taskAttachmentDraft===creationDraft;
       try {
         const baseline = (await roomRef.once('value')).val();
-        if (!baseline || roomRef !== firebaseDbRef || productionSyncConflict ||
+        if (!baseline || !creationContextValid() || productionSyncConflict ||
             !productionRoomLoaded || pendingCollectionWrites.size ||
             !sameRemoteValue(baseline.mgmt,lastRemoteRawState.mgmt) ||
             !sameRemoteValue(baseline.mgmtCounters,lastRemoteRawState.mgmtCounters) ||
@@ -6869,20 +6871,22 @@
           targetItemId:null,timestamp:stamp};
         const committed = await new Promise((resolve,reject)=>{
           roomRef.transaction(current=>{
-            if (preparedAttachments && !preparedAttachments.valid()) return;
+            if (!creationContextValid() || (preparedAttachments && !preparedAttachments.valid())) return;
             return buildAtomicTaskCreation(current,baseline,newTask,activity,counter);
           },(error,done)=>error ? reject(error) : resolve(done),false);
         });
         if (!committed) throw new Error('Transaktion nicht bestätigt; keine Aufgabe lokal angelegt.');
         if (preparedAttachments) {
           await finalizeCommittedTaskAttachments(preparedAttachments.references,preparedAttachments.valid);
-          taskRecoveryScanSession=null;
+          if(creationContextValid())taskRecoveryScanSession=null;
         }
+        if(!creationContextValid())return;
+        renderTaskRecoverySummary();
         closeTaskDialog();
         showToast('Aufgabe '+newNumber+' atomar gespeichert.');
       } catch(error) {
         console.warn('TEST: atomare Aufgabenanlage fehlgeschlagen',error);
-        showToast('Aufgabe nicht angelegt: '+(error?.message || String(error)), 'error');
+        if(creationContextValid())showToast('Aufgabenspeicherung nicht bestätigt: '+(error?.message || String(error)), 'error');
       } finally {
         taskCreationPending = false;
         if (button) button.disabled = false;
