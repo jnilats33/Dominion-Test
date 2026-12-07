@@ -6596,8 +6596,11 @@
             !Number.isSafeInteger(counter+1))
           throw new Error('Aufgabennummern und Zähler sind nicht konsistent.');
         const newNumber = 'A-' + String(counter+1).padStart(4,'0');
+        // Activation remains locked; only confirmed transfers may populate this list.
+        const confirmedAttachmentReferences = [];
+        const attachmentValues = taskAttachmentSaveValues(null,confirmedAttachmentReferences);
         const newTask = {id:taskId,itemNumber:newNumber,taskV26:true,status:'open',
-          cycle:0,history:[],done:false,createdBy:actorRole,...values};
+          cycle:0,history:[],done:false,createdBy:actorRole,...values,...attachmentValues};
         const activity = {id:activityId,actorRole,actorName,
           action:'hat Aufgabe angelegt/bearbeitet: „'+title+'“',
           targetTab:'aufgaben',targetSubCategory:null,permissionKey:'aufgaben',
