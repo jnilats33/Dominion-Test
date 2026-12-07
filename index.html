@@ -1310,6 +1310,9 @@
 
     let appState = createDefaultState();
     let currentRole = null;
+    const DISCRETION_UI_READY = false; // Enable only after all visibility and permission guards are ported.
+    let discretionSessionEpoch=0;
+    const discretionControllers=new Map();
     let masterToDaisyBypass = false;
     let activeTab = 'dashboard';
     let activeMgmtCategory = 'kleidung';
@@ -3969,6 +3972,7 @@
     }
 
     function enterApp(role) {
+      discretionSessionEpoch++; nativeDiscretionRequested=null;
       currentRole = role;
       masterToDaisyBypass = false;
       document.getElementById('role-screen').classList.add('hidden');
@@ -3985,6 +3989,8 @@
     }
 
     function logoutRole() {
+      discretionSessionEpoch++; nativeDiscretionRequested=null;
+      syncNativeDiscretion(true).catch(()=>{});
       clearDevicePanel();
       if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       if (!profileCanLeave()) return;
@@ -4434,6 +4440,83 @@
         btn.classList.toggle('text-slate-300', !selected);
         document.getElementById('profile-panel-' + btn.dataset.profileTab).classList.toggle('hidden', !selected);
       });
+    }
+    let serverDiscretionQueue=Promise.resolve(), serverDiscretionRetry=null, serverDiscretionRevision=0;
+    function syncServerDiscretion(enabled, attempt=0){
+      clearTimeout(serverDiscretionRetry);
+      const revision=++serverDiscretionRevision;
+      const role=currentRole,prefs=getDevicePrefs(),epoch=discretionSessionEpoch;
+      const valid=()=>revision===serverDiscretionRevision&&epoch===discretionSessionEpoch&&currentRole===role&&testAuthRole===role&&!!testAuthUser&&discretionEnabled()===enabled&&getDevicePrefs().fcmToken===prefs.fcmToken&&getDevicePrefs().pushDeviceId===prefs.pushDeviceId;
+      const native=window.DominionNativePush;
+      if(!role||!testAuthUser||testAuthRole!==role||(!native?.syncDiscretion&&(!prefs.fcmToken||!prefs.pushDeviceId)))return Promise.resolve();
+      serverDiscretionQueue=serverDiscretionQueue.catch(()=>{}).then(async()=>{
+        if(!valid())return;
+        if(native?.syncDiscretion){await native.syncDiscretion(enabled);return;}
+        const callable=await prepareRoleCallable(roleFirebaseApp());
+        if(!valid())return;
+        const result=await callable.httpsCallable('setTestPushDeviceDiscretion')({token:prefs.fcmToken,deviceId:prefs.pushDeviceId,enabled});
+        if(result.data?.saved!==true)throw new Error('Gerätestatus nicht bestätigt');
+      }).catch(error=>{
+        if(valid()&&attempt<5)serverDiscretionRetry=setTimeout(()=>{if(valid())syncServerDiscretion(enabled,attempt+1).catch(()=>{});},Math.min(60000,2000*2**attempt));
+        throw error;
+      });
+      return serverDiscretionQueue;
+    }
+    window.addEventListener('online',()=>{if(currentRole)syncServerDiscretion(discretionEnabled()).catch(()=>{});});
+    let nativeDiscretionQueue=Promise.resolve(), nativeDiscretionRequested=null;
+    function syncNativeDiscretion(enabled){
+      const plugin=window.Capacitor?.Plugins?.DominionPush;
+      if(!plugin?.setDiscretion)return Promise.resolve();
+      if(nativeDiscretionRequested===enabled)return nativeDiscretionQueue;
+      nativeDiscretionRequested=enabled;
+      const epoch=discretionSessionEpoch;
+      nativeDiscretionQueue=nativeDiscretionQueue.catch(()=>{}).then(()=>{if(epoch!==discretionSessionEpoch)return;return plugin.setDiscretion({enabled});}).catch(error=>{if(epoch===discretionSessionEpoch)nativeDiscretionRequested=null;console.warn('Native Ansicht nicht gespeichert',error);throw error;});
+      return nativeDiscretionQueue;
+    }
+    function discretionController(){
+      if(!DISCRETION_UI_READY||!currentRole||!window.createDominionDiscretionController)return null;
+      const role=currentRole;
+      if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
+        storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
+        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));if(!document.getElementById('task-dialog')?.classList.contains('hidden'))closeTaskDialog();document.getElementById('task-closure-dialog')?.remove();document.getElementById('cal-dialog')?.classList.add('hidden');calendarEditingId=null;for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+      }));
+      return discretionControllers.get(role);
+    }
+    function discretionEnabled(){return discretionController()?.enabled()??false;}
+    let discretionToggleBusy=false;
+    async function toggleDiscretion(){
+      const controller=discretionController(),role=currentRole,epoch=discretionSessionEpoch;
+      if(!controller||discretionToggleBusy)return;
+      const valid=()=>currentRole===role&&discretionSessionEpoch===epoch;
+      discretionToggleBusy=true;
+      try{
+        if(!controller.enabled()){await syncNativeDiscretion(true);if(valid())await controller.enter();return;}
+        if(!controller.configured()){
+          const pin=prompt('Neue Diskretions-PIN (6–12 Ziffern)');if(pin===null||!valid())return;
+          const confirmation=prompt('PIN wiederholen');if(confirmation===null||!valid())return;
+          await controller.setup(pin,confirmation);
+          if(!valid())return;
+        }
+        if(controller.remaining()>0){showToast('Bitte warte '+Math.ceil(controller.remaining()/1000)+' Sekunden.','error');return;}
+        const pin=prompt('Diskretions-PIN');if(pin===null||!valid())return;
+        const accepted=await controller.exit(pin);
+        if(!valid()){await controller.enter();return;}
+        if(!accepted)showToast('PIN nicht akzeptiert.','error');
+      }catch(e){if(valid())showToast(e.message,'error');}
+      finally{discretionToggleBusy=false;if(currentRole)refreshDiscretionButton();}
+    }
+    function refreshDiscretionButton(){
+      const controller=discretionController();if(!controller)return;
+      syncNativeDiscretion(controller.enabled()).catch(()=>{});
+      let button=document.getElementById('discretion-toggle');
+      if(!button){
+        button=document.createElement('button');button.id='discretion-toggle';button.type='button';
+        button.className='rounded-lg px-3 py-2 text-sm bg-white/10';
+        button.onclick=toggleDiscretion;
+        document.getElementById('header-person-Master')?.parentElement?.append(button);
+      }
+      button.textContent=controller.enabled()?'Ansicht':'◉';
+      button.setAttribute('aria-label',controller.enabled()?'Ansicht wechseln':'Diskretionsmodus aktivieren');
     }
     function switchTab(tabId) {
       if(tabId !== 'einstellungen') clearDevicePanel();
