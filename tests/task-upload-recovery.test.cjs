@@ -224,7 +224,7 @@ test('recovery grouping does not claim unobserved files were committed',()=>{
 function recoveryPanelFixture(){
  const panel={textContent:'',classList:{hidden:true,add(){this.hidden=true;},remove(){this.hidden=false;}}};
  const user={uid:'test'},app={auth:()=>({currentUser:user})};
- const ctx={document:{getElementById:()=>panel},window:{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android'}},
+ const ctx={discretionEnabled:()=>false,document:{getElementById:()=>panel},window:{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android'}},
  testAuthUser:user,currentRole:'Master',activeAuthApp:app,firebaseRoomPathPending:'test',DEVELOPMENT_TEST_ROOM:'test',
  taskRecoveryScanSession:{user,role:'Master',app,groups:[{status:'conflict',entries:[{id:'secret-id',name:'secret.pdf'}]}]}};
  vm.createContext(ctx);
@@ -261,4 +261,29 @@ test('delayed recovery response cannot publish results after role switch',async(
  assert.equal(ctx.taskRecoveryScanSession,next);
  assert.equal(panel.textContent,before);
  assert.equal(panel.classList.hidden,false);
+});
+
+test('discretion classification defaults to protected and rejects invalid choices',()=>{
+ const policy=require('../mobile/discretion.js');
+ for(const task of [{},{discreet:true},{discreet:null},{discreet:'false'}])assert.equal(policy.taskClassification(task),'discreet');
+ assert.equal(policy.taskClassification({discreet:false}),'neutral');
+ assert.deepEqual(policy.taskClassificationValues('neutral'),{discreet:false});
+ assert.deepEqual(policy.taskClassificationValues('discreet'),{discreet:true});
+ assert.throws(()=>policy.taskClassificationValues('invalid'));
+});
+test('task and attachment projections preserve source and hide legacy items',()=>{
+ const policy=require('../mobile/discretion.js');
+ const tasks=[{id:'a',discreet:false,attachments:{a:{discreet:false},b:{discreet:true},c:{}}},{id:'b',discreet:true},{id:'c'}];
+ const before=JSON.stringify(tasks);
+ assert.deepEqual(policy.visibleTasks(tasks,true).map(t=>t.id),['a']);
+ assert.equal(policy.visibleTasks(tasks,false).length,3);
+ assert.equal(policy.visibleAttachments(tasks[0],true).length,1);
+ assert.equal(policy.visibleAttachments({...tasks[0],discreet:true},true).length,0);
+ assert.equal(JSON.stringify(tasks),before);
+});
+test('recovery panel hides previously rendered results in discretion mode',()=>{
+ const {ctx,panel}=recoveryPanelFixture();
+ ctx.renderTaskRecoverySummary();assert.equal(panel.classList.hidden,false);
+ ctx.discretionEnabled=()=>true;ctx.renderTaskRecoverySummary();
+ assert.equal(panel.classList.hidden,true);assert.equal(panel.textContent,'');
 });
