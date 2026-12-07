@@ -6545,7 +6545,10 @@
       }
       const values = { title, desc, assignee, deadline, reminderMinutes, reminders, taskKind: kind, plusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-plus').value) : 0, minusPoints: kind === 'reward' ? rewardAmount(document.getElementById('task-minus').value) : 0 };
       if (task) {
-        Object.assign(task, values);
+        // Keep attachment writes disabled until the guarded server edit is ready.
+        const confirmedAttachmentReferences = [];
+        const attachmentValues = taskAttachmentSaveValues(task,confirmedAttachmentReferences);
+        Object.assign(task, values, attachmentValues);
         logActivity('hat Aufgabe angelegt/bearbeitet: „' + title + '“', 'aufgaben');
         closeTaskDialog(); persistState(); refreshAllUI(); showToast('Aufgabe gespeichert.');
         return;
