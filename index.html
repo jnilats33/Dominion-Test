@@ -6496,8 +6496,10 @@
         }
       }
       checkContext();
+      const operationId = crypto.randomUUID();
       const uploads = draft.map(entry => session.prepareUpload(entry.file,'attachment',true));
       return Object.freeze({
+        operationId,
         references: Object.freeze(uploads.map(upload => upload.reference)),
         async transfer() {
           checkContext();
@@ -6507,7 +6509,7 @@
             for (const upload of uploads) {
               checkContext();
               uncertain = upload.reference;
-              await upload.transfer(journal);
+              await upload.transfer(journal,operationId);
               confirmed.push(upload.reference);
               uncertain = null;
               checkContext();
