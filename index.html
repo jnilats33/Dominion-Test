@@ -6527,6 +6527,20 @@
       if (!committed) throw Error('Aufgabenänderung nicht bestätigt.');
       return true;
     }
+    // Internal orchestration only. The public save entry remains locked.
+    async function transferTaskAttachmentBatch() {
+      if (!taskAttachmentDraft.length) return [];
+      const batch = await prepareTaskAttachmentUploads();
+      try {
+        return await batch.transfer();
+      } catch (error) {
+        // Preserve candidate IDs for reconciliation; never delete on uncertain outcome.
+        const failure = new Error('Anhangsübertragung nicht vollständig bestätigt.');
+        failure.cause = error;
+        failure.candidateReferences = batch.references;
+        throw failure;
+      }
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
