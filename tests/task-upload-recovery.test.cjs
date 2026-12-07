@@ -170,3 +170,35 @@ test('attachment edit rejects changed context on transaction retry',async()=>{
  assert.equal(attempts,2);
  assert.equal(room.mgmt.aufgaben[0].title,'old');
 });
+
+test('multiple uploads share one journal operation identity',async()=>{
+ const {api,persistence}=fixture(),journal=api.recoveryJournal(persistence),operationId=randomUUID();
+ const a=api.prepareUpload({},'attachment'),b=api.prepareUpload({},'attachment');
+ await a.transfer(journal,operationId); await b.transfer(journal,operationId);
+ const entries=await journal.read();
+ assert.equal(entries.length,2);
+ assert.ok(entries.every(e=>e.operationId===operationId&&e.state==='confirmed'));
+});
+test('journal preserves operation identity on state transition',async()=>{
+ const {api,persistence}=fixture(),journal=api.recoveryJournal(persistence),id=randomUUID(),operationId=randomUUID();
+ await journal.record({id,kind:'attachment',state:'pending',operationId});
+ await journal.record({id,kind:'attachment',state:'confirmed'});
+ assert.equal((await journal.read())[0].operationId,operationId);
+});
+test('journal rejects conflicting operation identity',async()=>{
+ const {api,persistence}=fixture(),journal=api.recoveryJournal(persistence),id=randomUUID(),operationId=randomUUID();
+ await journal.record({id,kind:'attachment',state:'pending',operationId});
+ await assert.rejects(journal.record({id,kind:'attachment',state:'confirmed',operationId:randomUUID()}),/Vorgangs-ID/);
+ assert.equal((await journal.read())[0].operationId,operationId);
+});
+test('fresh journal instance reads persisted operation identity',async()=>{
+ const {api,persistence}=fixture(),id=randomUUID(),operationId=randomUUID();
+ await api.recoveryJournal(persistence).record({id,kind:'attachment',state:'uncertain',operationId});
+ assert.equal((await api.recoveryJournal(persistence).read())[0].operationId,operationId);
+});
+test('legacy journal entries without operation identity remain readable',async()=>{
+ const {api,persistence}=fixture(),journal=api.recoveryJournal(persistence);
+ const entry={id:randomUUID(),kind:'attachment',state:'confirmed'};
+ await journal.record(entry);
+ assert.deepEqual(await journal.read(),[entry]);
+});
