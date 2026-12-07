@@ -6487,7 +6487,7 @@
     }
     // Compare the complete authoritative task before committing an attachment edit.
     // A changed or missing task aborts the transaction instead of overwriting it.
-    function buildGuardedTaskAttachmentEdit(current, baselineTask, values, references) {
+    function buildGuardedTaskAttachmentEdit(current, baselineTask, values, references, activity) {
       if (!current || !baselineTask || !Array.isArray(current.mgmt?.aufgaben)) return;
       const tasks = current.mgmt.aufgaben;
       const matches = tasks.filter(task => task?.id === baselineTask.id);
@@ -6496,10 +6496,14 @@
       const next = sanitizeForFirebase(current);
       const index = next.mgmt.aufgaben.findIndex(task => task.id === baselineTask.id);
       if (index < 0) return;
+      if (!Array.isArray(next.activityFeed) || !activity?.id ||
+          next.activityFeed.some(entry => entry?.id === activity.id)) return;
       const authoritative = next.mgmt.aufgaben[index];
       next.mgmt.aufgaben[index] = {
         ...authoritative,...values,...taskAttachmentSaveValues(authoritative,references)
       };
+      next.activityFeed.unshift({...activity});
+      next.activityFeed = next.activityFeed.slice(0,100);
       return next;
     }
     function updateTaskForm() {
