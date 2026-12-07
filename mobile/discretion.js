@@ -8,6 +8,8 @@ function taskClassificationValues(choice){
  return Object.freeze({discreet:choice==='discreet'});
 }
 function visibleItem(item,enabled){return !enabled||item?.discreet===false;}
+// Read-only projection: never use this list as the persistence source.
+function visibleTasks(tasks,enabled){return Array.isArray(tasks)?tasks.filter(task=>task && visibleItem(task,enabled)):[];}
 function visibleArea(area,enabled){return !enabled||neutralAreas.has(area);}
 function visibleAttachments(task,enabled){return visibleItem(task,enabled)?Object.values(task?.attachments||{}).filter(m=>m&&visibleItem(m,enabled)):[];}
 // Preserve the authoritative attachment map, never rebuild it from visibleAttachments.
@@ -30,6 +32,6 @@ function createState(storage,role){
  function authorizedExit(){storage.setItem(key,'off');}
  return Object.freeze({enabled,enable,authorizedExit});
 }
-const api=Object.freeze({visibleItem,visibleArea,visibleAttachments,appendAttachments,createState,taskClassification,taskClassificationValues});
+const api=Object.freeze({visibleItem,visibleTasks,visibleArea,visibleAttachments,appendAttachments,createState,taskClassification,taskClassificationValues});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominionDiscretion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
