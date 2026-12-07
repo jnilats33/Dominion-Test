@@ -105,3 +105,44 @@ test('duplicate attachment reference cannot overwrite existing attachment',()=>{
  const {task,room}=editFixture();
  assert.throws(()=>context.buildGuardedTaskAttachmentEdit(room,task,{},[hidden],{id:'a'}),/doppelte/);
 });
+
+const creationStart=source.indexOf('function buildAtomicTaskCreation(');
+const creationEnd=source.indexOf('function isTaskCreationTestEnvironment(',creationStart);
+assert.ok(creationStart>=0&&creationEnd>creationStart);
+vm.runInContext(source.slice(creationStart,creationEnd),context);
+function creationFixture(){
+ const room={mgmt:{aufgaben:[{id:'old',itemNumber:'A-0001'}]},mgmtCounters:{aufgaben:1},activityFeed:[],rewardLedger:[{id:'ledger'}]};
+ return {room,baseline:JSON.parse(JSON.stringify(room)),task:{id:'new',itemNumber:'A-0002',attachments:{[added.id]:added}},activity:{id:'new-activity'}};
+}
+test('atomic creation commits task attachments number counter and activity together',()=>{
+ const {room,baseline,task,activity}=creationFixture();
+ const next=context.buildAtomicTaskCreation(room,baseline,task,activity,1);
+ assert.equal(next.mgmt.aufgaben[0].attachments[added.id].id,added.id);
+ assert.equal(next.mgmt.aufgaben[0].itemNumber,'A-0002');
+ assert.equal(next.mgmtCounters.aufgaben,2);
+ assert.equal(next.activityFeed[0].id,activity.id);
+ assert.equal(room.mgmt.aufgaben.length,1);
+});
+test('atomic creation rejects concurrent counter change',()=>{
+ const {room,baseline,task,activity}=creationFixture();
+ room.mgmtCounters.aufgaben=2;
+ assert.equal(context.buildAtomicTaskCreation(room,baseline,task,activity,1),undefined);
+});
+test('atomic creation rejects duplicate task id or number',()=>{
+ for(const patch of [{id:'old'},{itemNumber:'A-0001'}]){
+  const {room,baseline,task,activity}=creationFixture();
+  assert.equal(context.buildAtomicTaskCreation(room,baseline,{...task,...patch},activity,1),undefined);
+ }
+});
+test('atomic creation rejects changed reward ledger',()=>{
+ const {room,baseline,task,activity}=creationFixture();
+ room.rewardLedger.push({id:'new-ledger'});
+ assert.equal(context.buildAtomicTaskCreation(room,baseline,task,activity,1),undefined);
+});
+test('aborted creation leaves input unchanged',()=>{
+ const {room,baseline,task,activity}=creationFixture();
+ room.activityFeed.push(activity);
+ const before=JSON.stringify(room);
+ assert.equal(context.buildAtomicTaskCreation(room,baseline,task,activity,1),undefined);
+ assert.equal(JSON.stringify(room),before);
+});
