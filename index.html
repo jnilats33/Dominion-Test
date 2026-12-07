@@ -6639,6 +6639,26 @@
     // New tasks must be committed together with their number, counter and activity.
     // Existing task edits retain their previous path until separately reviewed.
     let taskCreationPending = false;
+    // Internal creation pipeline; public attachment activation remains disabled.
+    async function prepareNewTaskAttachmentValues(roomRef,baseline,values) {
+      const user=testAuthUser,role=currentRole,app=activeAuthApp,draft=taskAttachmentDraft;
+      const valid=()=>window.Capacitor?.isNativePlatform?.()===true &&
+        window.Capacitor?.getPlatform?.()==='android' &&
+        user && app && app.auth().currentUser===user && testAuthUser===user &&
+        currentRole===role && testAuthRole===role && activeAuthApp===app &&
+        roomRef===firebaseDbRef && firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM &&
+        !editingTaskId && taskAttachmentDraft===draft && productionRoomLoaded &&
+        !productionSyncConflict && !pendingCollectionWrites.size &&
+        lastRemoteRawState && sameRemoteValue(baseline.mgmt,lastRemoteRawState.mgmt) &&
+        sameRemoteValue(baseline.mgmtCounters,lastRemoteRawState.mgmtCounters) &&
+        sameRemoteValue(baseline.activityFeed,lastRemoteRawState.activityFeed) &&
+        (role==='Master'||(hasPermission('aufgaben','add')&&values.taskKind==='personal'));
+      if(!valid()||!draft.length)throw Error('Aufgabenanlage mit Anhängen nicht verfügbar.');
+      const references=await transferTaskAttachmentBatch();
+      if(!valid())throw Error('Aufgabenkontext geändert; Wiederherstellung bleibt erhalten.');
+      return Object.freeze({references:Object.freeze(references.slice()),
+        attachmentValues:taskAttachmentSaveValues(null,references),valid});
+    }
     async function saveTask() {
       if (!editingTaskId && currentRole !== 'Master' && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
       if (ruleMovePending || taskCreationPending) return;
