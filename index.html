@@ -6683,6 +6683,22 @@
       return Object.freeze({references:Object.freeze(references.slice()),
         attachmentValues:taskAttachmentSaveValues(null,references),valid});
     }
+    function buildAtomicTaskCreation(current,baseline,newTask,activity,counter) {
+      if (!current || !sameRemoteValue(current.mgmt,baseline.mgmt) ||
+                !sameRemoteValue(current.mgmtCounters,baseline.mgmtCounters) ||
+                !sameRemoteValue(current.activityFeed,baseline.activityFeed) ||
+                !sameRemoteValue(current.rewardLedger,baseline.rewardLedger) ||
+                !sameRemoteValue(current.deletedRewardKeys,baseline.deletedRewardKeys))
+              return;
+            const next = sanitizeForFirebase(current);
+            if (next.mgmt.aufgaben.some(t=>t?.id===newTask.id || t?.itemNumber===newTask.itemNumber) ||
+                next.activityFeed.some(e=>e?.id===activity.id)) return;
+            next.mgmt.aufgaben.unshift(newTask);
+            next.mgmtCounters.aufgaben = counter+1;
+            next.activityFeed.unshift(activity);
+            next.activityFeed = next.activityFeed.slice(0,100);
+            return next;
+    }
     function isTaskCreationTestEnvironment() {
       if(location.protocol==='https:' && location.hostname==='jnilats33.github.io' &&
          location.pathname.startsWith('/Dominion-Test/'))return true;
@@ -6819,21 +6835,8 @@
           targetItemId:null,timestamp:stamp};
         const committed = await new Promise((resolve,reject)=>{
           roomRef.transaction(current=>{
-            if ((preparedAttachments && !preparedAttachments.valid()) ||
-                !current || !sameRemoteValue(current.mgmt,baseline.mgmt) ||
-                !sameRemoteValue(current.mgmtCounters,baseline.mgmtCounters) ||
-                !sameRemoteValue(current.activityFeed,baseline.activityFeed) ||
-                !sameRemoteValue(current.rewardLedger,baseline.rewardLedger) ||
-                !sameRemoteValue(current.deletedRewardKeys,baseline.deletedRewardKeys))
-              return;
-            const next = sanitizeForFirebase(current);
-            if (next.mgmt.aufgaben.some(t=>t?.id===taskId || t?.itemNumber===newNumber) ||
-                next.activityFeed.some(e=>e?.id===activityId)) return;
-            next.mgmt.aufgaben.unshift(newTask);
-            next.mgmtCounters.aufgaben = counter+1;
-            next.activityFeed.unshift(activity);
-            next.activityFeed = next.activityFeed.slice(0,100);
-            return next;
+            if (preparedAttachments && !preparedAttachments.valid()) return;
+            return buildAtomicTaskCreation(current,baseline,newTask,activity,counter);
           },(error,done)=>error ? reject(error) : resolve(done),false);
         });
         if (!committed) throw new Error('Transaktion nicht bestätigt; keine Aufgabe lokal angelegt.');
