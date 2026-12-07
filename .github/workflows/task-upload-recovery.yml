@@ -1,0 +1,17 @@
+name: Task upload recovery tests
+on:
+  push:
+    branches:
+      - feature/discretion-mode
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/task-upload-recovery.test.cjs
