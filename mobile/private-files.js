@@ -171,7 +171,25 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
    return Object.freeze({...entry,disposition});
   }));
  }
- return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal,scanNativeRecovery,reconcileTaskRecovery});
+ // Group observed entries only; missing journal entries cannot be inferred.
+ function groupTaskRecovery(results){
+  current();
+  if(!Array.isArray(results))throw Error('Ungültige Wiederherstellungsergebnisse.');
+  const groups=new Map();
+  for(const entry of results){
+   if(!entry?.id||!entry.disposition)throw Error('Ungültiges Wiederherstellungsergebnis.');
+   const key=entry.operationId?'operation:'+entry.operationId:'legacy:'+entry.id;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(Object.freeze({...entry}));
+  }
+  return Object.freeze(Array.from(groups.values(),entries=>Object.freeze({
+   operationId:entries[0].operationId||null,
+   entries:Object.freeze(entries),
+   status:entries.every(e=>e.disposition==='linked')?'all-observed-linked':
+    entries.some(e=>e.disposition==='conflict')?'conflict':'review-required'
+  })));
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal,scanNativeRecovery,reconcileTaskRecovery,groupTaskRecovery});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
