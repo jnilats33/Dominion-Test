@@ -762,6 +762,12 @@
             <button type="button" onclick="openDominionIdeas('aufgaben')" class="w-full text-left text-xs px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 hover:bg-amber-500/20">💡 Ideen für Aufgaben ansehen</button>
             <input id="task-title" placeholder="Neue Aufgabe" class="w-full px-3 py-2.5"/>
             <textarea id="task-desc" placeholder="Beschreibung (optional)" class="w-full px-3 py-2.5"></textarea>
+            <div id="task-classification-editor" hidden>
+              <button id="task-classification-toggle" type="button" disabled aria-pressed="true" class="w-full text-left text-xs text-slate-300" onclick="toggleTaskClassificationDraft()">
+                <span id="task-classification-icon" aria-hidden="true"></span>
+                <span id="task-classification-label">Diskrete Aufgabe</span>
+              </button>
+            </div>
             <!-- E.2.3: activation locked until persistence and visibility integration -->
             <div id="task-attachment-editor" hidden class="space-y-2 rounded-xl border border-slate-700 p-3">
               <label for="task-attachment-input" class="text-xs text-slate-300">Anhänge hinzufügen (max. 20 MB je Datei)</label>
@@ -6446,6 +6452,23 @@
     }
     // E.2: local-only attachment selection; no upload or persistence here.
     let taskAttachmentDraft = [];
+    let taskClassificationDraft = 'discreet';
+    function renderTaskClassificationDraft() {
+      const button=document.getElementById('task-classification-toggle');
+      if(!button)return;
+      const discreet=taskClassificationDraft==='discreet';
+      button.setAttribute('aria-pressed',String(discreet));
+      document.getElementById('task-classification-label').textContent=discreet?'Diskrete Aufgabe':'Neutrale Aufgabe';
+      document.getElementById('task-classification-icon').textContent=discreet?'◉̸':'◉';
+    }
+    function toggleTaskClassificationDraft() {
+      const button=document.getElementById('task-classification-toggle');
+      if(!button || button.disabled || taskCreationPending)return;
+      const task=editingTaskId && appState.mgmt.aufgaben.find(t=>t.id===editingTaskId);
+      if(editingTaskId ? (!task || task.status!=='open' || !canChangeEntry('aufgaben','edit',task) || (currentRole!=='Master' && task.masterLocked)) : (currentRole!=='Master' && !hasPermission('aufgaben','add')))return;
+      taskClassificationDraft=taskClassificationDraft==='discreet'?'neutral':'discreet';
+      renderTaskClassificationDraft();
+    }
     function resetTaskAttachmentDraft() {
       taskAttachmentDraft = [];
       const input = document.getElementById('task-attachment-input');
@@ -6680,6 +6703,8 @@
     }
     function resetTaskForm() {
       resetTaskAttachmentDraft();
+      taskClassificationDraft='discreet';
+      renderTaskClassificationDraft();
       editingTaskId = null;
       ['task-title', 'task-desc', 'task-deadline'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('task-assignee').value = 'Daisy';
@@ -6897,6 +6922,8 @@
       if (!t || t.status !== 'open' || !canChangeEntry('aufgaben','edit',t)) return;
       resetTaskAttachmentDraft();
       editingTaskId = id;
+      taskClassificationDraft=window.DominionDiscretion?.taskClassification(t)||'discreet';
+      renderTaskClassificationDraft();
       document.getElementById('task-title').value = t.title;
       document.getElementById('task-desc').value = t.desc || '';
       document.getElementById('task-assignee').value = t.assignee;
