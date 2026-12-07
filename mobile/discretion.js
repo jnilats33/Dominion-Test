@@ -1,6 +1,12 @@
 (function(root){
 'use strict';
 const neutralAreas=new Set(['dashboard','aufgaben','kalender','planung','einkauf','settings','einstellungen']);
+// Unclassified legacy tasks remain protected; only an explicit neutral choice is public in discretion mode.
+function taskClassification(task){return task?.discreet===false?'neutral':'discreet';}
+function taskClassificationValues(choice){
+ if(choice!=='neutral'&&choice!=='discreet')throw Error('Ungültige Aufgabenklassifizierung.');
+ return Object.freeze({discreet:choice==='discreet'});
+}
 function visibleItem(item,enabled){return !enabled||item?.discreet===false;}
 function visibleArea(area,enabled){return !enabled||neutralAreas.has(area);}
 function visibleAttachments(task,enabled){return visibleItem(task,enabled)?Object.values(task?.attachments||{}).filter(m=>m&&visibleItem(m,enabled)):[];}
@@ -24,6 +30,6 @@ function createState(storage,role){
  function authorizedExit(){storage.setItem(key,'off');}
  return Object.freeze({enabled,enable,authorizedExit});
 }
-const api=Object.freeze({visibleItem,visibleArea,visibleAttachments,appendAttachments,createState});
+const api=Object.freeze({visibleItem,visibleArea,visibleAttachments,appendAttachments,createState,taskClassification,taskClassificationValues});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominionDiscretion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
