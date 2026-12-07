@@ -6471,12 +6471,26 @@
         references: Object.freeze(uploads.map(upload => upload.reference)),
         async transfer() {
           checkContext();
-          for (const upload of uploads) {
-            checkContext();
-            await upload.transfer();
-            checkContext();
+          const confirmed = [];
+          let uncertain = null;
+          try {
+            for (const upload of uploads) {
+              checkContext();
+              uncertain = upload.reference;
+              await upload.transfer();
+              confirmed.push(upload.reference);
+              uncertain = null;
+              checkContext();
+            }
+            return confirmed;
+          } catch (cause) {
+            const error = new Error('Dateiserie nicht vollständig abgeschlossen.');
+            error.cause = cause;
+            error.confirmedReferences = Object.freeze(confirmed.slice());
+            error.uncertainReference = uncertain;
+            error.unattemptedReferences = Object.freeze(uploads.slice(confirmed.length + (uncertain ? 1 : 0)).map(upload => upload.reference));
+            throw error;
           }
-          return uploads.map(upload => upload.reference);
         }
       });
     }
@@ -6538,6 +6552,9 @@
         const failure = new Error('Anhangsübertragung nicht vollständig bestätigt.');
         failure.cause = error;
         failure.candidateReferences = batch.references;
+        failure.confirmedReferences = error.confirmedReferences || [];
+        failure.uncertainReference = error.uncertainReference || null;
+        failure.unattemptedReferences = error.unattemptedReferences || batch.references;
         throw failure;
       }
     }
