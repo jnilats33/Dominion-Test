@@ -6485,6 +6485,23 @@
       if (!references.length) return {};
       return {attachments: window.DominionDiscretion.appendAttachments(task,references)};
     }
+    // Compare the complete authoritative task before committing an attachment edit.
+    // A changed or missing task aborts the transaction instead of overwriting it.
+    function buildGuardedTaskAttachmentEdit(current, baselineTask, values, references) {
+      if (!current || !baselineTask || !Array.isArray(current.mgmt?.aufgaben)) return;
+      const tasks = current.mgmt.aufgaben;
+      const matches = tasks.filter(task => task?.id === baselineTask.id);
+      if (matches.length !== 1 || matches[0].status !== 'open' ||
+          !sameRemoteValue(matches[0],baselineTask)) return;
+      const next = sanitizeForFirebase(current);
+      const index = next.mgmt.aufgaben.findIndex(task => task.id === baselineTask.id);
+      if (index < 0) return;
+      const authoritative = next.mgmt.aufgaben[index];
+      next.mgmt.aufgaben[index] = {
+        ...authoritative,...values,...taskAttachmentSaveValues(authoritative,references)
+      };
+      return next;
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
