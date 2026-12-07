@@ -67,3 +67,41 @@ test('failed confirmation retains uncertain state',async()=>{
  assert.equal(objects.size,1);
  assert.equal((await journal.read())[0].state,'uncertain');
 });
+
+const discretion=require('../mobile/discretion.js');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const start=source.indexOf('function taskAttachmentSaveValues(');
+const end=source.indexOf('// E.2.4: guarded Firebase transaction',start);
+assert.ok(start>=0&&end>start);
+const context={window:{DominionDiscretion:discretion},sameRemoteValue:(a,b)=>JSON.stringify(a)===JSON.stringify(b),sanitizeForFirebase:v=>JSON.parse(JSON.stringify(v))};
+vm.createContext(context);
+vm.runInContext(source.slice(start,end),context);
+const hidden={id:'hidden-attachment-001',kind:'attachment',discreet:true};
+const added={id:'new-attachment-00001',kind:'attachment',discreet:true};
+function editFixture(){
+ const task={id:'task-1',status:'open',title:'old',attachments:{[hidden.id]:hidden}};
+ return {task,room:{mgmt:{aufgaben:[task]},activityFeed:[],mgmtCounters:{aufgaben:1},rewardLedger:[{id:'ledger'}]}};
+}
+test('atomic edit preserves hidden attachments, counters and ledger',()=>{
+ const {task,room}=editFixture();
+ const next=context.buildGuardedTaskAttachmentEdit(room,task,{title:'new'},[added],{id:'activity-1'});
+ assert.equal(next.mgmt.aufgaben[0].title,'new');
+ assert.equal(next.mgmt.aufgaben[0].attachments[hidden.id].id,hidden.id);
+ assert.equal(next.mgmt.aufgaben[0].attachments[added.id].id,added.id);
+ assert.equal(next.mgmtCounters.aufgaben,1);
+ assert.equal(next.rewardLedger[0].id,'ledger');
+ assert.equal(next.activityFeed[0].id,'activity-1');
+ assert.equal(room.mgmt.aufgaben[0].title,'old');
+});
+test('atomic edit rejects changed task and duplicate activity',()=>{
+ const {task,room}=editFixture();
+ assert.equal(context.buildGuardedTaskAttachmentEdit(room,{...task,title:'stale'},{},[added],{id:'a'}),undefined);
+ room.activityFeed.push({id:'a'});
+ assert.equal(context.buildGuardedTaskAttachmentEdit(room,task,{},[added],{id:'a'}),undefined);
+});
+test('duplicate attachment reference cannot overwrite existing attachment',()=>{
+ const {task,room}=editFixture();
+ assert.throws(()=>context.buildGuardedTaskAttachmentEdit(room,task,{},[hidden],{id:'a'}),/doppelte/);
+});
