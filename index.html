@@ -6442,7 +6442,7 @@
         button.textContent = 'Entfernen';
         button.className = 'text-rose-400';
         button.addEventListener('click', () => {
-          if (taskAttachmentDraft[index] !== entry) return;
+          if (taskCreationPending || taskAttachmentDraft[index] !== entry) return;
           taskAttachmentDraft = taskAttachmentDraft.filter(item => item !== entry);
           renderTaskAttachmentDraft();
         });
@@ -6453,11 +6453,12 @@
     // E.2.2: validate the entire selection before modifying the local draft.
     // The picker remains disconnected until the save integration is ready.
     async function stageTaskAttachmentSelection(files) {
+      if (taskCreationPending) throw Error('Speicherung läuft bereits.');
       const draft = taskAttachmentDraft;
       const taskId = editingTaskId;
       const role = currentRole;
       const session = await privateFileSession();
-      if (draft !== taskAttachmentDraft || taskId !== editingTaskId || role !== currentRole)
+      if (taskCreationPending || draft !== taskAttachmentDraft || taskId !== editingTaskId || role !== currentRole)
         throw Error('Aufgabendialog wurde zwischenzeitlich geändert.');
       if (taskId) {
         const task = appState.mgmt.aufgaben.find(t => t.id === taskId);
