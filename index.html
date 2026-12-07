@@ -6506,6 +6506,27 @@
       next.activityFeed = next.activityFeed.slice(0,100);
       return next;
     }
+    // E.2.4: guarded Firebase transaction for attachment edits; not activated yet.
+    async function commitTaskAttachmentEdit(roomRef, baselineTask, values, references, activity) {
+      const role = currentRole;
+      const user = testAuthUser;
+      function authorized() {
+        const task = appState.mgmt.aufgaben.find(t => t.id === baselineTask.id);
+        return roomRef && roomRef === firebaseDbRef && user && testAuthUser === user &&
+          currentRole === role && testAuthRole === role && productionRoomLoaded &&
+          !productionSyncConflict && task && task.status === 'open' &&
+          canChangeEntry('aufgaben','edit',task) && (role === 'Master' || !task.masterLocked);
+      }
+      if (!authorized()) throw Error('Aufgabenbearbeitung nicht autorisiert.');
+      const committed = await new Promise((resolve,reject) => {
+        roomRef.transaction(current => {
+          if (!authorized()) return;
+          return buildGuardedTaskAttachmentEdit(current,baselineTask,values,references,activity);
+        },(error,done) => error ? reject(error) : resolve(done),false);
+      });
+      if (!committed) throw Error('Aufgabenänderung nicht bestätigt.');
+      return true;
+    }
     function updateTaskForm() {
       const assignee = document.getElementById('task-assignee').value;
       const kind = document.getElementById('task-kind');
