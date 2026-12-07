@@ -202,3 +202,21 @@ test('legacy journal entries without operation identity remain readable',async()
  await journal.record(entry);
  assert.deepEqual(await journal.read(),[entry]);
 });
+
+test('recovery groups preserve conflict priority and isolate legacy entries',()=>{
+ const {api}=fixture(),operationId=randomUUID();
+ const entry=(disposition,op)=>({id:randomUUID(),kind:'attachment',disposition,...(op?{operationId:op}:{})});
+ const groups=api.groupTaskRecovery([entry('linked',operationId),entry('conflict',operationId),entry('linked'),entry('unlinked')]);
+ assert.equal(groups.length,3);
+ assert.equal(groups[0].status,'conflict');
+ assert.equal(groups[0].entries.length,2);
+ assert.equal(groups[1].status,'all-observed-linked');
+ assert.equal(groups[2].status,'review-required');
+});
+test('recovery grouping does not claim unobserved files were committed',()=>{
+ const {api}=fixture(),operationId=randomUUID();
+ const groups=api.groupTaskRecovery([{id:randomUUID(),operationId,disposition:'linked'}]);
+ assert.equal(groups[0].status,'all-observed-linked');
+ assert.ok(Object.isFrozen(groups[0].entries));
+ assert.deepEqual(api.groupTaskRecovery([]),[]);
+});
