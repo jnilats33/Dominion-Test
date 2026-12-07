@@ -43,6 +43,8 @@ exports.registerTestPushDevice = onCall({
   const updatedAt = Date.now();
   const result = await getDatabase().ref(`pushDevices/${ROOM}`).transaction(current => {
     const devices = current || {};
+    const previous = devices[role]?.[deviceId];
+    const discretion = previous?.token === token && previous.discretion === true;
     for (const existingRole of ROLES) {
       const entries = devices[existingRole] || {};
       for (const [id, entry] of Object.entries(entries)) {
@@ -50,12 +52,22 @@ exports.registerTestPushDevice = onCall({
       }
       devices[existingRole] = entries;
     }
-    devices[role][deviceId] = { token, updatedAt };
+    devices[role][deviceId] = { token, updatedAt, discretion };
     return devices;
   });
   if (!result.committed) throw new HttpsError('aborted', 'Device registration not committed.');
   logger.info('test_push_device_registered', { role });
   return { registered: true };
+});
+
+exports.setTestPushDeviceDiscretion = onCall({region:REGION,maxInstances:2,enforceAppCheck:true},async request=>{
+  const role=verifiedRole(request);
+  const {token,deviceId,enabled}=request.data||{};
+  if(typeof token!=='string'||token.length<50||token.length>4096||typeof deviceId!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(deviceId)||typeof enabled!=='boolean')
+    throw new HttpsError('invalid-argument','Invalid device preference.');
+  const result=await getDatabase().ref(`pushDevices/${ROOM}/${role}/${deviceId}`).transaction(entry=>entry?.token===token?{...entry,discretion:enabled}:undefined);
+  if(!result.committed)throw new HttpsError('failed-precondition','Device registration required.');
+  return {saved:true};
 });
 
 exports.unregisterTestPushDevice = onCall({
