@@ -113,7 +113,7 @@ exports.notifyTestChatV2 = onValueCreated({
 
   const devicesSnapshot = await getDatabase().ref(`pushDevices/${ROOM}/${recipient}`).get();
   const devices = devicesSnapshot.val() || {};
-  const entries = Object.entries(devices).filter(([, v]) => typeof v?.token === 'string');
+  const entries = Object.entries(devices).filter(([, v]) => typeof v?.token === 'string' && v.discretion !== true);
   logger.info('test_push_recipient_devices', { recipient, registeredDevices: entries.length });
   if (!entries.length) return;
 
@@ -192,13 +192,13 @@ async function notifyOtherRole(sender, recipient, title, body, kind, preferenceK
   if (!ROLES.has(sender) || !ROLES.has(recipient) || sender === recipient) return;
   return notifyRole(recipient,title,body,kind,preferenceKey);
 }
-async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
+async function notifyRole(recipient,title,body,kind,preferenceKey=kind,neutral=false) {
   if (!ROLES.has(recipient)) return {status:'invalid_recipient'};
   if (!PUSH_EVENTS.has(preferenceKey)) return {status:'invalid_preference'};
   const preference=await getDatabase().ref(PUSH_PREF_PATH+'/'+recipient+'/'+preferenceKey).get();
   if (preference.val() === false) { logger.info('test_push_preference_disabled',{recipient,preferenceKey}); return {status:'disabled'}; }
   const snapshot = await getDatabase().ref(`pushDevices/${ROOM}/${recipient}`).get();
-  const devices = Object.entries(snapshot.val() || {}).filter(([, value]) => typeof value?.token === 'string');
+  const devices = Object.entries(snapshot.val() || {}).filter(([, value]) => typeof value?.token === 'string' && (value.discretion !== true || neutral === true));
   logger.info('test_push_device_count',{kind,recipient,count:devices.length});
   if (!devices.length) { logger.info('test_push_no_devices',{kind,recipient}); return {status:'no_devices'}; }
   const selected = devices.slice(0, 500);
@@ -206,13 +206,15 @@ async function notifyRole(recipient,title,body,kind,preferenceKey=kind) {
     tokens: selected.map(([, value]) => value.token),
     data: {
       recipient,
-      title: String(title).slice(0, 100),
-      body: String(body).slice(0, 220),
+      title: neutral === true ? 'Dominion TEST' : String(title).slice(0, 100),
+      body: neutral === true ? 'Neue Aktivität' : String(body).slice(0, 220),
       kind,
+      neutral: neutral === true ? 'true' : 'false',
+      issuedAt: String(Date.now()),
       url: 'https://jnilats33.github.io/Dominion-Test/',
     },
-    android: { priority: 'high' },
-      webpush: { fcmOptions: { link: 'https://jnilats33.github.io/Dominion-Test/' } },
+    android: { priority: 'high', ...(neutral === true ? {ttl:60000} : {}) },
+      webpush: { ...(neutral === true ? {headers:{TTL:'60'}} : {}), fcmOptions: { link: 'https://jnilats33.github.io/Dominion-Test/' } },
   });
   const invalid = [];
   response.responses.forEach((result, index) => {
@@ -410,7 +412,8 @@ function reminderCandidates(room,now,diagnose=false){
         for(const recipient of recipients.filter(r=>ROLES.has(r))){
           const identity=task?item.id:(item.groupId||item.id);
           const key=createHash('sha256').update(JSON.stringify([kind,identity,at,offset,recipient])).digest('hex');
-          result.set(key,{key,kind,recipient,at,due,title:String(item.title||''),id:item.id});
+          const previous=result.get(key);
+          result.set(key,{key,kind,recipient,at,due,title:String(item.title||''),id:item.id,neutral:item.discreet===false&&(!previous||previous.neutral===true)});
         }
       }
     }
@@ -425,11 +428,12 @@ exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Eur
     logger.info('test_reminder_candidate',{id:candidate.id,kind:candidate.kind,recipient:candidate.recipient,due:candidate.due});
     // Recheck current item and recipient before claiming a delivery.
     const current=(await roomRef.get()).val()||{};
-    if(!reminderCandidates(current,Date.now()).some(x=>x.key===candidate.key)){logger.info('test_reminder_skipped',{id:candidate.id,reason:'recheck',due:candidate.due});continue;}
+    const fresh=reminderCandidates(current,Date.now()).find(x=>x.key===candidate.key);
+    if(!fresh){logger.info('test_reminder_skipped',{id:candidate.id,reason:'recheck',due:candidate.due});continue;}
     const claim=await ledger.child(candidate.key).transaction(v=>v==null?{claimedAt:now}:undefined);
     if(!claim.committed){logger.info('test_reminder_skipped',{id:candidate.id,reason:'already_claimed',due:candidate.due});continue;}
     try{
-      const outcome=await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',candidate.title,candidate.kind);
+      const outcome=await notifyRole(candidate.recipient,candidate.kind==='taskReminder'?'Aufgabenerinnerung':'Terminerinnerung',fresh.title,fresh.kind,fresh.kind,fresh.neutral===true);
       await ledger.child(candidate.key).update({outcome,finishedAt:Date.now()});
       logger.info('test_reminder_outcome',{key:candidate.key,...outcome});
     }catch(error){
