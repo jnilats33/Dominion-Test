@@ -130,7 +130,30 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
   }
   return Object.freeze(results);
  }
- return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal,scanNativeRecovery});
+ // Only an authoritative room snapshot may be used for reconciliation.
+ function reconcileTaskRecovery(results,room){
+  current();
+  if(!Array.isArray(results)||!Array.isArray(room?.mgmt?.aufgaben))throw Error('Aufgabenbestand nicht bestätigt.');
+  const tasks=room.mgmt.aufgaben;
+  return Object.freeze(results.map(entry=>{
+   const matches=[];
+   for(const task of tasks){
+    const attachments=task?.attachments;
+    if(attachments==null)continue;
+    if(typeof attachments!=='object'||Array.isArray(attachments))throw Error('Ungültiger Anhangsbestand.');
+    if(Object.prototype.hasOwnProperty.call(attachments,entry.id)){
+     const ref=attachments[entry.id];
+     if(ref?.id!==entry.id||ref?.kind!==entry.kind)throw Error('Widersprüchliche Dateireferenz.');
+     matches.push(task.id);
+    }
+   }
+   const disposition=matches.length>1?'conflict':matches.length===1?
+    (entry.storageStatus==='present'?'linked':'linked-unverified'):
+    (entry.storageStatus==='present'?'unlinked':entry.storageStatus==='absent'?'missing':'unknown');
+   return Object.freeze({...entry,disposition});
+  }));
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal,scanNativeRecovery,reconcileTaskRecovery});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
