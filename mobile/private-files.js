@@ -77,7 +77,18 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
    }
   });
  }
- return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal});
+ // Android WebView persistence only; no browser fallback.
+ function nativeRecoveryJournal(){
+  if(root.Capacitor?.isNativePlatform?.()!==true || root.Capacitor?.getPlatform?.()!=='android')
+   throw Error('Android-Wiederherstellungsspeicher nicht verfügbar.');
+  const storage=root.localStorage;
+  if(!storage)throw Error('Wiederherstellungsspeicher nicht verfügbar.');
+  return recoveryJournal({
+   get:key=>storage.getItem(key),
+   set:(key,value)=>storage.setItem(key,value)
+  });
+ }
+ return Object.freeze({upload,download,prepareUpload,inspectUpload,recoveryJournal,nativeRecoveryJournal});
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createPrivateFiles;
 else root.createDominionPrivateFiles=createPrivateFiles;
