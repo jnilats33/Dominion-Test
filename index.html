@@ -6655,7 +6655,7 @@
       const button=document.getElementById('task-classification-toggle');
       if(!button || button.disabled || taskCreationPending)return;
       const task=editingTaskId && appState.mgmt.aufgaben.find(t=>t.id===editingTaskId);
-      if(editingTaskId ? (!task || task.status!=='open' || !canChangeEntry('aufgaben','edit',task) || (currentRole!=='Master' && task.masterLocked)) : (currentRole!=='Master' && !hasPermission('aufgaben','add')))return;
+      if(editingTaskId ? (!task || task.status!=='open' || !canChangeEntry('aufgaben','edit',task) || (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && task.masterLocked)) : (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','add')))return;
       taskClassificationDraft=taskClassificationDraft==='discreet'?'neutral':'discreet';
       renderTaskClassificationDraft();
     }
@@ -6701,9 +6701,9 @@
       if (taskId) {
         const task = appState.mgmt.aufgaben.find(t => t.id === taskId);
         if (!task || task.status !== 'open' || !canChangeEntry('aufgaben','edit',task) ||
-            (role !== 'Master' && task.masterLocked))
+            (!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE) && task.masterLocked))
           throw Error('Keine Bearbeitungsberechtigung.');
-      } else if (role !== 'Master' && !hasPermission('aufgaben','add')) {
+      } else if (!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','add')) {
         throw Error('Keine Berechtigung zum Anlegen.');
       }
       const selected = Array.from(files || []).map(file => ({
@@ -6727,9 +6727,9 @@
         if (taskId) {
           const task = appState.mgmt.aufgaben.find(t => t.id === taskId);
           if (!task || task.status !== 'open' || !canChangeEntry('aufgaben','edit',task) ||
-              (role !== 'Master' && task.masterLocked))
+              (!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE) && task.masterLocked))
             throw Error('Keine Bearbeitungsberechtigung.');
-        } else if (role !== 'Master' && !hasPermission('aufgaben','add')) {
+        } else if (!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','add')) {
           throw Error('Keine Berechtigung zum Anlegen.');
         }
       }
