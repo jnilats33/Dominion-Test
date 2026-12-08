@@ -6,7 +6,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 Push-Location $mobile
 try {
     New-Item -ItemType Directory -Force www | Out-Null
-    foreach ($file in @("index.html","rule-tree.js","firebase-messaging-sw.js")) {
+    foreach ($file in @("index.html","rule-tree.js","role-identity.js","firebase-messaging-sw.js")) {
         Copy-Item (Join-Path $repo $file) ".\www\$file" -Force
     }
     Copy-Item (Join-Path $mobile "native-version.js") ".\www\native-version.js" -Force
