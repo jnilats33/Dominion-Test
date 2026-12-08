@@ -6181,7 +6181,7 @@
       document.getElementById('cal-end-time').value = '';
       calendarConflictMessage('');
       calendarDefaultEnd();
-      document.getElementById('cal-owner').value = currentRole === 'Daisy' ? 'Daisy' : 'Master';
+      document.getElementById('cal-owner').value = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) ? 'Daisy' : 'Master';
       document.getElementById('cal-owner').disabled = false;
       document.getElementById('cal-points-plus').value = '0';
       document.getElementById('cal-points-minus').value = '0';
