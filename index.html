@@ -6957,6 +6957,7 @@
       const title = document.getElementById('task-title').value.trim();
       const desc = document.getElementById('task-desc').value.trim();
       const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
+      if(!assignee)return showToast('Bitte eine gültige zuständige Rolle auswählen.','error');
       const kind = currentRole === 'Daisy' || assignee === 'Master' ? 'personal' : document.getElementById('task-kind').value;
       const deadline = document.getElementById('task-deadline').value;
       const reminders = readReminderEditor('task'); const reminderMinutes = reminders.enabled ? reminders.offsets[0] : null;
