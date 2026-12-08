@@ -816,7 +816,7 @@
         <div class="glass-card rounded-2xl p-5">
           <h2 class="font-display text-lg font-bold text-[#e5b55c]">Profil</h2>
           <p class="text-xs text-slate-400 mb-4">Persönlicher Bereich</p>
-          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('Master')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Master</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('Daisy')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 2</button></div>
+          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('role1')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Master</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('role2')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 2</button></div>
           <div id="profile-subtabs" role="tablist" aria-label="Profilbereiche" class="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-800">
             <button type="button" role="tab" aria-selected="true" aria-controls="profile-panel-basis" id="profile-tab-basis" data-profile-tab="basis" onclick="openProfileSection('basis')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap gold-gradient">👤 Profil</button>
             <button type="button" role="tab" aria-selected="false" aria-controls="profile-panel-vorlieben" id="profile-tab-vorlieben" data-profile-tab="vorlieben" onclick="openProfileSection('vorlieben')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap bg-white/5 text-slate-300">♡ Neigungen/Vorlieben</button>
@@ -4532,6 +4532,7 @@
     }
     window.addEventListener('beforeunload',e=>{if(profileDraft && JSON.stringify(profileDraft)!==JSON.stringify(profilePreview)){e.preventDefault();e.returnValue='';}});
     function selectProfilePerson(role) {
+      role=window.DominionRoleIdentity.legacyRole(role);
       if (!currentRole || !['Master','Daisy'].includes(role) || role===profilePerson || !profileCanLeave()) return;
       profilePerson=role; renderProfileStructure();
     }
