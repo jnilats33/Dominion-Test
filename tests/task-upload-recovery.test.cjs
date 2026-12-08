@@ -596,3 +596,14 @@ test('neutral navigation rechecks target and session before delayed scroll',()=>
  ctx.jumpToTarget('aufgaben',null,'x');queue.shift()();assert.equal(scrolls,1);
  const c=source.indexOf('async function restoreWithdrawnTask(');assert.ok(c>=0);assert.match(source.slice(c,c+150),/if\(discretionEnabled\(\)\)return;/);
 });
+
+test('activity dashboard applies discretion before limiting and counting',()=>{
+ const a=source.indexOf('const visibleFeed = rawFeed.filter'),b=source.indexOf('const feedContainer',a);assert.ok(a>=0&&b>a);
+ const rawFeed=[{actorRole:'Master',discreet:true},{actorRole:'Master',discreet:true},{actorRole:'Daisy',discreet:false},{actorRole:'Master',discreet:false}];
+ const before=JSON.stringify(rawFeed),badge={};let enabled=true;
+ const ctx={rawFeed,currentRole:'Master',limit:2,selectedActors:{Master:true,Daisy:true},activityVisibleInDiscretion:i=>!enabled||i.discreet===false,isActivityVisibleForDaisy:()=>true,isActivityStreamEventEnabled:()=>true,document:{getElementById:()=>badge}};
+ vm.createContext(ctx);const run=()=>vm.runInContext('{'+source.slice(a,b)+';feedItems.map(i=>i.discreet)}',ctx);
+ assert.equal(JSON.stringify(run()),'[false,false]');assert.equal(badge.textContent,'2 Einträge');
+ ctx.selectedActors.Daisy=false;assert.equal(JSON.stringify(run()),'[false]');assert.equal(badge.textContent,'1 Einträge');
+ enabled=false;assert.equal(JSON.stringify(run()),'[true,true]');assert.equal(JSON.stringify(rawFeed),before);
+});
