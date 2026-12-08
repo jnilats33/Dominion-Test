@@ -5861,7 +5861,7 @@
               <div class="text-xs text-slate-400 mt-1">📅 ${calendarRangeLabel(ev)}</div>${ownerRole === 'Daisy' && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0))) || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0)))) ? `<div class="text-xs mt-1 ${ev.confirmed ? 'text-emerald-300' : 'text-amber-300'}">${ev.confirmed ? ('✓ ' + (ev.confirmOutcome === 'unfulfilled' ? 'Nicht erfüllt' : 'Erfüllt')) : '⏳ Vorgemerkt'}: +${ev.pointsPlus != null ? ev.pointsPlus : Math.max(0,Number(ev.points || 0))} / −${ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0))} Punkte</div>` : ''}
             </div>
             <div class="flex flex-wrap gap-1.5 w-full sm:w-auto sm:justify-end min-w-0">
-              ${currentRole === 'Master' && ownerRole === 'Daisy' && !ev.confirmed && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0,Number(ev.points || 0))) > 0 || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0))) > 0) ? `<button onclick="confirmCalendarEvent('${ev.id}','fulfilled')" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs" title="Termin erfüllt">✓ Erfüllt</button><button onclick="confirmCalendarEvent('${ev.id}','unfulfilled')" class="p-2 rounded-lg bg-rose-500/15 text-rose-300 text-xs" title="Termin nicht erfüllt">✕ Nicht erfüllt</button>` : ''}
+              ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && ownerRole === 'Daisy' && !ev.confirmed && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0,Number(ev.points || 0))) > 0 || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0))) > 0) ? `<button onclick="confirmCalendarEvent('${ev.id}','fulfilled')" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs" title="Termin erfüllt">✓ Erfüllt</button><button onclick="confirmCalendarEvent('${ev.id}','unfulfilled')" class="p-2 rounded-lg bg-rose-500/15 text-rose-300 text-xs" title="Termin nicht erfüllt">✕ Nicht erfüllt</button>` : ''}
               ${canChangeEntry('kalender','edit',ev) ? `<button onclick="editCalendarEvent('${ev.id}')" class="p-2 rounded-lg bg-slate-700/50 text-slate-200 text-xs" title="Termin bearbeiten">✎</button>` : ''}
               ${canChangeEntry('kalender','delete',ev) ? `<button onclick="deleteCalendarEvent('${ev.id}')" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 text-xs transition">🗑️</button>` : ''}
             </div>
@@ -6222,7 +6222,7 @@
       if(await commitCalendar(data,ev,pair)){closeCalendarDialog();showToast('Termin aktualisiert.');}
     }
     function confirmCalendarEvent(id, outcome) {
-      if (currentRole !== 'Master' || !['fulfilled','unfulfilled'].includes(outcome)) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !['fulfilled','unfulfilled'].includes(outcome)) return;
       const ev = appState.kalender.find(x => x.id === id);
       if (!calendarVisibleForDirectAccess(ev) || ev.owner !== 'Daisy' || ev.confirmed) return;
       if (!calendarHasEnded(ev)) { showToast('Der Termin ist noch nicht beendet.', 'error'); return; }
