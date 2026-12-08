@@ -3983,7 +3983,8 @@
     }
 
     function jumpToTarget(tabId, subCategory = null, itemId = null) {
-      if(discretionEnabled()&&(!window.DominionDiscretion.visibleArea(tabId,true)||itemId))return;
+      const targetAllowed=()=>!discretionEnabled() || (window.DominionDiscretion.visibleArea(tabId,true) && (!itemId || activityVisibleInDiscretion({targetTab:tabId,targetItemId:itemId,actorRole:currentRole,discreet:false})));
+      if(!targetAllowed())return;
       const jumpEpoch=discretionSessionEpoch;
       if (currentRole === 'Daisy') {
         if (tabId === 'verwaltung' && subCategory) {
@@ -4011,7 +4012,7 @@
       switchTab(tabId);
 
       setTimeout(() => {
-        if(jumpEpoch!==discretionSessionEpoch||activeTab!==tabId||discretionEnabled())return;
+        if(jumpEpoch!==discretionSessionEpoch||activeTab!==tabId||!targetAllowed())return;
         if (itemId) {
           const el = document.getElementById((tabId==='aufgaben'?'task-card-':'item-') + itemId);
           if (el) {
@@ -7204,6 +7205,7 @@
       finally { taskClosurePending = false; }
     }
     async function restoreWithdrawnTask(id) {
+      if(discretionEnabled())return;
       if (currentRole !== 'Master' || testAuthRole !== 'Master' || !testAuthUser || taskClosurePending ||
           location.hostname !== 'jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !firebaseDbRef || !productionRoomLoaded ||
