@@ -7553,7 +7553,7 @@
         row.redemption.status !== 'completed');
     }
     async function closeRedemption(id) {
-      if (currentRole !== 'Master' || !testAuthUser || testAuthRole !== 'Master' ||
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
           !lastRemoteState || redemptionClosing ||
           pendingCollectionWrites.has('rewardLedger') ||
