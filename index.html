@@ -6183,6 +6183,22 @@
       shoppingClassificationDraft=shoppingClassificationDraft==='discreet'?'neutral':'discreet';
       renderShoppingClassificationDraft();
     }
+    function shoppingClassificationControl(item) {
+      if(!DISCRETION_UI_READY || !window.DominionDiscretion)return '';
+      const discreet=item.discreet!==false, label=discreet?'Diskreter Artikel':'Neutraler Artikel';
+      const icon=taskClassificationIcon(discreet);
+      if(discretionEnabled() || !canChangeEntry('einkauf','edit',item))return '<span role="img" aria-label="'+label+'" title="'+label+'">'+icon+'</span>';
+      return '<button type="button" data-shop-classification="'+escapeHtml(item.id)+'" aria-label="'+label+' – Klassifizierung ändern" aria-pressed="'+discreet+'" class="p-2 text-slate-400" onclick="toggleShoppingItemClassification(this.dataset.shopClassification)">'+icon+'</button>';
+    }
+    function toggleShoppingItemClassification(id) {
+      if(!DISCRETION_UI_READY || !window.DominionDiscretion || discretionEnabled())return;
+      const item=appState.einkauf.find(i=>i.id===id);
+      if(!item || !canChangeEntry('einkauf','edit',item))return;
+      Object.assign(item,window.DominionDiscretion.taskClassificationValues(item.discreet===false?'discreet':'neutral'));
+      item.lastEditedBy=currentRole;
+      persistState();
+      refreshAllUI();
+    }
     function renderEinkauf() {
       renderShoppingClassificationDraft();
       const canAdd = hasPermission('einkauf', 'add');
@@ -6209,6 +6225,7 @@
               ${item.note ? `<div class="text-[11px] text-slate-400">${escapeHtml(item.note)}</div>` : ''}
             </div>
           </div>
+          ${shoppingClassificationControl(item)}
           ${canChangeEntry('einkauf','delete',item) ? `<button onclick="deleteShoppingItem('${item.id}')" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 text-xs">🗑️</button>` : ''}
         </div>
       `).join('');
