@@ -438,3 +438,19 @@ test('shopping reclassification preserves article data and respects permission a
  enabled=false;ctx.toggleShoppingItemClassification(item.id);assert.equal(item.discreet,true);assert.equal(saves,2);
  for(const key of Object.keys(original))assert.equal(item[key],original[key]);
 });
+
+test('shopping creation persists selected classification and resets draft',()=>{
+ const fields={'shop-name':{value:'Milk'},'shop-note':{value:'2'}};
+ let enabled=false,allowed=true,saves=0;
+ const ctx={DISCRETION_UI_READY:true,window:{DominionDiscretion:{taskClassificationValues:c=>({discreet:c==='discreet'})}},shoppingClassificationDraft:'discreet',appState:{einkauf:[]},currentRole:'Master',discretionEnabled:()=>enabled,hasPermission:()=>allowed,document:{getElementById:id=>fields[id]},logActivity:()=>{},persistState:()=>saves++,refreshAllUI:()=>{}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function addShoppingItem()'),b=source.indexOf('function toggleShoppingItem(id)',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const add=(choice,mode)=>{ctx.shoppingClassificationDraft=choice;enabled=mode;fields['shop-name'].value='Milk';fields['shop-note'].value='2';ctx.addShoppingItem();};
+ add('discreet',false);assert.equal(ctx.appState.einkauf[0].discreet,true);
+ add('neutral',false);assert.equal(ctx.appState.einkauf[0].discreet,false);
+ add('discreet',true);assert.equal(ctx.appState.einkauf[0].discreet,false);
+ assert.equal(ctx.shoppingClassificationDraft,'discreet');assert.equal(fields['shop-name'].value,'');assert.equal(fields['shop-note'].value,'');
+ assert.equal(ctx.appState.einkauf[0].note,'2');assert.equal(ctx.appState.einkauf[0].done,false);
+ allowed=false;add('neutral',false);assert.equal(saves,3);assert.equal(ctx.appState.einkauf.length,3);
+});
