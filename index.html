@@ -5643,9 +5643,8 @@
     }
 
     function getEventOwnerRole(ev) {
-      if (ev.owner === 'Master' || ev.owner === 'Daisy') return ev.owner;
-      if (ev.createdBy === 'Master' || ev.createdBy === 'Daisy') return ev.createdBy;
-      return 'Master';
+      const identity=window.DominionRoleIdentity;
+      return identity.legacyRole(ev.owner)||identity.legacyRole(ev.createdBy)||identity.legacyRole(identity.ROLE_ONE);
     }
 
     function setCalendarFilter(role) {
