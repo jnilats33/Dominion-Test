@@ -4201,7 +4201,7 @@
       const permissions = appState.permissions?.[category];
       if (!permissions || !permissions.visible) return false;
       // Unknown authorship is treated as foreign; never infer from assignee or owner.
-      const own = entry.createdBy === currentRole;
+      const own = sameKnownRole(entry.createdBy,currentRole);
       const field = action + (own ? 'Own' : 'Others');
       return typeof permissions[field] === 'boolean' ? permissions[field] : !!permissions[action];
     }
