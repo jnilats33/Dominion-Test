@@ -420,7 +420,7 @@ test('calendar render projections exclude hidden events and task deadlines befor
  const ctx={appState,calFilterRole:'all',currentRole:'Master',discretionEnabled:()=>true,getEventOwnerRole:e=>e.owner,taskStatus:()=> 'open',hasPermission:()=>true};
  ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
- {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
+ {const start=source.indexOf('function sameKnownRole(left,right)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
  const a=source.indexOf('const roleFilteredEvents ='),b=source.indexOf('// Render Visual Month Grid',a);
  assert.ok(a>=0&&b>a);
  const project=()=>vm.runInContext('(()=>{'+source.slice(a,b)+';return [roleFilteredEvents.map(e=>e.id),calendarTasks.map(e=>e.id)];})()',ctx);
