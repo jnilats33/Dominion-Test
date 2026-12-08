@@ -3,9 +3,9 @@
 const identity=typeof module==='object'&&module.exports?require('../role-identity.js'):root.DominionRoleIdentity;
 function createStore({database,channel,session,model}){
  if(!['test','production'].includes(channel))throw Error('Ungültiger Kanal.');
- function current(){const s=session();if(!s?.uid||(!identity || identity.legacyRole(s.role)!==s.role))throw Error('Anmeldung erforderlich.');return s;}
+ function current(){const s=session();if(!s?.uid||(!identity || s.role==null || identity.legacyRole(s.role)!==s.role))throw Error('Anmeldung erforderlich.');return s;}
  function check(s){const n=current();if(n.uid!==s.uid||n.role!==s.role)throw Error('Anmeldung geändert.');}
- function ref(role){if((!identity || identity.legacyRole(role)!==role))throw Error('Ungültige Rolle.');return database.ref('privateProfileImages').child(channel).child(role);}
+ function ref(role){if((!identity || role==null || identity.legacyRole(role)!==role))throw Error('Ungültige Rolle.');return database.ref('privateProfileImages').child(channel).child(role);}
  async function read(role){const s=current(),snap=await ref(role).once('value');check(s);return model.normalize(snap.val());}
  async function change(transform){
   const s=current();
