@@ -453,13 +453,13 @@ exports.notifyTestRuleApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmtApp
   for(const a of Object.values(event.data.after.val()||{}).filter(Boolean)){
     if(a.category!=='regeln'||typeof a.id!=='string')continue;
     const author=a.submittedBy||a.history?.[0]?.role||a.item?.createdBy;
-    if(author!=='Daisy')continue;
+    if(author!==ROLE_TWO)continue;
     const old=before.get(a.id);
     if(old?.status===a.status)continue;
     const title=String(a.item?.title||'Regel');
-    if(a.status==='pending')await notifyRole('Master','Regelvorschlag zur Prüfung',title,'rules');
+    if(a.status==='pending')await notifyRole(ROLE_ONE,'Regelvorschlag zur Prüfung',title,'rules');
     else if(['approved','rejected','revision'].includes(a.status)&&old?.status==='pending')
-      await notifyRole('Daisy',({approved:'Regelvorschlag freigegeben',rejected:'Regelvorschlag abgelehnt',revision:'Regelvorschlag: Nachbesserung'})[a.status],title,'rules');
+      await notifyRole(ROLE_TWO,({approved:'Regelvorschlag freigegeben',rejected:'Regelvorschlag abgelehnt',revision:'Regelvorschlag: Nachbesserung'})[a.status],title,'rules');
   }
 });
 
@@ -470,13 +470,13 @@ exports.notifyTestCatalogApplications = onValueWritten({ref:`/rooms/${ROOM}/mgmt
     const kind=a.category==='strafen'?'penalty':a.category==='belohnungen'?'rewards':null;
     if(!kind||typeof a.id!=='string')continue;
     const author=a.submittedBy||a.history?.[0]?.role||a.item?.createdBy;
-    if(author!=='Daisy')continue;
+    if(author!==ROLE_TWO)continue;
     const old=before.get(a.id);
     if(old?.status===a.status)continue;
     const label=kind==='penalty'?'Strafantrag':'Belohnungsantrag';
-    if(a.status==='pending')await notifyRole('Master',label,'Neuer Antrag zur Prüfung',kind);
+    if(a.status==='pending')await notifyRole(ROLE_ONE,label,'Neuer Antrag zur Prüfung',kind);
     else if(['approved','rejected','revision'].includes(a.status)&&old?.status==='pending')
-      await notifyRole('Daisy',label,({approved:'Antrag freigegeben',rejected:'Antrag abgelehnt',revision:'Nachbesserung erforderlich'})[a.status],kind);
+      await notifyRole(ROLE_TWO,label,({approved:'Antrag freigegeben',rejected:'Antrag abgelehnt',revision:'Nachbesserung erforderlich'})[a.status],kind);
   }
 });
 
