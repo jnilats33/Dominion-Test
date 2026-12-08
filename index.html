@@ -2124,7 +2124,7 @@
       panel.appendChild(close);
       // TEST-only read-only preview for recovering the missing Push-Test 4 task.
       if (productionSyncConflict && firebaseDbRef && testAuthUser &&
-          testAuthRole === 'Master' && currentRole === 'Master' &&
+          sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
           location.hostname === 'jnilats33.github.io' &&
           location.pathname.startsWith('/Dominion-Test/') &&
           firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM) {
@@ -2181,7 +2181,7 @@
         panel.appendChild(preview);
       }
       if (productionSyncConflict && firebaseDbRef && testAuthUser &&
-          testAuthRole === 'Master' && currentRole === 'Master' &&
+          sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
           location.hostname === 'jnilats33.github.io' &&
           location.pathname.startsWith('/Dominion-Test/') &&
           firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM) {
@@ -2198,7 +2198,7 @@
         panel.appendChild(restore);
       }
       if (productionSyncConflict && firebaseDbRef && testAuthUser &&
-          testAuthRole === 'Master' && currentRole === 'Master' &&
+          sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
           location.hostname === 'jnilats33.github.io' &&
           location.pathname.startsWith('/Dominion-Test/') &&
           firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM) {
@@ -2508,7 +2508,7 @@
         panel.appendChild(audit);
       }
       if (productionSyncConflict && firebaseDbRef && testAuthUser &&
-          testAuthRole === 'Master' && currentRole === 'Master' &&
+          sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
           location.hostname === 'jnilats33.github.io' &&
           location.pathname.startsWith('/Dominion-Test/') &&
           firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM) {
@@ -2641,7 +2641,7 @@
             // TEST-only final guard: compare fresh server state with the
             // preserved local draft before discarding anything locally.
             if (!productionSyncConflict || !testAuthUser ||
-                testAuthRole !== 'Master' || currentRole !== 'Master' ||
+                !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ||
                 location.hostname !== 'jnilats33.github.io' ||
                 !location.pathname.startsWith('/Dominion-Test/') ||
                 firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM)
