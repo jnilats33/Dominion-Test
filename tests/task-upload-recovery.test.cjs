@@ -669,3 +669,15 @@ test('saving other profile fields preserves original avatar in session preview',
  ctx.startProfileEdit();assert.notEqual(ctx.profileDraft,preview);ctx.profileDraft.note='after';ctx.finishProfileEdit(true);
  assert.equal(ctx.profilePreview.avatar.value,'original-avatar');assert.equal(ctx.profilePreview.note,'after');assert.equal(ctx.profileDraft,null);assert.equal(preview.note,'before');
 });
+
+
+test('profile avatar source masks custom images and restores original without mutation',()=>{
+ let enabled=false;const custom={avatar:{value:'data:image/jpeg;base64,example'}},preset={avatar:{value:'a2'}},empty={};
+ const before=JSON.stringify([custom,preset,empty]);
+ const ctx={discretionEnabled:()=>enabled,avatarGraphic:v=>'graphic:'+v,avatarGroup:()=> 'a'};
+ vm.createContext(ctx);const a=source.indexOf('function profileAvatarSrc('),b=source.indexOf('function openHeaderProfile(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const render=()=>[custom,preset,empty].map(x=>ctx.profileAvatarSrc(x));
+ assert.deepEqual(render(),['data:image/jpeg;base64,example','graphic:a2','graphic:a0']);
+ enabled=true;assert.deepEqual(render(),['graphic:n0','graphic:n0','graphic:n0']);
+ enabled=false;assert.deepEqual(render(),['data:image/jpeg;base64,example','graphic:a2','graphic:a0']);assert.equal(JSON.stringify([custom,preset,empty]),before);
+});
