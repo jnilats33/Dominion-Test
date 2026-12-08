@@ -921,3 +921,20 @@ test('presence diagnostic uses neutral identities while retaining legacy databas
   ctx.testAuthRole='role1';ctx.location.pathname='/Dominion/';await ctx.runPresenceSecurityTest();assert.deepEqual(paths,[]);
  }
 });
+
+
+test('development tools require authenticated role one and isolated TEST context',()=>{
+ const a=source.indexOf('function developmentToolsAllowed()'),b=source.indexOf('function renderDevelopmentPanel()',a);
+ const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const room='dominion-test-20261114-isolated';
+ const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false};
+ const ctx={...baseline};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+source.slice(a,b),ctx);
+ for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
+  Object.assign(ctx,baseline,{currentRole,testAuthRole});
+  assert.equal(ctx.developmentToolsAllowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole));
+ }
+ for(const change of [{testAuthUser:null},{firebaseDbRef:null},{productionRoomLoaded:false},{productionSyncConflict:true},{firebaseRoomPathPending:'other'},{location:{hostname:'example.org',pathname:'/Dominion-Test/'}},{location:{hostname:'jnilats33.github.io',pathname:'/Dominion/'}}]){
+  Object.assign(ctx,baseline,change);assert.equal(ctx.developmentToolsAllowed(),false);
+ }
+});
