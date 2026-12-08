@@ -7129,7 +7129,7 @@
     function reportTask(id) {
       if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
-      if (!task || task.assignee !== 'Daisy' || task.taskKind === 'personal' || currentRole !== 'Daisy' || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
+      if (!task || getTaskAssigneeRole(task) !== 'Daisy' || task.taskKind === 'personal' || currentRole !== 'Daisy' || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
       processTaskDeadlines();
       const timestamp = Date.now();
       task.reportedAt = timestamp;
@@ -7140,7 +7140,7 @@
     function completeMasterTask(id) {
       if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
-      if (!task || (task.taskKind !== 'personal' && task.assignee !== 'Master') || task.status === 'done' || (currentRole !== 'Master' && (currentRole !== 'Daisy' || task.assignee !== 'Daisy' || !hasPermission('aufgaben', 'visible')))) return;
+      if (!task || (task.taskKind !== 'personal' && getTaskAssigneeRole(task) !== 'Master') || task.status === 'done' || (currentRole !== 'Master' && (currentRole !== 'Daisy' || getTaskAssigneeRole(task) !== 'Daisy' || !hasPermission('aufgaben', 'visible')))) return;
       task.status = 'done'; task.done = true; task.lastEditedBy = currentRole;
       (task.history ||= []).push({ event: 'Erledigt', at: Date.now() });
       persistState(); refreshAllUI();
@@ -7220,7 +7220,7 @@
           const related = row => typeof row?.id === 'string' && row.id.startsWith(prefix);
           const removed = ledger.filter(row => related(row) && (decision === 'withdraw' || (decision === 'rejected' && Number(row.amount)>0)));
           next.rewardLedger = ledger.filter(row => !removed.includes(row));
-          if (decision === 'done' && task.assignee === 'Daisy' && task.taskKind === 'reward' &&
+          if (decision === 'done' && getTaskAssigneeRole(task) === 'Daisy' && task.taskKind === 'reward' &&
               rewardAmount(task.plusPoints) && !next.rewardLedger.some(row => row.id === key) &&
               !(next.deletedRewardKeys || []).includes(key)) {
             next.rewardLedger.push({id:key,amount:rewardAmount(task.plusPoints),description:'Aufgabe erfüllt: '+task.title,timestamp,actorRole:'Master'});
