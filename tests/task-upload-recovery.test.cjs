@@ -660,3 +660,12 @@ test('profile avatar upload discards decoded image after discretion activation',
  vm.createContext(ctx);const a=source.indexOf('async function uploadProfileAvatar('),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  await ctx.uploadProfileAvatar({files:[{type:'image/png',size:10}],value:'selected'});assert.equal(draft.avatar.value,'original');assert.equal(revoked,1);
 });
+
+
+test('saving other profile fields preserves original avatar in session preview',()=>{
+ const original={value:'original-avatar'},preview={avatar:original,note:'before'};
+ const ctx={profilePreview:preview,profileDraft:null,profilePerson:'Master',currentRole:'Master',profileRenderKey:'',discretionEnabled:()=>true,renderProfileStructure:()=>{},showToast:()=>{},document:{getElementById:()=>({querySelectorAll:()=>[{reportValidity:()=>true}]})}};
+ vm.createContext(ctx);const a=source.indexOf('function startProfileEdit()'),b=source.indexOf("window.addEventListener('beforeunload'",a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.startProfileEdit();assert.notEqual(ctx.profileDraft,preview);ctx.profileDraft.note='after';ctx.finishProfileEdit(true);
+ assert.equal(ctx.profilePreview.avatar.value,'original-avatar');assert.equal(ctx.profilePreview.note,'after');assert.equal(ctx.profileDraft,null);assert.equal(preview.note,'before');
+});
