@@ -5844,7 +5844,7 @@
       const renderEvent = ev => {
         const ownerRole = getEventOwnerRole(ev);
         const ownerName = getDisplayName(ownerRole);
-        const isMasterEv = ownerRole === 'Master';
+        const isMasterEv = sameKnownRole(ownerRole,window.DominionRoleIdentity.ROLE_ONE);
         const pillClass = isMasterEv
           ? 'bg-[#c9973e]/15 text-[#e5b55c] border-[#c9973e]/30'
           : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
@@ -5858,10 +5858,10 @@
                 </span>
                 <span class="font-semibold text-sm text-white">${calendarClassificationIcon(ev)}${escapeHtml(ev.title)}${reminderBadge(ev)}${badgeMark("kalender",ev.id)}</span>${ev.location ? `<div class="text-xs text-slate-300 break-words">📍 ${escapeHtml(ev.location)}</div>` : ""}${ev.notes ? `<div class="text-xs text-slate-400 whitespace-pre-wrap break-words">${escapeHtml(ev.notes)}</div>` : ""}
               </div>
-              <div class="text-xs text-slate-400 mt-1">📅 ${calendarRangeLabel(ev)}</div>${ownerRole === 'Daisy' && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0))) || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0)))) ? `<div class="text-xs mt-1 ${ev.confirmed ? 'text-emerald-300' : 'text-amber-300'}">${ev.confirmed ? ('✓ ' + (ev.confirmOutcome === 'unfulfilled' ? 'Nicht erfüllt' : 'Erfüllt')) : '⏳ Vorgemerkt'}: +${ev.pointsPlus != null ? ev.pointsPlus : Math.max(0,Number(ev.points || 0))} / −${ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0))} Punkte</div>` : ''}
+              <div class="text-xs text-slate-400 mt-1">📅 ${calendarRangeLabel(ev)}</div>${sameKnownRole(ownerRole,window.DominionRoleIdentity.ROLE_TWO) && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0))) || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0)))) ? `<div class="text-xs mt-1 ${ev.confirmed ? 'text-emerald-300' : 'text-amber-300'}">${ev.confirmed ? ('✓ ' + (ev.confirmOutcome === 'unfulfilled' ? 'Nicht erfüllt' : 'Erfüllt')) : '⏳ Vorgemerkt'}: +${ev.pointsPlus != null ? ev.pointsPlus : Math.max(0,Number(ev.points || 0))} / −${ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0))} Punkte</div>` : ''}
             </div>
             <div class="flex flex-wrap gap-1.5 w-full sm:w-auto sm:justify-end min-w-0">
-              ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && ownerRole === 'Daisy' && !ev.confirmed && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0,Number(ev.points || 0))) > 0 || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0))) > 0) ? `<button onclick="confirmCalendarEvent('${ev.id}','fulfilled')" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs" title="Termin erfüllt">✓ Erfüllt</button><button onclick="confirmCalendarEvent('${ev.id}','unfulfilled')" class="p-2 rounded-lg bg-rose-500/15 text-rose-300 text-xs" title="Termin nicht erfüllt">✕ Nicht erfüllt</button>` : ''}
+              ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(ownerRole,window.DominionRoleIdentity.ROLE_TWO) && !ev.confirmed && ((ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0,Number(ev.points || 0))) > 0 || (ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0,-Number(ev.points || 0))) > 0) ? `<button onclick="confirmCalendarEvent('${ev.id}','fulfilled')" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs" title="Termin erfüllt">✓ Erfüllt</button><button onclick="confirmCalendarEvent('${ev.id}','unfulfilled')" class="p-2 rounded-lg bg-rose-500/15 text-rose-300 text-xs" title="Termin nicht erfüllt">✕ Nicht erfüllt</button>` : ''}
               ${canChangeEntry('kalender','edit',ev) ? `<button onclick="editCalendarEvent('${ev.id}')" class="p-2 rounded-lg bg-slate-700/50 text-slate-200 text-xs" title="Termin bearbeiten">✎</button>` : ''}
               ${canChangeEntry('kalender','delete',ev) ? `<button onclick="deleteCalendarEvent('${ev.id}')" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 text-xs transition">🗑️</button>` : ''}
             </div>
