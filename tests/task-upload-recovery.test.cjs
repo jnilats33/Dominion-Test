@@ -414,7 +414,9 @@ test('calendar render projections exclude hidden events and task deadlines befor
  const entries=[{id:'neutral',discreet:false,owner:'Master',assignee:'Master'},{id:'private',discreet:true,owner:'Master',assignee:'Master'},{id:'legacy',owner:'Daisy',assignee:'Daisy'}].map(e=>({...e,deadline:'2026-12-09T12:00:00Z'}));
  const appState={kalender:entries,mgmt:{aufgaben:entries}},before=JSON.stringify(appState);
  const ctx={appState,calFilterRole:'all',currentRole:'Master',discretionEnabled:()=>true,getEventOwnerRole:e=>e.owner,taskStatus:()=> 'open',hasPermission:()=>true};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
  const a=source.indexOf('const roleFilteredEvents ='),b=source.indexOf('// Render Visual Month Grid',a);
  assert.ok(a>=0&&b>a);
  const project=()=>vm.runInContext('(()=>{'+source.slice(a,b)+';return [roleFilteredEvents.map(e=>e.id),calendarTasks.map(e=>e.id)];})()',ctx);
@@ -514,7 +516,9 @@ test('dashboard today renders only visible titles times and counts',()=>{
  const appState={kalender:events,mgmt:{aufgaben:tasks}},before=JSON.stringify(appState),fields={};
  let enabled=true;
  const ctx={appState,currentRole:'Master',discretionEnabled:()=>enabled,calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,calendarCoversDate:()=>true,getEventOwnerRole:()=> 'Master',taskStatus:()=> 'open',escapeHtml:String,getDisplayName:String,document:{getElementById:id=>fields[id]||(fields[id]={})}};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
  const a=source.indexOf('function renderDashboardToday()'),b=source.indexOf('function formatAudioDuration(',a);
  assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const render=()=>{ctx.renderDashboardToday();return fields['dash-today-items'].innerHTML;};
@@ -543,7 +547,9 @@ test('upcoming dashboard filters before limiting and restores normal entries',()
  const appState={kalender:events,mgmt:{aufgaben:tasks}},before=JSON.stringify(appState);let enabled=true,filter='both';
  const fields={'dash-role-filter':{options:[{},{},{}]},'dash-upcoming-events':{}};
  const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},appState,currentRole:'Master',UPCOMING_FILTER_KEY:'test',localStorage:{getItem:()=>filter},document:{getElementById:id=>fields[id]},getDisplayName:String,escapeHtml:String,getEventOwnerRole:()=> 'Master',calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,discretionEnabled:()=>enabled,calendarHasEnded:()=>false,taskStatus:()=> 'open'};
- vm.createContext(ctx);const a=source.indexOf('function renderUpcomingDashboard()'),b=source.indexOf('function renderDashboardToday()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
+ vm.createContext(ctx);
+ {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}const a=source.indexOf('function renderUpcomingDashboard()'),b=source.indexOf('function renderDashboardToday()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const render=()=>{ctx.renderUpcomingDashboard();return fields['dash-upcoming-events'].innerHTML;};
  let html=render();assert.match(html,/NeutralEvent/);assert.match(html,/NeutralTask/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask/);
  enabled=false;html=render();assert.match(html,/LegacyTask/);assert.match(html,/PrivateEvent0/);assert.doesNotMatch(html,/NeutralEvent|NeutralTask/);assert.equal((html.match(/<button /g)||[]).length,5);
