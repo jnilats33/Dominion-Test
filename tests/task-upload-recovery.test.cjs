@@ -1162,7 +1162,7 @@ test('display names resolve legacy and neutral roles without mixing discretion m
     const neutral=one?(basics.neutralMasterName||'Person 1'):two?(basics.neutralDaisyName||'Person 2'):'';
     assert.equal(vm.runInContext('storedRoleName(role)',ctx),stored);
     assert.equal(vm.runInContext('neutralRoleName(role)',ctx),neutral);
-    assert.equal(vm.runInContext('getDisplayName(role)',ctx),enabled&&(one||two)?neutral:stored);
+    assert.equal(vm.runInContext('getDisplayName(role)',ctx),enabled?(one||two?neutral:'Unbekannte Person'):stored);
    }
   }
  }
