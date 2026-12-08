@@ -6800,7 +6800,7 @@
           roomRef && roomRef === firebaseDbRef && user && testAuthUser === user &&
           currentRole === role && testAuthRole === role && productionRoomLoaded &&
           !productionSyncConflict && task && task.status === 'open' &&
-          canChangeEntry('aufgaben','edit',task) && (role === 'Master' || !task.masterLocked);
+          canChangeEntry('aufgaben','edit',task) && (sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE) || !task.masterLocked);
       }
       if (!authorized()) throw Error('Aufgabenbearbeitung nicht autorisiert.');
       const committed = await new Promise((resolve,reject) => {
@@ -6931,7 +6931,7 @@
         lastRemoteRawState && sameRemoteValue(baseline.mgmt,lastRemoteRawState.mgmt) &&
         sameRemoteValue(baseline.mgmtCounters,lastRemoteRawState.mgmtCounters) &&
         sameRemoteValue(baseline.activityFeed,lastRemoteRawState.activityFeed) &&
-        (role==='Master'||(hasPermission('aufgaben','add')&&values.taskKind==='personal'));
+        (sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)||(hasPermission('aufgaben','add')&&values.taskKind==='personal'));
       if(!valid()||!draft.length)throw Error('Aufgabenanlage mit Anhängen nicht verfügbar.');
       const references=await transferTaskAttachmentBatch();
       if(!valid())throw Error('Aufgabenkontext geändert; Wiederherstellung bleibt erhalten.');
