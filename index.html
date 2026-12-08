@@ -6542,7 +6542,7 @@
           !sameRemoteValue(appState.rewardLedger, lastRemoteState.rewardLedger)) return false;
       const now = Date.now();
       const task = appState.mgmt.aufgaben.find(t =>
-        t.assignee === 'Daisy' && t.taskKind !== 'personal' &&
+        getTaskAssigneeRole(t) === 'Daisy' && t.taskKind !== 'personal' &&
         t.status === 'open' && t.deadline &&
         Number.isFinite(new Date(t.deadline).getTime()) &&
         now > new Date(t.deadline).getTime());
