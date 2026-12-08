@@ -4894,7 +4894,7 @@
       const prefs = getDashboardVisibility();
       for (const entry of DASHBOARD_VISIBLE_SECTIONS) {
         const el = document.getElementById('dashboard-section-' + entry.id);
-        if (el) el.classList.toggle('hidden', prefs[entry.id] === false || (entry.id === 'rewards' && currentRole === 'Daisy' && !hasPermission('rewards', 'visible')));
+        if (el) el.classList.toggle('hidden', prefs[entry.id] === false || (entry.id === 'rewards' && (discretionEnabled() || (currentRole === 'Daisy' && !hasPermission('rewards', 'visible')))));
       }
     }
     const DASHBOARD_ORDER_KEY = 'dominion_prod_dashboard_order_v1';
