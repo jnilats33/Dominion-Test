@@ -161,7 +161,9 @@ test('attachment edit rejects changed context on transaction retry',async()=>{
   firebaseDbRef:ref,productionRoomLoaded:true,productionSyncConflict:false,
   appState:{mgmt:{aufgaben:[task]}},canChangeEntry:()=>true,
   buildGuardedTaskAttachmentEdit:context.buildGuardedTaskAttachmentEdit};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  const a=source.indexOf('async function commitTaskAttachmentEdit(');
  const b=source.indexOf('// Only call after a successful server transaction',a);
  assert.ok(a>=0&&b>a);
