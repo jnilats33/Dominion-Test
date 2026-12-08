@@ -5078,7 +5078,7 @@
     }
     let mgmtReadReceiptPending = false;
     async function acknowledgeMgmtDecision(id) {
-      if (currentRole !== 'Daisy' || mgmtReadReceiptPending) return;
+      if (discretionEnabled() || currentRole !== 'Daisy' || mgmtReadReceiptPending) return;
       const a = (appState.mgmtApplications || []).find(x => x.id === id);
       if (!a || !isMgmtDecisionUnread(a)) return;
       if (location.hostname !== 'jnilats33.github.io' ||
@@ -5094,7 +5094,7 @@
         const decidedAt = Number(a.decidedAt || 0);
         const result = await new Promise((resolve,reject) => {
           firebaseDbRef.child('mgmtApplications').transaction(current => {
-            if (!Array.isArray(current)) return;
+            if (discretionEnabled() || !Array.isArray(current)) return;
             const entry = current.find(x => x && x.id === id);
             if (!entry || applicationAuthor(entry) !== 'Daisy' ||
                 !['approved','rejected'].includes(entry.status) ||
