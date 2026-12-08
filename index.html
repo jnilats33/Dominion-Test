@@ -3926,6 +3926,12 @@
       }
     }
 
+    // Historical free-text activity is not safe to infer from current item classification.
+    function activityVisibleInDiscretion(item) {
+      if (!discretionEnabled()) return true;
+      return false;
+    }
+
     function isActivityVisibleForDaisy(item) {
       if (!item) return false;
       const permKey = item.permissionKey || (item.targetTab === 'verwaltung' ? item.targetSubCategory : item.targetTab);
@@ -5159,6 +5165,7 @@
       const selectedActors = getActivityStreamRoleFilter();
       updateActivityStreamRoleButtons(selectedActors);
       const visibleFeed = rawFeed.filter(item =>
+        activityVisibleInDiscretion(item) &&
         (currentRole !== 'Daisy' || isActivityVisibleForDaisy(item)) &&
         isActivityStreamEventEnabled(item) &&
         (item.actorRole !== 'Master' && item.actorRole !== 'Daisy' || selectedActors[item.actorRole]));
