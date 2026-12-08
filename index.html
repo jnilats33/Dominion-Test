@@ -4956,7 +4956,7 @@
       const prefs = getDashboardVisibility();
       for (const entry of DASHBOARD_VISIBLE_SECTIONS) {
         const el = document.getElementById('dashboard-section-' + entry.id);
-        if (el) el.classList.toggle('hidden', prefs[entry.id] === false || (entry.id === 'rewards' && (discretionEnabled() || (currentRole === 'Daisy' && !hasPermission('rewards', 'visible')))));
+        if (el) el.classList.toggle('hidden', prefs[entry.id] === false || (entry.id === 'rewards' && (discretionEnabled() || (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !hasPermission('rewards', 'visible')))));
       }
     }
     const DASHBOARD_ORDER_KEY = 'dominion_prod_dashboard_order_v1';
@@ -5029,7 +5029,7 @@
       const box = document.getElementById('dashboard-visibility-options');
       if (!box) return;
       const prefs = getDashboardVisibility();
-      const entries = getDashboardOrder().map(id => DASHBOARD_VISIBLE_SECTIONS.find(x => x.id === id)).filter(entry => entry && (entry.id !== 'rewards' || currentRole === 'Master' || hasPermission('rewards','visible')));
+      const entries = getDashboardOrder().map(id => DASHBOARD_VISIBLE_SECTIONS.find(x => x.id === id)).filter(entry => entry && (entry.id !== 'rewards' || sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('rewards','visible')));
       box.innerHTML = '<p class="text-xs text-slate-400 mb-2">Reihenfolge am Griff ☰ verschieben oder die Pfeile verwenden. Die Häkchen steuern weiterhin die Sichtbarkeit.</p>' + entries.map((entry, index) => `
         <div data-dashboard-order-id="${entry.id}" draggable="true" ondragstart="dashboardDragStart(event,'${entry.id}')" ondragover="event.preventDefault()" ondrop="dashboardDrop(event,'${entry.id}')" ondragend="dashboardDragId=null" class="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-slate-800 px-2.5 py-2.5">
           <span title="Ziehen zum Sortieren" onpointerdown="dashboardHandlePointerDown(event,'${entry.id}')" onpointercancel="dashboardTouchStart=null" class="text-slate-400 select-none cursor-grab touch-none px-1 text-lg" aria-hidden="true">☰</span>
@@ -5078,14 +5078,14 @@
       const box = document.getElementById('dashboard-metric-visibility-options');
       if (!box) return;
       const prefs = getDashboardMetricVisibility();
-      box.innerHTML = DASHBOARD_METRIC_OPTIONS.filter(x => currentRole === 'Master' || hasPermission(x.id,'visible')).map(x =>
+      box.innerHTML = DASHBOARD_METRIC_OPTIONS.filter(x => sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission(x.id,'visible')).map(x =>
         `<label class="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] border border-slate-800 px-3 py-2 text-xs text-slate-200"><span>${x.label}</span><input type="checkbox" class="w-4 h-4 accent-amber-500" onchange="setDashboardMetricVisible('${x.id}',this.checked)" ${prefs[x.id] !== false ? 'checked' : ''}></label>`
       ).join('');
     }
     function updateDashboardMetricPermissions() {
       document.querySelectorAll('#dashboard-metrics-grid [data-dashboard-permission]').forEach(tile => {
         const category = tile.getAttribute('data-dashboard-permission');
-        const permitted = currentRole === 'Master' || hasPermission(category, 'visible');
+        const permitted = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission(category, 'visible');
         const metric = tile.getAttribute('data-dashboard-metric') || category;
         const discretionPermitted = !discretionEnabled() || ['kalender','aufgaben','einkauf'].includes(category);
         tile.classList.toggle('hidden', !permitted || !discretionPermitted || getDashboardMetricVisibility()[metric] === false);
@@ -5097,7 +5097,7 @@
       return 'dominion-test-decision-read:Daisy:' + a.id + ':' + String(a.decidedAt || 0);
     }
     function isMgmtDecisionUnread(a) {
-      if (currentRole !== 'Daisy' || applicationAuthor(a) !== 'Daisy' ||
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || applicationAuthor(a) !== 'Daisy' ||
           !['approved','rejected'].includes(a.status)) return false;
       if (a.readByDaisyAt && Number(a.readByDaisyAt) >= Number(a.decidedAt || 0)) return false;
       try { return localStorage.getItem(mgmtDecisionReadKey(a)) !== '1'; }
@@ -5174,8 +5174,8 @@
       for (const cat of ['kleidung','toys','strafen','belohnungen','regeln']) {
         const count = discretionEnabled() ? 0 : (appState.mgmtApplications || []).filter(a =>
           a.category === cat && a.item &&
-          ((currentRole === 'Master' && a.status === 'pending') ||
-           (currentRole === 'Daisy' && a.status === 'revision' && applicationAuthor(a) === 'Daisy'))
+          ((sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && a.status === 'pending') ||
+           (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && a.status === 'revision' && applicationAuthor(a) === 'Daisy'))
         ).length;
         const badge = document.getElementById('stat-' + cat + '-action');
         if (badge) {
@@ -5258,7 +5258,7 @@
                 <p class="text-xs sm:text-sm text-slate-200 mt-1 break-words">${escapeHtml(item.action)}</p>
               </div>
               <div class="flex flex-wrap justify-end gap-2 min-w-0">
-              ${currentRole === 'Master' && item.eventType === 'taskWithdrawn' && appState.taskTrash?.[item.withdrawnTaskId]?.withdrawnAt === item.timestamp ? `<button class="shrink-0 px-3 py-1.5 rounded-lg border border-amber-500/40 text-amber-200 text-xs" title="Aufgabe wiederherstellen" onclick="restoreWithdrawnTask('${escapeHtml(item.withdrawnTaskId)}')">↶ Rückgängig</button>` : ''}
+              ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && item.eventType === 'taskWithdrawn' && appState.taskTrash?.[item.withdrawnTaskId]?.withdrawnAt === item.timestamp ? `<button class="shrink-0 px-3 py-1.5 rounded-lg border border-amber-500/40 text-amber-200 text-xs" title="Aufgabe wiederherstellen" onclick="restoreWithdrawnTask('${escapeHtml(item.withdrawnTaskId)}')">↶ Rückgängig</button>` : ''}
               <button onclick="jumpToTarget('${item.targetTab}', ${item.targetSubCategory ? `'${item.targetSubCategory}'` : 'null'}, ${item.targetItemId ? `'${item.targetItemId}'` : 'null'})"
                       class="shrink-0 px-3 py-1.5 rounded-lg bg-[#c9973e]/15 hover:bg-[#c9973e] text-[#e5b55c] hover:text-[#0f1117] border border-[#c9973e]/40 text-xs font-semibold transition">
                 Ansehen →
@@ -5289,13 +5289,13 @@
       select.options[2].textContent = getDisplayName('Daisy');
       select.value = filter==='both'?'both':window.DominionRoleIdentity.normalizeRole(filter);
       const now = Date.now(), entries = [];
-      if (currentRole === 'Master' || hasPermission('kalender','visible')) for (const ev of appState.kalender || []) {
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('kalender','visible')) for (const ev of appState.kalender || []) {
         if (!calendarVisibleForDirectAccess(ev)) continue;
         const role = getEventOwnerRole(ev);
         const when = new Date(ev.date + 'T' + (ev.time || '00:00')).getTime();
         if (Number.isFinite(when) && (when >= now || !calendarHasEnded(ev)) && (filter === 'both' || filter === role)) entries.push({type:'kalender', title:ev.title, role, when:Math.max(when,now)});
       }
-      if (currentRole === 'Master' || hasPermission('aufgaben','visible')) for (const task of appState.mgmt.aufgaben || []) {
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('aufgaben','visible')) for (const task of appState.mgmt.aufgaben || []) {
         if (discretionEnabled() && task.discreet!==false) continue;
         const role = getTaskAssigneeRole(task) || 'Master';
         const when = new Date(task.deadline || '').getTime();
@@ -5310,8 +5310,8 @@
       const now = new Date();
       const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
       document.getElementById('dash-today-date').textContent = now.toLocaleDateString('de-DE', { day: '2-digit', month: 'long' });
-      const eventsAllowed = currentRole === 'Master' || hasPermission('kalender', 'visible');
-      const tasksAllowed = currentRole === 'Master' || hasPermission('aufgaben', 'visible');
+      const eventsAllowed = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('kalender', 'visible');
+      const tasksAllowed = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('aufgaben', 'visible');
       const entries = [];
       if (eventsAllowed) for (const ev of appState.kalender || []) {
         if (calendarVisibleForDirectAccess(ev) && calendarCoversDate(ev, localDate)) entries.push({ type: 'event', title: ev.title, time: ev.time || '00:00', role: getEventOwnerRole(ev), status: '' });
