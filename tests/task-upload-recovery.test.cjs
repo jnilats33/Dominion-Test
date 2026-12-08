@@ -617,7 +617,9 @@ test('activity dashboard applies discretion before limiting and counting',()=>{
 test('planning badge read state preserves hidden unread and previously seen entries',()=>{
  let enabled=false,storage='{}';const items=[{id:'old',discreet:true},{id:'neutral',discreet:false},{id:'private',discreet:true},{id:'legacy'}].map(x=>({...x,assignee:'Master',createdBy:'Daisy'}));
  const ctx={appState:{mgmt:{aufgaben:items},kalender:[],chat:[]},currentRole:'Master',discretionEnabled:()=>enabled,MENU_BADGE_KEY:'test',localStorage:{getItem:()=>storage,setItem:(k,v)=>storage=v},menuNewHighlights:{aufgaben:new Set(),chat:new Set(),kalender:new Set()},console};
- vm.createContext(ctx);const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
+ vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getEventOwnerRole(ev)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.badgeSave('aufgaben',['old']);enabled=true;
  assert.equal(JSON.stringify(ctx.badgeNewIds('aufgaben')),'["neutral"]');
  ctx.badgeSave('aufgaben',['neutral','private','legacy']);assert.equal(JSON.stringify(ctx.badgeSeen('aufgaben')),'["old","neutral"]');
@@ -629,7 +631,9 @@ test('planning badge read state preserves hidden unread and previously seen entr
 test('calendar badges retain hidden unread entries and exclude other owners',()=>{
  let enabled=false,storage='{}';const events=[{id:'seen',discreet:true},{id:'neutral',discreet:false},{id:'private',discreet:true},{id:'legacy'}].map(x=>({...x,owner:'Master',createdBy:'Daisy'}));events.push({id:'other',owner:'Daisy',createdBy:'Master',discreet:false});
  const ctx={appState:{kalender:events,mgmt:{aufgaben:[]}},currentRole:'Master',getEventOwnerRole:x=>x.owner,discretionEnabled:()=>enabled,MENU_BADGE_KEY:'test',localStorage:{getItem:()=>storage,setItem:(k,v)=>storage=v},menuNewHighlights:{kalender:new Set()},console};
- vm.createContext(ctx);const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
+ vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getEventOwnerRole(ev)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.badgeSave('kalender',['seen']);enabled=true;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["neutral"]');ctx.badgeEnter('kalender');assert.equal(JSON.stringify(ctx.badgeSeen('kalender')),'["seen","neutral"]');enabled=false;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["private","legacy"]');
 });
 
