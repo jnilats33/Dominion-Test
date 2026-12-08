@@ -12,7 +12,11 @@ function setup(){
  const ready=new Promise(r=>{readyResolve=r;});
  const panel={replaceChildren(){},appendChild(){}};
  const ctx=vm.createContext({currentRole:'Daisy',activeTab:'einstellungen',activeSettingsSubTab:'devices',testAuthUser:{},activeAuthApp:{},document:{getElementById:()=>panel,createElement:()=>({})},setInterval:()=>1,clearInterval:()=>{},URL,Date,confirm:()=>true,roleFirebaseApp:()=>ctx.activeAuthApp,prepareRoleCallable:async()=>({httpsCallable:()=>()=>new Promise(r=>{resolve=r;readyResolve();})})});
- vm.runInContext(html.slice(start,end),ctx);
+ ctx.window={DominionRoleIdentity:require('../role-identity.js')};
+ const roleStart=html.indexOf('    function sameKnownRole(');
+ const roleEnd=html.indexOf('    function getTaskAssigneeRole(',roleStart);
+ assert.ok(roleStart>=0&&roleEnd>roleStart);
+ vm.runInContext(html.slice(roleStart,roleEnd)+html.slice(start,end),ctx);
  const run=s=>vm.runInContext(s,ctx);
  run("deviceView={user:testAuthUser,app:activeAuthApp,status:'unpaired',busy:false}");
  return {ctx,run,ready,reply:data=>resolve({data})};

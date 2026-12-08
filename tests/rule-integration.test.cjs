@@ -5,7 +5,12 @@ const vm=require('node:vm');
 const t=require('../rule-tree.js');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 function extract(name,next){const start=html.indexOf('    function '+name+'(');const end=html.indexOf(next,start);assert.ok(start>=0&&end>start);return html.slice(start,end);}
-const ctx=vm.createContext({DominionRuleTree:t});
+const ctx=vm.createContext({
+ DominionRuleTree:t,
+ window:{DominionRoleIdentity:require('../role-identity.js')},
+ appState:{basics:{masterName:'Person 1',daisyName:'Person 2'}}
+});
+vm.runInContext(extract('storedRoleName','    // Quick role toggles'),ctx);
 vm.runInContext(extract('recordRuleChange','    var ruleMovePending')+extract('ruleMoveApprovalBaseline','    async function proposeRuleMove'),ctx);
 const rows=()=>t.normalize([{id:'a',title:'A'},{id:'b',parentId:'a',title:'B',createdBy:'Daisy'},{id:'c',title:'C'}]);
 const baseline=(r,p={visible:true,editOwn:true})=>JSON.stringify(ctx.ruleMoveApprovalBaseline(r,'b','c',p));

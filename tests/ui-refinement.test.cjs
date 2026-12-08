@@ -79,3 +79,40 @@ test('security settings DOM identifiers are neutral',()=>{
   }
   assert.ok(html.includes("['role2-old-pin', 'role2-new-pin', 'role2-confirm-pin'].forEach(id => document.getElementById(id).value = '')"));
 });
+
+
+test('configurable role name input DOM identifiers are neutral',()=>{
+  const pairs=[
+    ['basic-master-name','basic-role1-name'],
+    ['basic-daisy-name','basic-role2-name']
+  ];
+  for(const [legacy,id] of pairs){
+    assert.ok(!html.includes(legacy));
+    assert.equal(html.split('id="'+id+'"').length-1,1);
+    assert.ok(html.includes("getElementById('"+id+"')"));
+  }
+});
+
+test('push and reminder DOM identifiers are neutral and unique',()=>{
+  const pairs=[
+    ['daisy-reminder-defaults','role2-reminder-defaults'],
+    ['daisy-push-status-pill','role2-push-status-pill'],
+    ['master-push-preferences-list','role1-push-preferences-list'],
+    ['master-push-preferences-status','role1-push-preferences-status'],
+    ['master-reminder-defaults','role1-reminder-defaults']
+  ];
+  for(const [legacy,id] of pairs){
+    assert.ok(!html.includes(legacy),legacy+' must not return');
+    assert.equal(html.split('id="'+id+'"').length-1,1);
+  }
+  assert.ok(html.includes("['push-status-pill', 'role2-push-status-pill']"));
+  assert.ok(html.includes("master ? 'role1-push-preferences-list' : 'push-preferences-list'"));
+  assert.ok(html.includes("master ? 'role1-push-preferences-status' : 'push-preferences-status'"));
+  assert.ok(html.includes("sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)?'role1-reminder-defaults':'role2-reminder-defaults'"));
+});
+
+test('HTML element identifiers contain no legacy personal role names',()=>{
+  const ids=Array.from(html.matchAll(/\bid=["']([^"']+)["']/gi),m=>m[1]);
+  assert.ok(ids.length>0);
+  assert.deepEqual(ids.filter(id=>/master|daisy/i.test(id)),[]);
+});

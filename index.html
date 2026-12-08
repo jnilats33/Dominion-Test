@@ -1026,11 +1026,11 @@
 
           <!-- SUB-TAB C: SICHERHEIT & PUSH (MASTER ONLY) -->
           <div id="settings-panel-devices" class="hidden space-y-3"></div>
-          <div id="settings-panel-benachrichtigungen" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="push-preferences-list" class="space-y-2"></div><p id="push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge; persönliche Standardwerte werden serverseitig gespeichert.</p><div id="daisy-reminder-defaults" class="space-y-3"></div></div>
+          <div id="settings-panel-benachrichtigungen" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="push-preferences-list" class="space-y-2"></div><p id="push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge; persönliche Standardwerte werden serverseitig gespeichert.</p><div id="role2-reminder-defaults" class="space-y-3"></div></div>
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3.5">
               <h3 class="font-semibold text-sm text-white">🔔 Benachrichtigungen auf diesem Gerät</h3>
               <p class="text-xs text-slate-300">Erlaube Benachrichtigungen für dieses Smartphone. Die Zustellung bei geschlossener App wird separat getestet.</p>
-              <span id="daisy-push-status-pill" class="inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Nicht geprüft</span>
+              <span id="role2-push-status-pill" class="inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Nicht geprüft</span>
               <div><button data-push-activation onclick="requestPushPermissions()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs shadow">🔔 Push-Benachrichtigungen aktivieren</button></div>
             </div>
           </div>
@@ -1059,7 +1059,7 @@
               </div>
             </div>
           </div>
-          <div id="settings-panel-sicherheit" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="master-push-preferences-list" class="space-y-2"></div><p id="master-push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge; persönliche Standardwerte werden serverseitig gespeichert.</p><div id="master-reminder-defaults" class="space-y-3"></div></div>
+          <div id="settings-panel-sicherheit" class="hidden space-y-5"><div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">🔔 Push-Ereignisse</h3><div id="role1-push-preferences-list" class="space-y-2"></div><p id="role1-push-preferences-status" class="text-xs text-amber-300"></p></div><div class="p-4 rounded-2xl border border-slate-800 space-y-3"><h3 class="font-semibold text-sm">Standardwerte für Erinnerungen</h3><p class="text-xs text-slate-400">Nur für neue Einträge; persönliche Standardwerte werden serverseitig gespeichert.</p><div id="role1-reminder-defaults" class="space-y-3"></div></div>
             <!-- Firebase Live-Sync -->
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3.5">
               <div class="flex items-center justify-between">
@@ -3538,7 +3538,7 @@
       for (const button of document.querySelectorAll('[data-push-activation]')) {
         button.textContent = ok ? '✓ Push aktiv – erneut registrieren' : '🔔 Push-Benachrichtigungen aktivieren';
       }
-      for (const id of ['push-status-pill', 'daisy-push-status-pill']) {
+      for (const id of ['push-status-pill', 'role2-push-status-pill']) {
         const pill = document.getElementById(id);
         if (pill) {
           pill.textContent = message;
@@ -4166,8 +4166,8 @@
     function renderPushPrefs() {
       renderReminderDefaultsPanel();
       const master = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
-      const list = document.getElementById(master ? 'master-push-preferences-list' : 'push-preferences-list');
-      const status = document.getElementById(master ? 'master-push-preferences-status' : 'push-preferences-status');
+      const list = document.getElementById(master ? 'role1-push-preferences-list' : 'push-preferences-list');
+      const status = document.getElementById(master ? 'role1-push-preferences-status' : 'push-preferences-status');
       if (!list || !status) return;
       const ready = !!pushPrefs && sameKnownRole(pushPrefsRole,currentRole) && sameKnownRole(testAuthRole,currentRole);
       list.innerHTML = Object.entries(PUSH_EVENTS).map(([key,label]) =>
@@ -6004,7 +6004,7 @@
     function reminderDefaults(kind){if(sameKnownRole(pushPrefsRole,currentRole)&&serverReminderDefaults?.[kind]){const d=serverReminderDefaults[kind];return {...d,offsets:Object.values(d.offsets||{})};}try{const d=JSON.parse(localStorage.getItem('dominion_test_reminder_defaults_'+window.DominionRoleIdentity.legacyRole(currentRole)+'_'+kind)||'null');if(d&&Array.isArray(d.offsets))return d;}catch(e){}return baseReminderDefaults(kind);}
     function reminderBadge(item){const d=item.reminders;const n=d?(d.enabled?Object.values(d.offsets||{}).length:0):(item.reminderMinutes!=null?1:0);return n?' <span class="text-xs text-amber-300" title="Eingerichtete Erinnerungen">🔔 '+n+'</span>':'';}
     function renderReminderDefaultsPanel(){
-      const root=document.getElementById(sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)?'master-reminder-defaults':'daisy-reminder-defaults');
+      const root=document.getElementById(sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)?'role1-reminder-defaults':'role2-reminder-defaults');
       if(!root)return;
       root.innerHTML=['task','cal'].map(k=>'<div class="space-y-1"><strong class="text-xs">'+(k==='task'?'Aufgaben':'Termine')+'</strong><label class="block text-xs"><input type="checkbox" data-default-enabled="'+k+'" '+(reminderDefaults(k).enabled?'checked':'')+'> Standardmäßig aktiv</label><div class="flex flex-wrap gap-2">'+REMINDER_OPTIONS.map(n=>'<label class="text-xs"><input type="checkbox" data-default-kind="'+k+'" value="'+n+'" '+(reminderDefaults(k).offsets.includes(n)?'checked':'')+'> '+reminderLabel(n)+'</label>').join('')+'</div></div>').join('')+'<button type="button" class="px-3 py-2 rounded bg-white/10 text-xs" data-save-reminder-defaults>Standardwerte speichern</button>';
       root.querySelector('[data-save-reminder-defaults]').onclick=async()=>{const role=currentRole,button=root.querySelector('[data-save-reminder-defaults]');if(!testAuthUser||!sameKnownRole(testAuthRole,role)||!sameKnownRole(pushPrefsRole,role))return showToast('Firebase-Anmeldung erforderlich.','error');const data={};for(const k of ['task','cal'])data[k]={enabled:root.querySelector('[data-default-enabled="'+k+'"]').checked,offsets:[...root.querySelectorAll('[data-default-kind="'+k+'"]:checked')].map(e=>Number(e.value)),recipient:'assignee'};button.disabled=true;try{const response=await (await prepareRoleCallable(roleFirebaseApp())).httpsCallable('setTestReminderDefaults')(data);if(!response.data?.saved)throw Error('Nicht gespeichert');if(sameKnownRole(currentRole,role)&&sameKnownRole(pushPrefsRole,role)){serverReminderDefaults=response.data.defaults;showToast('Standardwerte serverseitig gespeichert.');}}catch(e){showToast('Standardwerte konnten nicht gespeichert werden.','error');}finally{button.disabled=false;}};

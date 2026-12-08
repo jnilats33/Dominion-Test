@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../native-push.js'),'utf8');
 const B='dominion-native-push-binding-v1',P='dominion-native-push-pending-v1';
 const old={role:'Master',token:'old-token',deviceId:'same-device'};
-async function harness({saved, pending, fail=false, deviceId='same-device', oldSession=false, duringRegister=null}={}){
+async function harness({saved, pending, fail=false, failDiscretion=false, deviceId='same-device', oldSession=false, duringRegister=null}={}){
  const store=new Map();
  if(saved)store.set(B,JSON.stringify(saved));
  if(pending)store.set(P,JSON.stringify(pending));
@@ -13,7 +13,7 @@ async function harness({saved, pending, fail=false, deviceId='same-device', oldS
  let api;
  const user={getIdToken:async()=> 'auth'};
  const app={auth:()=>({currentUser:user})};
- const plugin={deactivate:async()=>calls.push('deactivate'),enable:async()=>({token:'new-token'}),confirmRegistration:async()=>calls.push('confirm')};
+ const plugin={deactivate:async()=>calls.push('deactivate'),enable:async()=>({token:'new-token'}),setDiscretion:async({enabled})=>{calls.push('discretion:'+enabled);if(failDiscretion)throw Error('discretion failed');},confirmRegistration:async()=>calls.push('confirm')};
  const window={Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{DominionPush:plugin,DominionAppCheck:{getToken:async()=>({token:'check'})},CapacitorHttp:{post:async req=>{
  const name=req.url.split('/').pop();calls.push(name);
  if(name==='registerTestPushDevice'&&duringRegister) duringRegister(api);
@@ -33,3 +33,32 @@ test('restart cleans pending registration with available session',async()=>{cons
 test('invalidate removes confirmed binding',async()=>{const h=await harness();await h.api.register(true);await h.api.invalidate();assert.equal(h.store.has(B),false);assert.ok(h.calls.includes('unregisterTestPushDevice'));});
 
 test('invalidation during server registration prevents native confirmation',async()=>{let cleanup;const h=await harness({duringRegister:api=>{cleanup=api.invalidate();}});await h.api.register(true);await cleanup;assert.ok(!h.calls.includes('confirm'));assert.equal(h.store.has(B),false);assert.equal(h.store.has(P),false);});
+
+
+test('native discretion protection precedes registration confirmation',async()=>{
+ const h=await harness();
+ await h.api.register(true);
+ const registered=h.calls.indexOf('registerTestPushDevice');
+ const protectedAt=h.calls.indexOf('discretion:true');
+ const confirmed=h.calls.indexOf('confirm');
+ assert.ok(registered>=0);
+ assert.ok(protectedAt>registered);
+ assert.ok(confirmed>protectedAt);
+});
+
+test('failed native discretion protection prevents registration confirmation',async()=>{
+ const h=await harness({failDiscretion:true});
+ await h.api.register(true);
+ assert.ok(h.calls.includes('discretion:true'));
+ assert.ok(!h.calls.includes('confirm'));
+ assert.equal(h.calls.at(-1),'deactivate');
+ assert.notEqual(h.store.get('dominion-native-push-enabled'),'yes');
+});
+
+test('failed server registration never reaches native discretion or confirmation',async()=>{
+ const h=await harness({fail:true});
+ await h.api.register(true);
+ assert.ok(!h.calls.some(call=>call.startsWith('discretion:')));
+ assert.ok(!h.calls.includes('confirm'));
+ assert.equal(h.store.has(P),true);
+});
