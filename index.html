@@ -2846,7 +2846,7 @@
     }
     async function inspectPenaltyNumbers() {
       if (!penaltyNumberRepairAllowed()) {
-        alert('Diagnose gesperrt: Test-Master oder isolierter Testraum nicht bestätigt.');
+        alert('Diagnose gesperrt: Test-Anmeldung für Rolle 1 oder isolierter Testraum nicht bestätigt.');
         return;
       }
       try {
@@ -2891,7 +2891,7 @@
     }
     async function repairPenaltyNumbers() {
       if (!penaltyNumberRepairAllowed()) {
-        alert('Reparatur gesperrt: Master-Anmeldung, isolierter Testraum oder Konfliktsperre nicht bestätigt.');
+        alert('Reparatur gesperrt: Anmeldung für Rolle 1, isolierter Testraum oder Konfliktsperre nicht bestätigt.');
         return;
       }
       if (!confirm('Ausschließlich die vier alten Strafennummern auf S-0001 bis S-0004 und den Strafenzähler von 9 auf 5 korrigieren? Alle übrigen Felder bleiben unverändert.')) return;
@@ -2946,7 +2946,7 @@
     async function diagnoseTestRecovery() {
       const candidate = recoveryCandidate();
       if (!candidate) {
-        alert('Diagnose nicht möglich: Lokaler Entwurf, Master-Anmeldung oder Server-Snapshot fehlt.');
+        alert('Diagnose nicht möglich: Lokaler Entwurf, Anmeldung für Rolle 1 oder Server-Snapshot fehlt.');
         return;
       }
       try {
@@ -4000,13 +4000,13 @@
         if (tabId === 'verwaltung' && subCategory) {
           const perm = appState.permissions[subCategory];
           if (perm && !perm.visible) {
-            showToast('Dieser Bereich ist aktuell durch den Master gesperrt.', 'error');
+            showToast('Dieser Bereich ist aktuell durch Rolle 1 gesperrt.', 'error');
             return;
           }
         } else if (['kalender', 'einkauf', 'strafbuch', 'aufgaben', 'rewards'].includes(tabId)) {
           const perm = appState.permissions[tabId];
           if (perm && !perm.visible) {
-            showToast('Dieser Bereich ist aktuell durch den Master gesperrt.', 'error');
+            showToast('Dieser Bereich ist aktuell durch Rolle 1 gesperrt.', 'error');
             return;
           }
         }
@@ -4095,7 +4095,7 @@
       if (entered === String(appState.pin || '1234')) {
         enterApp('role1');
       } else {
-        showToast('Falscher Master-PIN!', 'error');
+        showToast('Falscher PIN!', 'error');
         document.getElementById('master-pin-input').value = '';
       }
     }
@@ -6982,7 +6982,7 @@
       const task = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
       if (editingTaskId) {
         if (!task) return showToast('Die Aufgabe wurde zwischenzeitlich entfernt. Deine Änderungen wurden nicht gespeichert.','error');
-        if (currentRole !== 'Master' && task.masterLocked) return showToast('Die Aufgabe wurde zwischenzeitlich durch Master gesperrt. Deine Änderungen wurden nicht gespeichert.','error');
+        if (currentRole !== 'Master' && task.masterLocked) return showToast('Die Aufgabe wurde zwischenzeitlich durch Rolle 1 gesperrt. Deine Änderungen wurden nicht gespeichert.','error');
         if (task.status !== 'open') return showToast('Der Aufgabenstatus wurde zwischenzeitlich geändert. Deine Änderungen wurden nicht gespeichert.','error');
         if (!canChangeEntry('aufgaben','edit',task)) return showToast('Du hast keine Bearbeitungsberechtigung mehr. Deine Änderungen wurden nicht gespeichert.','error');
       }
@@ -7374,7 +7374,7 @@
           ? ((currentRole === 'Daisy' && getTaskAssigneeRole(t) === 'Daisy') && !['done','rejected'].includes(status) ? '<button onclick="completeMasterTask(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-emerald-900/40 text-emerald-200">Erledigt</button>' : '')
           : (currentRole === 'Daisy' && ['open','overdue'].includes(status) ? '<button onclick="reportTask(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-amber-900/40 text-amber-200">Erledigt melden</button>' : '');
         const reviewButtons = '';
-        const lock = currentRole === 'Master' ? '<button class="px-2 py-1 rounded-lg bg-white/10" title="'+(t.masterLocked?'Aufgabe entsperren':'Aufgabe sperren')+'" onclick="toggleTaskMasterLock(\''+t.id+'\')">'+(t.masterLocked?'🔒':'🔓')+'</button>' : (t.masterLocked?'<span title="Durch Master gesperrt">🔒</span>':'');
+        const lock = currentRole === 'Master' ? '<button class="px-2 py-1 rounded-lg bg-white/10" title="'+(t.masterLocked?'Aufgabe entsperren':'Aufgabe sperren')+'" onclick="toggleTaskMasterLock(\''+t.id+'\')">'+(t.masterLocked?'🔒':'🔓')+'</button>' : (t.masterLocked?'<span title="Durch Rolle 1 gesperrt">🔒</span>':'');
         const edit = canChangeEntry('aufgaben','edit',t) && status === 'open' ? '<button onclick="editTask(\'' + t.id + '\')" class="px-2 py-1 rounded-lg bg-white/10" title="Aufgabe bearbeiten" aria-label="Aufgabe bearbeiten">✎</button>' : '';
         return '<div tabindex="-1" id="task-card-' + escapeHtml(t.id) + '" class="focus:ring-2 focus:ring-amber-400 rounded-xl border ' + style[2] + ' bg-white/[0.03] p-3 space-y-2"><div class="task-card-header"><div class="task-card-title">' + classificationIcon + '<strong class="text-sm">' + escapeHtml(t.itemNumber ? t.itemNumber+' · '+t.title : t.title) + '</strong>' + reminderBadge(t) + badgeMark("aufgaben",t.id) + '</div><div class="task-card-lock flex items-center gap-1">' + edit + lock + '</div><span class="task-card-status text-xs ' + style[1] + '">' + style[0] + '</span></div><p class="text-xs text-slate-400">' + escapeHtml(t.desc || '') + '</p>' + attachmentSummary + '<div class="text-xs text-slate-400">Für: ' + escapeHtml(getDisplayName(t.assignee || 'Master')) + ' · Frist: ' + (t.deadline ? new Date(t.deadline).toLocaleString('de-DE') : 'Keine (Altbestand)') + '</div>' + (getTaskAssigneeRole(t) === 'Daisy' ? '<div class="text-xs text-slate-400">+' + rewardAmount(t.plusPoints) + ' / −' + rewardAmount(t.minusPoints) + ' Punkte pro Fristversäumnis</div>' : '') + (t.reportedAt ? '<div class="text-xs text-amber-300">Gemeldet: ' + new Date(t.reportedAt).toLocaleString('de-DE') + '</div>' : '') + (t.closureComment ? '<p class="text-xs text-amber-200">Kommentar zum Abschluss: ' + escapeHtml(t.closureComment) + '</p>' : '') + ((t.history||[]).some(h=>h.event==='Frist verlängert') ? '<details class="text-xs text-slate-400"><summary>Fristverlauf</summary>'+t.history.filter(h=>h.event==='Frist verlängert').map(h=>'<p class="mt-1">'+escapeHtml(h.previousDeadline?new Date(h.previousDeadline).toLocaleString('de-DE'):'Keine')+' → '+escapeHtml(new Date(h.deadline).toLocaleString('de-DE'))+(h.comment?' · '+escapeHtml(h.comment):'')+'</p>').join('')+'</details>':'') + '<div class="flex flex-wrap gap-2 text-xs">' + buttons + reviewButtons + (currentRole === 'Master' ? '<button onclick="openTaskClosure(\'' + t.id + '\')" class="px-3 py-1 rounded-lg bg-white/10"' + (['done','rejected'].includes(status) ? ' title="Abschluss korrigieren" aria-label="Abschluss korrigieren">✎' : '>Aufgabe entscheiden') + '</button>' : '') + (creationLabel ? '<span class="ml-auto self-end text-[10px] text-slate-400 text-right">Erstellt: '+escapeHtml(creationLabel)+'</span>' : '') + '</div></div>';
       };
@@ -7566,7 +7566,7 @@
           pendingCollectionWrites.has('strafbuch') ||
           !sameRemoteValue(appState.rewardLedger,lastRemoteState.rewardLedger) ||
           !sameRemoteValue(appState.strafbuch,lastRemoteState.strafbuch)) {
-        showToast('Abschluss gesperrt: Master-Anmeldung oder Synchronisation prüfen.','error');
+        showToast('Abschluss gesperrt: Anmeldung für Rolle 1 oder Synchronisation prüfen.','error');
         return;
       }
       const entry = pendingRedemptions().find(row => row.id === id);
@@ -8659,7 +8659,7 @@
             ${rewardImage(item,activeMgmtCategory) ? `<img src="${escapeHtml(rewardImage(item,activeMgmtCategory))}" alt="${escapeHtml(item.title)}" class="rounded-xl max-h-56 max-w-full w-auto mt-2 border-2 border-[#e8b95c]" />` : ''}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${currentRole === 'Master' ? `<button onclick="toggleMgmtMasterLock('${activeMgmtCategory}', '${item.id}')" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs" title="${item.masterLocked ? 'Eintrag entsperren' : 'Eintrag vor Änderungen und Löschen schützen'}">${item.masterLocked ? '🔒' : '🔓'}</button>` : (item.masterLocked ? '<span title="Durch Master gesperrt">🔒</span>' : '')}
+            ${currentRole === 'Master' ? `<button onclick="toggleMgmtMasterLock('${activeMgmtCategory}', '${item.id}')" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs" title="${item.masterLocked ? 'Eintrag entsperren' : 'Eintrag vor Änderungen und Löschen schützen'}">${item.masterLocked ? '🔒' : '🔓'}</button>` : (item.masterLocked ? '<span title="Durch Rolle 1 gesperrt">🔒</span>' : '')}
             ${canChangeEntry(activeMgmtCategory, 'edit', item) ? `<button onclick="editMgmtItem('${activeMgmtCategory}', '${item.id}')" class="p-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/25 text-amber-300 text-xs" title="Bearbeiten">✏️</button>` : ''}
             ${canChangeEntry(activeMgmtCategory, 'delete', item) ? `<button onclick="deleteMgmtItem('${activeMgmtCategory}', '${item.id}')" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 text-xs" title="Löschen">🗑️</button>` : ''}
           </div>
@@ -9004,14 +9004,14 @@
       const allowed = developmentToolsAllowed();
       preview.textContent = allowed
         ? 'Vorschau: 4 Belohnungen, 4 Strafen, 2 Aufgaben und 3 Termine. Vorhandene Einträge bleiben bestehen; gleiche Test-IDs werden übersprungen. Keine Punktegutschrift beim Import.'
-        : 'Import gesperrt. Erforderlich: Dominion-Test, isolierter Testraum und Firebase-Anmeldung als Master.';
+        : 'Import gesperrt. Erforderlich: Dominion-Test, isolierter Testraum und Firebase-Anmeldung für Rolle 1.';
       button.disabled = !allowed || developmentImportPending;
       const ruleButton=document.getElementById('development-rule-import');
       if(ruleButton)ruleButton.disabled=!allowed||developmentImportPending||ruleMovePending;
       const balanceLabel = document.getElementById('development-balance-current');
       if (balanceLabel) balanceLabel.textContent = allowed
         ? 'Aktueller Punktestand: ' + rewardBalance() + ' Punkte'
-        : 'Testbuchungen erst nach bestätigter Firebase-Master-Anmeldung verfügbar.';
+        : 'Testbuchungen erst nach bestätigter Firebase-Anmeldung für Rolle 1 verfügbar.';
       document.querySelectorAll('[data-development-balance]').forEach(el => {
         el.disabled = !allowed || developmentImportPending || developmentBalancePending ||
           pendingCollectionWrites.has('rewardLedger') ||
@@ -9258,7 +9258,7 @@
     function toggleUsernamePermission(allowed) {
       if (currentRole !== 'Master') return;
       appState.permissions.username = !!allowed;
-      logActivity(`hat Daisys Berechtigung „Username ändern“ ${allowed ? 'aktiviert' : 'gesperrt'}`, 'einstellungen', 'berechtigungen');
+      logActivity(`hat die Berechtigung von Rolle 2 „Username ändern“ ${allowed ? 'aktiviert' : 'gesperrt'}`, 'einstellungen', 'berechtigungen');
       persistState();
       showToast(`Username-Berechtigung ${allowed ? 'freigegeben' : 'gesperrt'}.`);
     }
@@ -9315,7 +9315,7 @@
       appState.pin = newPin;
       document.getElementById('sec-new-pin').value = '';
       persistState();
-      showToast('Master-PIN erfolgreich geändert.');
+      showToast('PIN erfolgreich geändert.');
     }
 
     function exportBackupJSON() {
