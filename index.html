@@ -6968,13 +6968,13 @@
     }
     const taskAttachmentRetryBlocked = new WeakSet();
     async function saveTask() {
-      if (!editingTaskId && currentRole !== 'Master' && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
+      if (!editingTaskId && !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && (!hasPermission('aufgaben', 'add') || document.getElementById('task-kind').value !== 'personal')) return;
       if (ruleMovePending || taskCreationPending) return;
       const title = document.getElementById('task-title').value.trim();
       const desc = document.getElementById('task-desc').value.trim();
       const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       if(!assignee)return showToast('Bitte eine gültige zuständige Rolle auswählen.','error');
-      const kind = currentRole === 'Daisy' || assignee === 'Master' ? 'personal' : document.getElementById('task-kind').value;
+      const kind = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || assignee === 'Master' ? 'personal' : document.getElementById('task-kind').value;
       const deadline = document.getElementById('task-deadline').value;
       const reminders = readReminderEditor('task'); const reminderMinutes = reminders.enabled ? reminders.offsets[0] : null;
       if (!title || !deadline || !Number.isFinite(new Date(deadline).getTime())) return showToast('Titel und gültige Deadline erforderlich.', 'error');
@@ -6983,7 +6983,7 @@
       const task = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
       if (editingTaskId) {
         if (!task) return showToast('Die Aufgabe wurde zwischenzeitlich entfernt. Deine Änderungen wurden nicht gespeichert.','error');
-        if (currentRole !== 'Master' && task.masterLocked) return showToast('Die Aufgabe wurde zwischenzeitlich durch Rolle 1 gesperrt. Deine Änderungen wurden nicht gespeichert.','error');
+        if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && task.masterLocked) return showToast('Die Aufgabe wurde zwischenzeitlich durch Rolle 1 gesperrt. Deine Änderungen wurden nicht gespeichert.','error');
         if (task.status !== 'open') return showToast('Der Aufgabenstatus wurde zwischenzeitlich geändert. Deine Änderungen wurden nicht gespeichert.','error');
         if (!canChangeEntry('aufgaben','edit',task)) return showToast('Du hast keine Bearbeitungsberechtigung mehr. Deine Änderungen wurden nicht gespeichert.','error');
       }
