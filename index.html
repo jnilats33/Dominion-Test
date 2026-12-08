@@ -474,8 +474,8 @@
             <div class="flex items-center gap-2 shrink-0">
               <span id="feed-count-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-white/5 border border-slate-800 text-slate-300">0 Einträge</span>
               <div class="flex items-center gap-1" role="group" aria-label="Activity Stream nach handelnder Rolle filtern">
-                <button type="button" id="activity-role-master" onclick="toggleActivityStreamRole('Master')" aria-pressed="true" title="Ereignisse von Master anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">♛</button>
-                <button type="button" id="activity-role-daisy" onclick="toggleActivityStreamRole('Daisy')" aria-pressed="true" title="Ereignisse von Daisy anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">🌸</button>
+                <button type="button" id="activity-role-master" onclick="toggleActivityStreamRole('role1')" aria-pressed="true" title="Ereignisse von Rolle 1 anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">♛</button>
+                <button type="button" id="activity-role-daisy" onclick="toggleActivityStreamRole('role2')" aria-pressed="true" title="Ereignisse von Rolle 2 anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">🌸</button>
               </div>
               <button type="button" onclick="openActivityStreamSettings()" title="Activity-Stream-Ansicht einstellen" aria-label="Activity-Stream-Ansicht einstellen" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-[#e5b55c] hover:bg-white/5 transition">⚙️</button>
               <button type="button" id="dashboard-feed-pin" onclick="toggleDashboardSectionPin('feed')" aria-pressed="false" aria-label="Aktivitäts-Stream geöffnet halten" title="Aktivitäts-Stream geöffnet halten" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-[#e5b55c] hover:bg-white/5 transition">📌</button>
@@ -3782,6 +3782,7 @@
       } catch (_) { return {Master:true,Daisy:true}; }
     }
     function toggleActivityStreamRole(role) {
+      role=window.DominionRoleIdentity.legacyRole(role);
       if (!['Master','Daisy'].includes(role)) return;
       const selected = getActivityStreamRoleFilter();
       selected[role] = !selected[role];
