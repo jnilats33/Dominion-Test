@@ -619,3 +619,10 @@ test('planning badge read state preserves hidden unread and previously seen entr
  enabled=false;assert.equal(JSON.stringify(ctx.badgeNewIds('aufgaben')),'["private","legacy"]');
  ctx.badgeEnter('aufgaben');assert.equal(ctx.badgeNewIds('aufgaben').length,0);
 });
+
+test('calendar badges retain hidden unread entries and exclude other owners',()=>{
+ let enabled=false,storage='{}';const events=[{id:'seen',discreet:true},{id:'neutral',discreet:false},{id:'private',discreet:true},{id:'legacy'}].map(x=>({...x,owner:'Master',createdBy:'Daisy'}));events.push({id:'other',owner:'Daisy',createdBy:'Master',discreet:false});
+ const ctx={appState:{kalender:events,mgmt:{aufgaben:[]}},currentRole:'Master',getEventOwnerRole:x=>x.owner,discretionEnabled:()=>enabled,MENU_BADGE_KEY:'test',localStorage:{getItem:()=>storage,setItem:(k,v)=>storage=v},menuNewHighlights:{kalender:new Set()},console};
+ vm.createContext(ctx);const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.badgeSave('kalender',['seen']);enabled=true;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["neutral"]');ctx.badgeEnter('kalender');assert.equal(JSON.stringify(ctx.badgeSeen('kalender')),'["seen","neutral"]');enabled=false;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["private","legacy"]');
+});
