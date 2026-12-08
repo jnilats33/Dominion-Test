@@ -1111,3 +1111,33 @@ test('backend notification guards preserve historical role routing',()=>{
   }
  }
 });
+
+test('mobile legacy role boundaries reject invalid roles including null', async()=>{
+ const files=require('../mobile/private-files.js');
+ const discretion=require('../mobile/discretion.js');
+ const profiles=require('../mobile/profile-image-store.js');
+ const roles=['Master','Daisy',null,undefined,'','role1','role2','unknown','master','Daisy ','__proto__',0,false,{}];
+ for(const role of roles){
+  const valid=role==='Master'||role==='Daisy';
+  const session=()=>({uid:'test-user',role});
+  const api=files({channel:'test',session});
+  const storage={getItem:()=>null,setItem:()=>{}};
+  const paths=[];
+  const database={ref:key=>{paths.push(key);return {child(key){paths.push(key);return this;},async once(){return {val:()=>null};}};}};
+  const store=profiles({database,channel:'test',session,model:{normalize:v=>v}});
+  const target=profiles({database,channel:'test',session:()=>({uid:'test-user',role:'Master'}),model:{normalize:v=>v}});
+  if(valid){
+   assert.doesNotThrow(()=>api.recoveryJournal({}));
+   assert.doesNotThrow(()=>discretion.createState(storage,role));
+   await store.read('Master');
+   await target.read(role);
+   assert.deepEqual(paths,['privateProfileImages','test','Master','privateProfileImages','test',role]);
+  }else{
+   assert.throws(()=>api.recoveryJournal({}),/Anmeldung erforderlich/);
+   assert.throws(()=>discretion.createState(storage,role),/Ungültige Rolle/);
+   await assert.rejects(store.read('Master'),/Anmeldung erforderlich/);
+   await assert.rejects(target.read(role),/Ungültige Rolle/);
+   assert.deepEqual(paths,[]);
+  }
+ }
+});
