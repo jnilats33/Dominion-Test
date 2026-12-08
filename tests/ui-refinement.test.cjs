@@ -116,3 +116,52 @@ test('HTML element identifiers contain no legacy personal role names',()=>{
   assert.ok(ids.length>0);
   assert.deepEqual(ids.filter(id=>/master|daisy/i.test(id)),[]);
 });
+
+
+function activityFilterHarness(role,allowed={},prefs={}){
+  const identity=require('../role-identity.js');
+  const context=vm.createContext({
+    window:{DominionRoleIdentity:identity},currentRole:role,
+    appState:{activityStreamAllowed:allowed},
+    localStorage:{getItem:()=>JSON.stringify(prefs)},
+    sameKnownRole:(a,b)=>identity.normalizeRole(a)!==null&&identity.normalizeRole(a)===identity.normalizeRole(b),
+    activityEventCategory:item=>item.targetTab,activityEventType:()=> 'created',
+    ACTIVITY_FILTER_KEY:'dominion-test-activity-filter-v1'
+  });
+  const start=html.indexOf('    function activityFilterKey(');
+  const end=html.indexOf('    function renderActivityStreamFilterSettings(',start);
+  assert.ok(start>=0&&end>start);
+  vm.runInContext(html.slice(start,end),context);
+  return context;
+}
+
+test('activity filter aliases preserve historical storage keys',()=>{
+  const h=activityFilterHarness('role2');
+  for(const [legacy,neutral] of [['Master','role1'],['Daisy','role2']]){
+    assert.equal(h.activityFilterKey('chat','created',neutral),'chat:created:'+legacy);
+  }
+});
+
+test('activity permission denial applies to both viewer and actor aliases',()=>{
+  for(const viewer of ['Daisy','role2']){
+    for(const [legacy,neutral] of [['Master','role1'],['Daisy','role2']]){
+      const h=activityFilterHarness(viewer,{['chat:created:'+legacy]:false});
+      for(const actorRole of [legacy,neutral]){
+        assert.equal(h.isActivityStreamEventEnabled({targetTab:'chat',actorRole}),false);
+      }
+    }
+  }
+});
+
+test('activity local preferences apply to both actor aliases for either role',()=>{
+  for(const viewer of ['Master','role1','Daisy','role2']){
+    const h=activityFilterHarness(viewer,{}, {'chat:created:Master':false});
+    for(const actorRole of ['Master','role1'])assert.equal(h.isActivityStreamEventEnabled({targetTab:'chat',actorRole}),false);
+    for(const actorRole of ['Daisy','role2'])assert.equal(h.isActivityStreamEventEnabled({targetTab:'chat',actorRole}),true);
+  }
+});
+
+test('activity filter labels use escaped configured display names',()=>{
+  assert.ok(html.includes('von ${escapeHtml(getDisplayName(row.actor))}'));
+  assert.ok(!html.includes('von ${row.actor}'));
+});
