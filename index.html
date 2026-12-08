@@ -919,11 +919,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 1</label>
-                  <input id="basic-master-name" type="text" placeholder="Person 1" class="w-full px-3.5 py-2.5 text-sm" />
+                  <input id="basic-role1-name" type="text" placeholder="Person 1" class="w-full px-3.5 py-2.5 text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 2</label>
-                  <input id="basic-daisy-name" type="text" placeholder="Person 2" class="w-full px-3.5 py-2.5 text-sm" />
+                  <input id="basic-role2-name" type="text" placeholder="Person 2" class="w-full px-3.5 py-2.5 text-sm" />
                 </div>
               </div>
             </div>
@@ -8936,8 +8936,8 @@
       if (authParent && authPanel && authPanel.parentElement !== authParent) authParent.appendChild(authPanel);
       updateTestAuthPanel();
 
-      const masterNameInput = document.getElementById('basic-master-name');
-      const daisyNameInput = document.getElementById('basic-daisy-name');
+      const masterNameInput = document.getElementById('basic-role1-name');
+      const daisyNameInput = document.getElementById('basic-role2-name');
       const appTitleInput = document.getElementById('basic-app-title');
       const appSubInput = document.getElementById('basic-app-subtitle');
       const defaultTabSelect = document.getElementById('basic-default-tab');
@@ -9163,8 +9163,8 @@
       if(!currentRole)return;
       for(const role of ['Master','Daisy']){const field=document.getElementById('basic-neutral-'+role);if(field&&(isMaster||(role==='Daisy'&&hasPermission('username','edit'))))appState.basics[role==='Master'?'neutralMasterName':'neutralDaisyName']=field.value.trim().slice(0,60)||(role==='Master'?'Person 1':'Person 2');}
       if (isMaster && !discretionEnabled()) {
-        const newMaster = document.getElementById('basic-master-name').value.trim() || 'Person 1';
-        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Person 2';
+        const newMaster = document.getElementById('basic-role1-name').value.trim() || 'Person 1';
+        const newDaisy = document.getElementById('basic-role2-name').value.trim() || 'Person 2';
         const newTitle = document.getElementById('basic-app-title').value.trim() || 'DOMINION';
         const newSub = document.getElementById('basic-app-subtitle').value.trim() || 'D+W Connection';
 
@@ -9177,7 +9177,7 @@
           logActivity(`hat Rollennamen aktualisiert (${newMaster} / ${newDaisy})`, 'einstellungen', 'basics');
         }
       } else if (!discretionEnabled() && hasPermission('username', 'edit')) {
-        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Person 2';
+        const newDaisy = document.getElementById('basic-role2-name').value.trim() || 'Person 2';
         if (oldDaisyName !== newDaisy) {
           appState.basics.daisyName = newDaisy;
           logActivity(`hat den eigenen Usernamen zu „${newDaisy}“ geändert`, 'einstellungen', 'basics');
