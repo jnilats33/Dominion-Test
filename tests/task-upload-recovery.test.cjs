@@ -454,3 +454,22 @@ test('shopping creation persists selected classification and resets draft',()=>{
  assert.equal(ctx.appState.einkauf[0].note,'2');assert.equal(ctx.appState.einkauf[0].done,false);
  allowed=false;add('neutral',false);assert.equal(saves,3);assert.equal(ctx.appState.einkauf.length,3);
 });
+
+test('shopping cleanup and direct actions preserve hidden articles in discretion mode',()=>{
+ const entries=[{id:'n',discreet:false,done:true},{id:'o',discreet:false,done:false},{id:'d',discreet:true,done:true,note:'private'},{id:'l',done:true,note:'legacy'}];
+ const hidden=JSON.stringify(entries.slice(2));let enabled=true,saves=0,logs=0,allowed=true;
+ const ctx={appState:{einkauf:entries.slice()},currentRole:'Master',discretionEnabled:()=>enabled,canChangeEntry:()=>allowed,persistState:()=>saves++,refreshAllUI:()=>{},logActivity:()=>logs++,showToast:()=>{}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function shoppingItemVisible('),b=source.indexOf('function renderEinkauf()',a),c=source.indexOf('function toggleShoppingItem(id)'),d=source.indexOf('function renderStrafbuch()',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ vm.runInContext(source.slice(a,b)+source.slice(c,d),ctx);
+ assert.equal(JSON.stringify(entries.filter(ctx.shoppingItemVisible).map(i=>i.id)),'["n","o"]');
+ for(const id of ['d','l','missing']){ctx.toggleShoppingItem(id);ctx.deleteShoppingItem(id);}
+ assert.equal(saves,0);assert.equal(logs,0);
+ allowed=false;ctx.clearCompletedShopping();assert.equal(saves,0);assert.equal(ctx.appState.einkauf.length,4);
+ allowed=true;ctx.clearCompletedShopping();assert.equal(saves,1);assert.equal(logs,1);
+ assert.equal(JSON.stringify(ctx.appState.einkauf.map(i=>i.id)),'["o","d","l"]');
+ assert.equal(JSON.stringify(ctx.appState.einkauf.slice(1)),hidden);
+ ctx.clearCompletedShopping();assert.equal(saves,1);assert.equal(logs,1);
+ enabled=false;ctx.clearCompletedShopping();assert.equal(saves,2);assert.equal(JSON.stringify(ctx.appState.einkauf.map(i=>i.id)),'["o"]');
+});
