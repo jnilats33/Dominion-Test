@@ -3896,7 +3896,7 @@
       }).join('');
     }
 
-    function logActivity(actionText, targetTab, targetSubCategory = null, targetItemId = null) {
+    function logActivity(actionText, targetTab, targetSubCategory = null, targetItemId = null, classification = null) {
       const actorName = storedRoleName(currentRole);
       let permissionKey = targetTab;
       if (targetTab === 'verwaltung' && targetSubCategory) {
@@ -3914,6 +3914,7 @@
         targetSubCategory: targetSubCategory,
         permissionKey: permissionKey,
         targetItemId: targetItemId,
+        ...(classification?.discreet === false ? {discreet:false} : {}),
         timestamp: Date.now()
       };
 
@@ -6255,7 +6256,7 @@
       const item = { ...classification,id: 'shop-' + Date.now(), name, note, done: false, createdBy: currentRole };
       shoppingClassificationDraft='discreet';
       appState.einkauf.unshift(item);
-      logActivity(`hat Einkaufsartikel hinzugefügt: „${name}“`, 'einkauf', null, item.id);
+      logActivity(`hat Einkaufsartikel hinzugefügt: „${name}“`, 'einkauf', null, item.id, item);
 
       document.getElementById('shop-name').value = '';
       document.getElementById('shop-note').value = '';
@@ -6268,7 +6269,7 @@
       if (!shoppingItemVisible(item) || !canChangeEntry('einkauf', 'edit', item)) return;
       item.done = !item.done;
       item.lastEditedBy = currentRole;
-      logActivity(`hat Einkaufsartikel ${item.done ? 'abgehakt' : 'wieder geöffnet'}: „${item.name}“`, 'einkauf', null, item.id);
+      logActivity(`hat Einkaufsartikel ${item.done ? 'abgehakt' : 'wieder geöffnet'}: „${item.name}“`, 'einkauf', null, item.id, item);
       persistState();
       refreshAllUI();
     }
