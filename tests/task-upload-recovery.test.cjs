@@ -821,3 +821,18 @@ test('calendar owner resolution supports mixed role identifiers without mutating
   assert.equal(JSON.stringify(record),before);
  }
 });
+
+test('task recipient and deadline status support both identifier generations',()=>{
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},Date};
+ vm.createContext(ctx);
+ for(const [start,end] of [['function getTaskAssigneeRole(task)','function getEventOwnerRole(ev)'],['function taskStatus(task)','function migrateLegacyTasks()']]){
+  const a=source.indexOf(start),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ }
+ for(const [assignee,expected] of [['role1','Master'],['role2','Daisy'],['Master','Master'],['Daisy','Daisy'],['invalid',null],[undefined,null]]){
+  const task=Object.freeze({assignee,deadline:'2000-01-01T00:00:00Z',status:'open'});
+  assert.equal(ctx.getTaskAssigneeRole(task),expected);
+  assert.equal(ctx.taskStatus(task),expected?'overdue':'open');
+  for(const status of ['done','rejected','review'])assert.equal(ctx.taskStatus({...task,status}),status);
+  assert.equal(ctx.taskStatus({...task,deadline:'2999-01-01T00:00:00Z'}),'open');
+ }
+});
