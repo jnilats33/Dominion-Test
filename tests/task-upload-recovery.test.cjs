@@ -856,3 +856,22 @@ test('deadline penalty candidate selection accepts neutral second role only and 
   }
  }
 });
+
+test('deadline transaction atomically changes status and ledger and rejects duplicate keys',()=>{
+ const p=source.indexOf('function processTaskDeadlines()'),a=source.indexOf('roomRef.transaction(current => {',p),b=source.indexOf('},(error,committed,snapshot)=>',a);
+ assert.ok(p>=0&&a>p&&b>a);
+ const body=source.slice(a+'roomRef.transaction(current => {'.length,b);
+ for(const assignee of ['Daisy','role2']){
+  const task={id:'a',assignee,status:'open',deadline:'2000-01-01T00:00:00Z',cycle:1,minusPoints:5};
+  const baseline={mgmt:{aufgaben:[task]},rewardLedger:[],mgmtCounters:{aufgaben:1},chat:{keep:true}};
+  const ctx={baseline,task,id:'a',cycle:1,key:'task:a:late:1',amount:-5,eventTime:123,actorRole:'Master',changed:false,sameRemoteValue:(a,b)=>JSON.stringify(a)===JSON.stringify(b),sanitizeForFirebase:x=>JSON.parse(JSON.stringify(x))};
+  vm.createContext(ctx);vm.runInContext('function transaction(current){'+body+'}',ctx);
+  const before=JSON.stringify(baseline),next=ctx.transaction(baseline);
+  assert.equal(next.mgmt.aufgaben[0].status,'overdue');assert.equal(next.rewardLedger.length,1);assert.equal(next.rewardLedger[0].amount,-5);assert.equal(next.rewardLedger[0].id,ctx.key);assert.equal(next.chat.keep,true);assert.equal(JSON.stringify(baseline),before);
+  assert.equal(ctx.transaction(next),undefined);
+  for(const field of ['rewardLedger','deletedRewardKeys']){
+   const duplicate=JSON.parse(before);if(field==='rewardLedger')duplicate.rewardLedger.push({id:ctx.key});else duplicate.deletedRewardKeys=[ctx.key];
+   ctx.baseline=duplicate;assert.equal(ctx.transaction(duplicate),undefined);
+  }
+ }
+});
