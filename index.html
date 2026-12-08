@@ -591,10 +591,10 @@
               <button id="cal-filter-all" onclick="setCalendarFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-gradient shadow">
                 👥 Alle (Übereinander)
               </button>
-              <button id="cal-filter-Master" onclick="setCalendarFilter('Master')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+              <button id="cal-filter-Master" onclick="setCalendarFilter('role1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
                 ♛ <span id="cal-filter-master-name">Master</span>
               </button>
-              <button id="cal-filter-Daisy" onclick="setCalendarFilter('Daisy')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+              <button id="cal-filter-Daisy" onclick="setCalendarFilter('role2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
                 🌸 <span id="cal-filter-daisy-name">Person 2</span>
               </button>
             </div>
@@ -5646,6 +5646,8 @@
     }
 
     function setCalendarFilter(role) {
+      role=role==='all'?'all':window.DominionRoleIdentity.legacyRole(role);
+      if(!role)return;
       calFilterRole = role;
       renderKalender();
     }
