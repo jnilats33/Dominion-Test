@@ -6510,8 +6510,7 @@
     function taskStatus(task) {
       if (task.status === 'done' || task.status === 'rejected') return task.status;
       if (task.status === 'review') return 'review';
-      if (task.assignee === 'Daisy' && task.deadline && Date.now() > new Date(task.deadline).getTime()) return 'overdue';
-      if (task.assignee === 'Master' && task.deadline && Date.now() > new Date(task.deadline).getTime()) return 'overdue';
+      if (getTaskAssigneeRole(task) && task.deadline && Date.now() > new Date(task.deadline).getTime()) return 'overdue';
       return 'open';
     }
     function migrateLegacyTasks() {
