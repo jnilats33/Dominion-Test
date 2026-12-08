@@ -7587,14 +7587,14 @@
           const finishedAt = Date.now();
           const updatedLedger = ledger.slice();
           updatedLedger[idx] = {...live,redemption:{...live.redemption,
-            status:'completed',completedAt:finishedAt,completedBy:'Master'}};
+            status:'completed',completedAt:finishedAt,completedBy:window.DominionRoleIdentity.legacyRole(window.DominionRoleIdentity.ROLE_ONE)}};
           const archiveEntry = {
             id:archiveId,reason:(isReward ? '🎁 Belohnung erfolgt: ' : '⚖️ Bestrafung durchgeführt: ') +
               (live.redemption.items || []).map(item=>item.count+'× '+item.title).join(', '),
             measure:(isReward ? 'Belohnung' : 'Strafe') + ' · ' +
               Math.abs(Number(live.amount || 0)) + ' Punkte',
             resolved:true,redemptionId:id,redemptionMode:live.redemption.mode,
-            createdAt:live.timestamp,completedAt:finishedAt,completedBy:'Master'
+            createdAt:live.timestamp,completedAt:finishedAt,completedBy:window.DominionRoleIdentity.legacyRole(window.DominionRoleIdentity.ROLE_ONE)
           };
           return {...current,rewardLedger:updatedLedger,strafbuch:[archiveEntry,...archive]};
         },undefined,false);
