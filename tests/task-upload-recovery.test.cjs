@@ -481,7 +481,9 @@ test('dashboard metric visibility combines discretion, permissions and preferenc
  const tiles=categories.map(category=>({category,hidden:false,getAttribute:k=>k==='data-dashboard-permission'?category:null,classList:{toggle(k,v){tiles.find(t=>t.category===category).hidden=v;}}}));
  const prefs={einkauf:false};let enabled=true;
  const ctx={currentRole:'Master',discretionEnabled:()=>enabled,hasPermission:c=>c!=='aufgaben',getDashboardMetricVisibility:()=>prefs,document:{querySelectorAll:()=>tiles}};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  const a=source.indexOf('function updateDashboardMetricPermissions()'),b=source.indexOf('// TEST-only local read receipts',a);
  assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const visible=()=>{ctx.updateDashboardMetricPermissions();return tiles.filter(t=>!t.hidden).map(t=>t.category);};
@@ -517,7 +519,9 @@ test('dashboard today renders only visible titles times and counts',()=>{
  let enabled=true;
  const ctx={appState,currentRole:'Master',discretionEnabled:()=>enabled,calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,calendarCoversDate:()=>true,getEventOwnerRole:()=> 'Master',taskStatus:()=> 'open',escapeHtml:String,getDisplayName:String,document:{getElementById:id=>fields[id]||(fields[id]={})}};
  ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
  const a=source.indexOf('function renderDashboardToday()'),b=source.indexOf('function formatAudioDuration(',a);
  assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
@@ -530,7 +534,9 @@ test('dashboard today renders only visible titles times and counts',()=>{
 test('dashboard rewards clear sensitive content and restore normal preferences',()=>{
  const fields={},prefs={rewards:true,today:true};let enabled=true,allowed=true,reads=0;
  const ctx={currentRole:'Daisy',discretionEnabled:()=>enabled,hasPermission:()=>allowed,getDashboardVisibility:()=>prefs,DASHBOARD_VISIBLE_SECTIONS:[{id:'rewards'},{id:'today'}],rewardBalance:()=>{reads++;return 10;},rewardAmount:Number,escapeHtml:String,appState:{mgmt:{belohnungen:[{title:'PrivateReward',rewardPoints:5}]}},document:{getElementById:id=>fields[id]||(fields[id]={textContent:'',innerHTML:'',hidden:false,classList:{add(){fields[id].hidden=true;},toggle(k,v){fields[id].hidden=v;}}})}};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  for(const [name,end] of [['updateDashboardVisibilityUI','const DASHBOARD_ORDER_KEY'],['renderDashboardRewards','setInterval(() =>']]){
  const a=source.indexOf('function '+name+'('),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  }
@@ -548,7 +554,9 @@ test('upcoming dashboard filters before limiting and restores normal entries',()
  const fields={'dash-role-filter':{options:[{},{},{}]},'dash-upcoming-events':{}};
  const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},appState,currentRole:'Master',UPCOMING_FILTER_KEY:'test',localStorage:{getItem:()=>filter},document:{getElementById:id=>fields[id]},getDisplayName:String,escapeHtml:String,getEventOwnerRole:()=> 'Master',calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,discretionEnabled:()=>enabled,calendarHasEnded:()=>false,taskStatus:()=> 'open'};
  ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  {const start=source.indexOf('function getTaskAssigneeRole(task)'),end=source.indexOf('function getEventOwnerRole(ev)',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}const a=source.indexOf('function renderUpcomingDashboard()'),b=source.indexOf('function renderDashboardToday()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const render=()=>{ctx.renderUpcomingDashboard();return fields['dash-upcoming-events'].innerHTML;};
  let html=render();assert.match(html,/NeutralEvent/);assert.match(html,/NeutralTask/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask/);
@@ -561,7 +569,9 @@ test('confidential dashboard metrics and action badges clear and restore',()=>{
  const appState={strafbuch:[{resolved:false}],mgmt:Object.fromEntries(cats.map(c=>[c,[{}]])),mgmtApplications:cats.map(category=>({category,item:{},status:'pending'})),rewardLedger:[{redemption:{mode:'belohnungen',status:'completed'}},{redemption:{mode:'strafen',status:'pending'}}]};
  const before=JSON.stringify(appState),fields={};let enabled=false;
  const ctx={appState,currentRole:'Master',discretionEnabled:()=>enabled,isMgmtDecisionUnread:()=>true,updateMgmtNavigationBadges:()=>{},document:{getElementById:id=>fields[id]||(fields[id]={classList:{toggle(k,v){fields[id].hidden=v;}}})}};
+ ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  const a=source.indexOf('function renderDashboard()'),b=source.indexOf('const limit = parseInt',a);
  const part=source.slice(a,b);
  const lines=part.split('\n').filter(l=>/getElementById\('stat-(strafbuch|toys|kleidung|regeln|belohnungen|strafen)'\)\.textContent/.test(l));
