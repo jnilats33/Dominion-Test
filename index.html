@@ -9162,8 +9162,8 @@
       if(!currentRole)return;
       for(const role of ['Master','Daisy']){const field=document.getElementById('basic-neutral-'+role);if(field&&(isMaster||(role==='Daisy'&&hasPermission('username','edit'))))appState.basics[role==='Master'?'neutralMasterName':'neutralDaisyName']=field.value.trim().slice(0,60)||(role==='Master'?'Person 1':'Person 2');}
       if (isMaster && !discretionEnabled()) {
-        const newMaster = document.getElementById('basic-master-name').value.trim() || 'Master';
-        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Daisy';
+        const newMaster = document.getElementById('basic-master-name').value.trim() || 'Person 1';
+        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Person 2';
         const newTitle = document.getElementById('basic-app-title').value.trim() || 'DOMINION';
         const newSub = document.getElementById('basic-app-subtitle').value.trim() || 'D+W Connection';
 
@@ -9176,7 +9176,7 @@
           logActivity(`hat Rollennamen aktualisiert (${newMaster} / ${newDaisy})`, 'einstellungen', 'basics');
         }
       } else if (!discretionEnabled() && hasPermission('username', 'edit')) {
-        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Daisy';
+        const newDaisy = document.getElementById('basic-daisy-name').value.trim() || 'Person 2';
         if (oldDaisyName !== newDaisy) {
           appState.basics.daisyName = newDaisy;
           logActivity(`hat den eigenen Usernamen zu „${newDaisy}“ geändert`, 'einstellungen', 'basics');
