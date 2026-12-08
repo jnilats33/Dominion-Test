@@ -329,3 +329,17 @@ test('dialog close and discretion change discard drafts without modifying saved 
   assert.equal(JSON.stringify(room),before);
  }
 });
+
+test('calendar conflict details redact hidden and legacy events in discretion mode',()=>{
+ const ctx={window:{DominionDiscretion:discretion},discretionEnabled:()=>true};
+ vm.createContext(ctx);
+ const a=source.indexOf('function calendarConflictDetails('),b=source.indexOf('function calendarCheckConflict(',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const visible={title:'public',discreet:false},hidden={title:'secret',discreet:true},legacy={title:'legacy'};
+ const format=e=>e.title;
+ assert.equal(ctx.calendarConflictDetails([visible],format),'public');
+ for(const events of [[hidden],[legacy],[visible,hidden]]){
+  assert.equal(ctx.calendarConflictDetails(events,()=>{throw Error('must not format hidden conflicts');}),'Der gewählte Zeitraum ist bereits belegt.');
+ }
+ assert.equal(ctx.calendarConflictDetails([visible,hidden],format,false),'public\nsecret');
+});
