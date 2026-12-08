@@ -584,3 +584,15 @@ test('activity discretion requires explicit historical and current neutrality',(
  appState.mgmt.aufgaben.pop();appState.mgmt.aufgaben[0].discreet=true;assert.equal(check(event('aufgaben','a')),false);
  enabled=false;for(const item of denied)assert.equal(check(item),true);
 });
+
+test('neutral navigation rechecks target and session before delayed scroll',()=>{
+ let enabled=true,allowed=true,scrolls=0,switched=0;const queue=[];
+ const ctx={discretionEnabled:()=>enabled,window:{DominionDiscretion:{visibleArea:t=>t==='aufgaben'}},activityVisibleInDiscretion:()=>allowed,currentRole:'Master',discretionSessionEpoch:0,activeTab:'dashboard',switchTab:t=>{ctx.activeTab=t;switched++;},setTimeout:f=>queue.push(f),document:{getElementById:()=>({closest:()=>null,scrollIntoView:()=>scrolls++,classList:{add(){},remove(){}}})}};
+ vm.createContext(ctx);const a=source.indexOf('function jumpToTarget('),b=source.indexOf('function formatRelativeTime(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.jumpToTarget('verwaltung',null,'x');assert.equal(switched,0);
+ allowed=false;ctx.jumpToTarget('aufgaben',null,'x');assert.equal(switched,0);
+ allowed=true;ctx.jumpToTarget('aufgaben',null,'x');assert.equal(switched,1);allowed=false;queue.shift()();assert.equal(scrolls,0);
+ allowed=true;ctx.jumpToTarget('aufgaben',null,'x');ctx.discretionSessionEpoch++;queue.shift()();assert.equal(scrolls,0);
+ ctx.jumpToTarget('aufgaben',null,'x');queue.shift()();assert.equal(scrolls,1);
+ const c=source.indexOf('async function restoreWithdrawnTask(');assert.ok(c>=0);assert.match(source.slice(c,c+150),/if\(discretionEnabled\(\)\)return;/);
+});
