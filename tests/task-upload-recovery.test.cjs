@@ -794,3 +794,24 @@ test('central permission check accepts neutral and legacy roles and denies unkno
    enabled=true;assert.equal(ctx.hasPermission('regeln','visible'),false);assert.equal(ctx.hasPermission('aufgaben','visible'),valid);
  }
 });
+
+test('calendar owner resolution supports mixed role identifiers without mutating records',()=>{
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function getEventOwnerRole(ev)'),b=source.indexOf('function setCalendarFilter(role)',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ for(const [record,expected] of [
+  [{owner:'role1',createdBy:'Daisy'},'Master'],
+  [{owner:'role2',createdBy:'Master'},'Daisy'],
+  [{owner:'Daisy',createdBy:'role1'},'Daisy'],
+  [{owner:'Master',createdBy:'role2'},'Master'],
+  [{createdBy:'role2'},'Daisy'],
+  [{owner:'unknown',createdBy:'role1'},'Master'],
+  [{owner:'unknown',createdBy:'Daisy'},'Daisy'],
+  [{},'Master']
+ ]){
+  const before=JSON.stringify(record);Object.freeze(record);
+  assert.equal(ctx.getEventOwnerRole(record),expected);
+  assert.equal(JSON.stringify(record),before);
+ }
+});
