@@ -8984,12 +8984,12 @@
     // A hard guard on both hosting origin and database room keeps developer tools test-only.
     const DEVELOPMENT_TEST_ROOM = 'dominion-test-20261114-isolated';
     function developmentToolsAllowed() {
-      return currentRole === 'Master' &&
+      return sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
         location.hostname === 'jnilats33.github.io' &&
         location.pathname.startsWith('/Dominion-Test/') &&
         firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM &&
         !!firebaseDbRef && productionRoomLoaded && !productionSyncConflict &&
-        !!testAuthUser && testAuthRole === 'Master';
+        !!testAuthUser && sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE);
     }
     function renderDevelopmentPanel() {
       const preview = document.getElementById('development-import-preview');
