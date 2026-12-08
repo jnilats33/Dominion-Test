@@ -4165,11 +4165,11 @@
     }
     function renderPushPrefs() {
       renderReminderDefaultsPanel();
-      const master = currentRole === 'Master';
+      const master = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
       const list = document.getElementById(master ? 'master-push-preferences-list' : 'push-preferences-list');
       const status = document.getElementById(master ? 'master-push-preferences-status' : 'push-preferences-status');
       if (!list || !status) return;
-      const ready = !!pushPrefs && pushPrefsRole === currentRole && testAuthRole === currentRole;
+      const ready = !!pushPrefs && sameKnownRole(pushPrefsRole,currentRole) && sameKnownRole(testAuthRole,currentRole);
       list.innerHTML = Object.entries(PUSH_EVENTS).map(([key,label]) =>
         '<label class="flex items-center justify-between gap-2 rounded-lg bg-white/5 p-2 text-xs"><span>'+
         escapeHtml(label)+'</span><input type="checkbox" data-push-event="'+key+'" '+
@@ -4180,12 +4180,12 @@
     }
     async function savePushPref(key,enabled) {
       if (!Object.prototype.hasOwnProperty.call(PUSH_EVENTS,key) || pushSaving ||
-          !testAuthUser || testAuthRole !== currentRole || pushPrefsRole !== currentRole) return;
+          !testAuthUser || !sameKnownRole(testAuthRole,currentRole) || !sameKnownRole(pushPrefsRole,currentRole)) return;
       const savingRole = currentRole;
       pushSaving = true; renderPushPrefs();
       try {
         const response = await (await prepareRoleCallable(roleFirebaseApp())).httpsCallable('setTestPushPreference')({event:key,enabled:!!enabled});
-        if (response.data?.saved && savingRole === currentRole && testAuthRole === currentRole && pushPrefsRole === currentRole) pushPrefs[key]=!!enabled;
+        if (response.data?.saved && sameKnownRole(savingRole,currentRole) && sameKnownRole(testAuthRole,currentRole) && sameKnownRole(pushPrefsRole,currentRole)) pushPrefs[key]=!!enabled;
       } catch(e) { console.warn('Push-Einstellung nicht gespeichert:',e); showToast('Push-Einstellung nicht gespeichert.','error'); }
       finally { pushSaving=false; renderPushPrefs(); }
     }
