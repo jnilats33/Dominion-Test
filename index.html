@@ -5769,7 +5769,7 @@
 
       const localToday = new Date();
       const today = `${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,'0')}-${String(localToday.getDate()).padStart(2,'0')}`;
-      const calendarTasks = (currentRole === 'Master' || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => (!discretionEnabled() || t.discreet===false) && t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || getTaskAssigneeRole(t) === calFilterRole)) : [];
+      const calendarTasks = (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => (!discretionEnabled() || t.discreet===false) && t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || getTaskAssigneeRole(t) === calFilterRole)) : [];
       // Render Visual Month Grid
       const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
       const monthLabelEl = document.getElementById('cal-month-label');
@@ -5932,13 +5932,13 @@
       el.querySelectorAll('[data-day-task]').forEach(b=>b.onclick=()=>openCalendarTask(b.dataset.dayTask));
     }
     function taskVisibleForDirectAccess(id) {
-      if(currentRole!=='Master' && !hasPermission('aufgaben','visible'))return false;
+      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','visible'))return false;
       const task=appState.mgmt.aufgaben.find(t=>t.id===id);
       return !!task && (!discretionEnabled() || window.DominionDiscretion?.visibleItem(task,true)===true);
     }
     function openCalendarTask(id) {
       if (!taskVisibleForDirectAccess(id)) return;
-      if (currentRole !== 'Master' && !hasPermission('aufgaben','visible')) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','visible')) return;
       switchTab('aufgaben');
       const card = document.getElementById('task-card-'+id);
       if (card) { const group=card.closest('details[data-task-group]'); if(group) group.open=true; card.scrollIntoView({behavior:'smooth',block:'center'}); card.focus({preventScroll:true}); }
