@@ -5244,10 +5244,10 @@
       const tasksAllowed = currentRole === 'Master' || hasPermission('aufgaben', 'visible');
       const entries = [];
       if (eventsAllowed) for (const ev of appState.kalender || []) {
-        if (calendarCoversDate(ev, localDate)) entries.push({ type: 'event', title: ev.title, time: ev.time || '00:00', role: getEventOwnerRole(ev), status: '' });
+        if (calendarVisibleForDirectAccess(ev) && calendarCoversDate(ev, localDate)) entries.push({ type: 'event', title: ev.title, time: ev.time || '00:00', role: getEventOwnerRole(ev), status: '' });
       }
       if (tasksAllowed) for (const task of (appState.mgmt?.aufgaben || [])) {
-        if (task.deadline && task.deadline.slice(0, 10) === localDate) entries.push({ type: 'task', title: task.title, time: task.deadline.slice(11, 16) || '00:00', role: task.assignee || 'Master', status: taskStatus(task) });
+        if ((!discretionEnabled() || task.discreet===false) && task.deadline && task.deadline.slice(0, 10) === localDate) entries.push({ type: 'task', title: task.title, time: task.deadline.slice(11, 16) || '00:00', role: task.assignee || 'Master', status: taskStatus(task) });
       }
       entries.sort((a,b) => a.time.localeCompare(b.time) || (a.type === 'event' ? -1 : 1));
       document.getElementById('dash-today-count').textContent = entries.length + (entries.length === 1 ? ' Eintrag' : ' Einträge');
