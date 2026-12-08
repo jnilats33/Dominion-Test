@@ -13,7 +13,10 @@ initializeApp();
 
 const ROOM = 'dominion-test-20261114-isolated';
 const REGION = 'europe-west1';
-const ROLES = new Set(['Master', 'Daisy']);
+// Historical wire identifiers: keep exact claims and database keys until coordinated migration.
+const ROLE_ONE = 'Master';
+const ROLE_TWO = 'Daisy';
+const ROLES = new Set([ROLE_ONE, ROLE_TWO]);
 const ROLE_UIDS = Object.freeze({
   Master: 'ctgxl53FnFfeG75Z3tCiDnijbG43',
   Daisy: 'WH2QtbiWtdcIPgo2VuXu1xPyhD13',
@@ -106,7 +109,7 @@ exports.notifyTestChatV2 = onValueCreated({
     return;
   }
 
-  const recipient = message.sender === 'Master' ? 'Daisy' : 'Master';
+  const recipient = otherRole(message.sender);
   const chatPreference = await getDatabase().ref('pushPreferences/'+ROOM+'/'+recipient+'/chat').get();
   if (chatPreference.val() === false) return;
   logger.info('test_push_message_received', { sender: message.sender, recipient });
@@ -230,7 +233,7 @@ async function notifyRole(recipient,title,body,kind,preferenceKey=kind,neutral=f
 }
 
 function otherRole(sender) {
-  return sender === 'Master' ? 'Daisy' : sender === 'Daisy' ? 'Master' : null;
+  return sender === ROLE_ONE ? ROLE_TWO : sender === ROLE_TWO ? ROLE_ONE : null;
 }
 
 function newEntries(before, after) {
