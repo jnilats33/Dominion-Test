@@ -6277,9 +6277,11 @@
         showToast('Keine Löschberechtigung.', 'error');
         return;
       }
-      const completed = appState.einkauf.filter(i => i.done);
+      const completed = appState.einkauf.filter(i => i.done && shoppingItemVisible(i));
+      if (!completed.length) return;
       if (!completed.every(i => canChangeEntry('einkauf','delete',i))) { showToast('Keine Löschberechtigung für alle erledigten Artikel.', 'error'); return; }
-      appState.einkauf = appState.einkauf.filter(i => !i.done);
+      const completedItems = new Set(completed);
+      appState.einkauf = appState.einkauf.filter(i => !completedItems.has(i));
       logActivity('hat erledigte Einkaufsartikel bereinigt', 'einkauf');
       persistState();
       refreshAllUI();
