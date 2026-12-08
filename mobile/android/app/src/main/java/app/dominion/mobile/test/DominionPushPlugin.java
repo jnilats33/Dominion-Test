@@ -52,7 +52,7 @@ public class DominionPushPlugin extends Plugin {
         final long epoch = generation.get();
         String token = call.getString("token");
         String role = call.getString("role");
-        if (!("Master".equals(role) || "Daisy".equals(role))) { call.reject("Invalid role"); return; }
+        if (!DominionRoleIdentity.isLegacyRole(role)) { call.reject("Invalid role"); return; }
         if (token == null) { call.reject("Missing token"); return; }
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             if (!task.isSuccessful() || !token.equals(task.getResult())) { call.reject("Token changed"); return; }
