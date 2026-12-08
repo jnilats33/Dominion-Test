@@ -4274,7 +4274,7 @@
     function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(sameKnownRole(a.item?.createdBy,currentRole)?'Own':'Others')]??p[action]);}
     function ruleUnreadEvents(){
       if(discretionEnabled())return [];
-      const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&x.role!==currentRole&&x.action!=='Antrag freigegeben');
+      const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&!sameKnownRole(x.role,currentRole)&&x.action!=='Antrag freigegeben');
       const seen=badgeSeen('ruleHistory');
       if(seen===null){if(lastRemoteRawState)badgeSave('ruleHistory',entries.map(x=>x.id));return [];}
       return entries.filter(x=>!seen.includes(x.id));
@@ -5221,7 +5221,7 @@
         activityVisibleInDiscretion(item) &&
         (currentRole !== 'Daisy' || isActivityVisibleForDaisy(item)) &&
         isActivityStreamEventEnabled(item) &&
-        (item.actorRole !== 'Master' && item.actorRole !== 'Daisy' || selectedActors[item.actorRole]));
+        (!window.DominionRoleIdentity.normalizeRole(item.actorRole) || selectedActors[window.DominionRoleIdentity.legacyRole(item.actorRole)]));
       const feedItems = visibleFeed.slice(0, limit);
       document.getElementById('feed-count-badge').textContent = `${feedItems.length} Einträge`;
 
@@ -5233,7 +5233,7 @@
           </div>`;
       } else {
         feedContainer.innerHTML = feedItems.map(item => {
-          const isMasterActor = item.actorRole === 'Master';
+          const isMasterActor = sameKnownRole(item.actorRole,'role1');
           const badgeColor = isMasterActor
             ? 'bg-[#c9973e]/15 text-[#e5b55c] border-[#c9973e]/30'
             : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
