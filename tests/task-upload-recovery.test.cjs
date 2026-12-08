@@ -782,3 +782,15 @@ test('session entry validates role before mutating session and accepts both neut
  }
  assert.equal(ctx.discretionSessionEpoch,4);assert.equal(calls.filter(x=>x==='activate').length,4);
 });
+
+test('central permission check accepts neutral and legacy roles and denies unknown roles',()=>{
+ let enabled=false;
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:null,discretionEnabled:()=>enabled,appState:{permissions:{username:true,aufgaben:{visible:true,delete:false},regeln:{visible:true}}}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function hasPermission(category, action)'),b=source.indexOf('// Local, role-specific read receipts',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ for(const role of ['role1','Master','role2','Daisy',null,'unknown']){
+   ctx.currentRole=role;const first=['role1','Master'].includes(role),valid=first||['role2','Daisy'].includes(role);
+   enabled=false;assert.equal(ctx.hasPermission('aufgaben','visible'),valid);assert.equal(ctx.hasPermission('aufgaben','delete'),first);assert.equal(ctx.hasPermission('username','visible'),valid);
+   enabled=true;assert.equal(ctx.hasPermission('regeln','visible'),false);assert.equal(ctx.hasPermission('aufgaben','visible'),valid);
+ }
+});
