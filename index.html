@@ -6873,12 +6873,12 @@
     function updateTaskForm() {
       const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       const kind = document.getElementById('task-kind');
-      if (currentRole === 'Daisy') { kind.value = 'personal'; kind.disabled = true; } else kind.disabled = assignee !== 'Daisy';
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) { kind.value = 'personal'; kind.disabled = true; } else kind.disabled = assignee !== 'Daisy';
       document.getElementById('task-kind-wrap').classList.toggle('hidden', assignee !== 'Daisy');
       document.getElementById('task-points-fields').classList.toggle('hidden', assignee !== 'Daisy' || kind.value !== 'reward');
     }
     function openTaskDialog() {
-      if (currentRole !== 'Master' && !hasPermission('aufgaben', 'add')) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben', 'add')) return;
       resetTaskForm();
       document.getElementById('task-assignee').value = 'role2';
       updateTaskForm();
