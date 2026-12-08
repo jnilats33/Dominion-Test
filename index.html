@@ -6041,7 +6041,7 @@
             events.push(...targets);
           }
           next.kalender=events;
-          next.activityFeed=[...targets.map((e,i)=>({id:groupId+'-act-'+i,actorRole:role,actorName,action:(original?'hat Termin geändert: „':'hat Termin angelegt: „')+data.title+'“',targetTab:'kalender',permissionKey:'kalender',targetItemId:e.id,timestamp})),...(next.activityFeed||[])].slice(0,100);
+          next.activityFeed=[...targets.map((e,i)=>({id:groupId+'-act-'+i,actorRole:role,actorName,action:(original?'hat Termin geändert: „':'hat Termin angelegt: „')+data.title+'“',targetTab:'kalender',permissionKey:'kalender',targetItemId:e.id,...(e.discreet===false?{discreet:false}:{}),timestamp})),...(next.activityFeed||[])].slice(0,100);
           return next;
         },(error,ok)=>error?reject(error):resolve(ok),false));
         if(!committed){calendarConflictMessage(discretionEnabled()?'Speichern nicht möglich. Bitte Zeitraum und Synchronisation prüfen.':reason);return false;}
