@@ -4222,6 +4222,12 @@
       return Array.isArray(role[tab]) ? role[tab] : null;
     }
     function badgeSave(tab, ids) {
+      if(discretionEnabled()) {
+        if(!['kalender','aufgaben'].includes(tab))return;
+        const visible=new Set(badgeItems(tab).map(x=>String(x.id)));
+        ids=ids.filter(id=>visible.has(String(id)));
+        if(!ids.length)return;
+      }
       try {
         const all = badgeStore();
         if (!all[currentRole]) all[currentRole] = {};
@@ -4249,12 +4255,14 @@
     function applicationAuthor(a){return a?.submittedBy||a?.history?.[0]?.role||a?.item?.createdBy;}
     function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(a.item?.createdBy===currentRole?'Own':'Others')]??p[action]);}
     function ruleUnreadEvents(){
+      if(discretionEnabled())return [];
       const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&x.role!==currentRole&&x.action!=='Antrag freigegeben');
       const seen=badgeSeen('ruleHistory');
       if(seen===null){if(lastRemoteRawState)badgeSave('ruleHistory',entries.map(x=>x.id));return [];}
       return entries.filter(x=>!seen.includes(x.id));
     }
     function acknowledgeRuleHistory(ids){
+      if(discretionEnabled())return;
       badgeSave('ruleHistory',[...(badgeSeen('ruleHistory')||[]),...ids]);
       updateMgmtNavigationBadges();
     }
@@ -4332,6 +4340,7 @@
       }
     }
     function badgeMark(tab, id) {
+      if(discretionEnabled() && !badgeItems(tab).some(x=>String(x.id)===String(id)))return '';
       return menuNewHighlights[tab] && menuNewHighlights[tab].has(String(id))
         ? '<span class="inline-flex items-center rounded bg-sky-500/20 text-sky-200 border border-sky-500/40 px-1.5 py-0.5 text-[9px] font-bold ml-2">NEU</span>' : '';
     }
