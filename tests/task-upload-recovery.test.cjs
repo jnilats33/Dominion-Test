@@ -744,3 +744,18 @@ test('neutral role identity accepts only known identifiers and preserves legacy 
  assert.equal(roles.otherRole('role1'),'role2');
  assert.equal(roles.otherRole('role2'),'role1');
 });
+
+test('display names resolve legacy and neutral role identifiers consistently',()=>{
+ let discreet=false;
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},discretionEnabled:()=>discreet,appState:{basics:{masterName:'Custom A',daisyName:'Custom B',neutralMasterName:'Neutral A',neutralDaisyName:'Neutral B'}}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function getDisplayName(roleKey)'),b=source.indexOf('// Quick role toggles',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ for(const [oldRole,newRole,normal,neutral] of [['Master','role1','Custom A','Neutral A'],['Daisy','role2','Custom B','Neutral B']]){
+   discreet=false;assert.equal(ctx.getDisplayName(oldRole),normal);assert.equal(ctx.getDisplayName(newRole),normal);
+   discreet=true;assert.equal(ctx.getDisplayName(oldRole),neutral);assert.equal(ctx.getDisplayName(newRole),neutral);
+ }
+ ctx.appState.basics={};
+ for(const mode of [false,true]){discreet=mode;assert.equal(ctx.getDisplayName('role1'),'Person 1');assert.equal(ctx.getDisplayName('role2'),'Person 2');}
+ assert.equal(ctx.neutralRoleName('unknown'),'');
+});
