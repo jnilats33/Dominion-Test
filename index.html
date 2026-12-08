@@ -206,7 +206,7 @@
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl crimson-gradient flex items-center justify-center text-xl font-bold shadow">🌸</div>
             <div class="text-left">
-              <div id="login-daisy-label" class="font-semibold text-base text-white group-hover:text-rose-300 transition">Daisy</div>
+              <div id="login-daisy-label" class="font-semibold text-base text-white group-hover:text-rose-300 transition">Person 2</div>
               <div class="text-xs text-slate-400">Direkter Zugang</div>
             </div>
           </div>
@@ -501,7 +501,7 @@
             </div>
           </div>
           <div id="dashboard-events-content">
-            <div class="mb-3 flex items-center gap-2"><label for="dash-role-filter" class="text-xs text-slate-400">Rolle:</label><select id="dash-role-filter" onchange="setUpcomingFilter(this.value)" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-white"><option value="Master">Master</option><option value="both">Beide</option><option value="Daisy">Daisy</option></select></div>
+            <div class="mb-3 flex items-center gap-2"><label for="dash-role-filter" class="text-xs text-slate-400">Rolle:</label><select id="dash-role-filter" onchange="setUpcomingFilter(this.value)" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-white"><option value="Master">Master</option><option value="both">Beide</option><option value="Daisy">Person 2</option></select></div>
             <div id="dash-upcoming-events" class="space-y-2"></div>
           </div>
         </div>
@@ -516,7 +516,7 @@
               <span class="text-lg">💬</span>
               <div>
                 <h2 class="font-semibold text-sm text-white">Privater Kanal</h2>
-                <p id="chat-participants-label" class="text-[11px] text-slate-400">Master & Daisy • Verschlüsselter Raum</p>
+                <p id="chat-participants-label" class="text-[11px] text-slate-400">Person 1 & Person 2 • Verschlüsselter Raum</p>
               </div>
             </div>
             <span id="chat-msg-count" class="text-[11px] text-slate-400 bg-white/5 px-2.5 py-1 rounded-full">0 Nachrichten</span>
@@ -595,7 +595,7 @@
                 ♛ <span id="cal-filter-master-name">Master</span>
               </button>
               <button id="cal-filter-Daisy" onclick="setCalendarFilter('Daisy')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
-                🌸 <span id="cal-filter-daisy-name">Daisy</span>
+                🌸 <span id="cal-filter-daisy-name">Person 2</span>
               </button>
             </div>
           </div>
@@ -608,7 +608,7 @@
                 <span id="cal-month-label" class="font-display text-sm sm:text-base font-bold text-white">Monat Jahr</span>
                 <div class="flex items-center justify-center gap-3 mt-1 text-[10px] text-slate-400">
                   <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c9973e]"></span> <span id="cal-legend-master">Master</span></span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> <span id="cal-legend-daisy">Daisy</span></span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> <span id="cal-legend-daisy">Person 2</span></span>
                 </div>
               </div>
               <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center text-sm font-bold transition">›</button>
@@ -646,7 +646,7 @@
                 <div id="cal-classification-editor" hidden><button id="cal-classification-toggle" type="button" disabled aria-pressed="true" class="w-full text-left text-xs text-slate-300" onclick="toggleCalendarClassificationDraft()"><span id="cal-classification-icon" aria-hidden="true"></span> <span id="cal-classification-label">Diskreter Termin</span></button></div>
                 <label class="block text-xs text-slate-300">Ort<input id="cal-location" type="text" placeholder="Ort oder Adresse (optional)" class="w-full mt-1 px-3.5 py-2.5 text-sm" /></label>
                 <label class="block text-xs text-slate-300">Notizen<textarea id="cal-notes" rows="3" placeholder="Weitere Informationen (optional)" class="w-full mt-1 px-3.5 py-2.5 text-sm"></textarea></label>
-                <label class="block text-xs text-slate-300">Für wen?<select id="cal-owner" onchange="updateCalendarPointsVisibility();refreshCalendarConflictWarning()" class="w-full mt-1 px-3 py-2.5 text-sm"><option value="Master">♛ Master</option><option value="Daisy">🌸 Daisy</option><option value="both">♛🌸 Beide</option></select></label>
+                <label class="block text-xs text-slate-300">Für wen?<select id="cal-owner" onchange="updateCalendarPointsVisibility();refreshCalendarConflictWarning()" class="w-full mt-1 px-3 py-2.5 text-sm"><option value="Master">♛ Master</option><option value="Daisy">🌸 Person 2</option><option value="both">♛🌸 Beide</option></select></label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label class="text-xs text-slate-300">Startdatum<input id="cal-date" type="date" onchange="if(!calendarEditingId)calendarDefaultEnd()" class="w-full mt-1 px-3 py-2.5 text-sm" /></label>
                   <label class="text-xs text-slate-300">Startzeit (optional)<input id="cal-time" type="time" onchange="if(!calendarEditingId)calendarDefaultEnd()" class="w-full mt-1 px-3 py-2.5 text-sm" /></label>
@@ -778,7 +778,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <label class="text-xs text-slate-300">Für wen?
-                <select id="task-assignee" onchange="updateTaskForm()" class="w-full mt-1 px-2 py-2"><option value="Daisy">Daisy</option><option value="Master">Master</option></select>
+                <select id="task-assignee" onchange="updateTaskForm()" class="w-full mt-1 px-2 py-2"><option value="Daisy">Person 2</option><option value="Master">Master</option></select>
               </label>
               <label class="text-xs text-slate-300">Deadline (Datum und Uhrzeit)
                 <input id="task-deadline" type="datetime-local" class="w-full mt-1 px-2 py-2"/>
@@ -816,7 +816,7 @@
         <div class="glass-card rounded-2xl p-5">
           <h2 class="font-display text-lg font-bold text-[#e5b55c]">Profil</h2>
           <p class="text-xs text-slate-400 mb-4">Persönlicher Bereich</p>
-          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('Master')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Master</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('Daisy')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Daisy</button></div>
+          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('Master')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Master</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('Daisy')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 2</button></div>
           <div id="profile-subtabs" role="tablist" aria-label="Profilbereiche" class="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-800">
             <button type="button" role="tab" aria-selected="true" aria-controls="profile-panel-basis" id="profile-tab-basis" data-profile-tab="basis" onclick="openProfileSection('basis')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap gold-gradient">👤 Profil</button>
             <button type="button" role="tab" aria-selected="false" aria-controls="profile-panel-vorlieben" id="profile-tab-vorlieben" data-profile-tab="vorlieben" onclick="openProfileSection('vorlieben')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap bg-white/5 text-slate-300">♡ Neigungen/Vorlieben</button>
@@ -922,8 +922,8 @@
                   <input id="basic-master-name" type="text" placeholder="Master" class="w-full px-3.5 py-2.5 text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 2 (Daisy)</label>
-                  <input id="basic-daisy-name" type="text" placeholder="Daisy" class="w-full px-3.5 py-2.5 text-sm" />
+                  <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 2</label>
+                  <input id="basic-daisy-name" type="text" placeholder="Person 2" class="w-full px-3.5 py-2.5 text-sm" />
                 </div>
               </div>
             </div>
@@ -988,7 +988,7 @@
           <!-- SUB-TAB B: BERECHTIGUNGEN (MASTER ONLY) -->
           <div id="settings-panel-berechtigungen" class="hidden space-y-4">
             <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
-              Hier legst du fest, welche Bereiche und Aktionen für <strong>Daisy</strong> freigeschaltet sind. Änderungen werden sofort über Firebase synchronisiert.
+              Hier legst du fest, welche Bereiche und Aktionen für <strong>Rolle 2</strong> freigeschaltet sind. Änderungen werden sofort über Firebase synchronisiert.
             </div>
 
             <div class="p-4 rounded-2xl bg-white/[0.04] border border-[#c9973e]/30 flex items-center justify-between gap-4">
@@ -3888,7 +3888,7 @@
             return `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2 text-xs">
               <span>${row.type.label} · von ${row.actor}</span>
               <div class="flex items-center gap-3">
-                ${currentRole === 'Master' ? `<label class="flex items-center gap-1 text-slate-400">Daisy erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
+                ${currentRole === 'Master' ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
                 <label class="flex items-center gap-1">Anzeigen <input type="checkbox" class="accent-amber-500" onchange="setActivityLocalPref('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${prefs[key] !== false ? 'checked' : ''}></label>
               </div>
             </div>`;
@@ -9210,7 +9210,7 @@
               </td>
             `).join('')}
             <td class="p-2 text-center"><input type="checkbox" ${p.reviewRequired ? 'checked' : ''} ${MGMT_CATEGORIES.some(c => c.id === cat.id && cat.id !== 'aufgaben') ? `onchange="updateCategoryPermission('${cat.id}', 'reviewRequired', this.checked)"` : 'disabled title="Für diese Kategorie noch nicht verfügbar"'} class="w-4 h-4 accent-[#c9973e]" /></td>
-            ${['kleidung', 'toys', 'belohnungen', 'strafen', 'regeln'].includes(cat.id) ? `<td class="p-2 text-center"><input aria-label="Punkte für ${cat.label}" title="Punkte pro neuem Eintrag durch Daisy" type="number" min="0" step="1" value="${rewardAmount(appState.rewardRules?.[cat.id])}" onchange="saveRewardRule('${cat.id}',this.value)" class="w-16 max-w-full px-2 py-1.5 text-xs rounded-lg" /></td>` : '<td class="p-2 text-center text-slate-600">–</td>'}
+            ${['kleidung', 'toys', 'belohnungen', 'strafen', 'regeln'].includes(cat.id) ? `<td class="p-2 text-center"><input aria-label="Punkte für ${cat.label}" title="Punkte pro neuem Eintrag durch ${escapeHtml(getDisplayName('Daisy'))}" type="number" min="0" step="1" value="${rewardAmount(appState.rewardRules?.[cat.id])}" onchange="saveRewardRule('${cat.id}',this.value)" class="w-16 max-w-full px-2 py-1.5 text-xs rounded-lg" /></td>` : '<td class="p-2 text-center text-slate-600">–</td>'}
           </tr>
         `;
       }).join('');
