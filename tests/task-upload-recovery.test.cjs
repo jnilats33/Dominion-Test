@@ -626,3 +626,12 @@ test('calendar badges retain hidden unread entries and exclude other owners',()=
  vm.createContext(ctx);const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.badgeSave('kalender',['seen']);enabled=true;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["neutral"]');ctx.badgeEnter('kalender');assert.equal(JSON.stringify(ctx.badgeSeen('kalender')),'["seen","neutral"]');enabled=false;assert.equal(JSON.stringify(ctx.badgeNewIds('kalender')),'["private","legacy"]');
 });
+
+test('management badges clear without computing confidential attention counts',()=>{
+ let enabled=true,calls=0;const badge={textContent:'7',classList:{add(k){this.hidden=k==='hidden';},toggle(k,v){this.hidden=v;}}};
+ const button={classList:{add(){}},querySelector:()=>badge};
+ const ctx={discretionEnabled:()=>enabled,MGMT_CATEGORIES:[{id:'regeln'}],currentRole:'Master',mgmtAttentionCount:()=>{calls++;return 7;},document:{querySelectorAll:()=>[badge],querySelector:()=>button}};
+ vm.createContext(ctx);const a=source.indexOf('function updateMgmtNavigationBadges('),b=source.indexOf('function badgeRefresh(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'');assert.equal(badge.classList.hidden,true);assert.equal(calls,0);
+ enabled=false;ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'7');assert.equal(badge.classList.hidden,false);assert.equal(calls,1);
+});
