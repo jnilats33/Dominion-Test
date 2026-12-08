@@ -1621,8 +1621,8 @@
         if (location.hostname !== 'jnilats33.github.io' ||
             !location.pathname.startsWith('/Dominion-Test/') ||
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
-            !firebaseDbRef || !testAuthUser || testAuthRole !== 'Master' ||
-            currentRole !== 'Master' || !productionSyncConflict ||
+            !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
+            !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !productionSyncConflict ||
             pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt.');
         const draftText = localStorage.getItem(SYNC_CONFLICT_DRAFT_KEY);
@@ -1704,8 +1704,8 @@
         if (location.hostname !== 'jnilats33.github.io' ||
             !location.pathname.startsWith('/Dominion-Test/') ||
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
-            !firebaseDbRef || !testAuthUser || testAuthRole !== 'Master' ||
-            currentRole !== 'Master' || !productionSyncConflict ||
+            !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
+            !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !productionSyncConflict ||
             pendingCollectionWrites.size || recoveryPending)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt.');
         const draftText = localStorage.getItem(SYNC_CONFLICT_DRAFT_KEY);
