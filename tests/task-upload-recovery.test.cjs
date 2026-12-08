@@ -489,3 +489,20 @@ test('dashboard metric visibility combines discretion, permissions and preferenc
  ctx.currentRole='Master';assert.deepEqual(visible(),categories.filter(c=>c!=='einkauf'));
  assert.deepEqual(prefs,{einkauf:false});
 });
+
+test('dashboard counters exclude discreet and legacy entries without changing data',()=>{
+ const entries=[{discreet:false,done:false,status:'open'},{discreet:true,done:false,status:'open'},{done:false,status:'open'},{discreet:false,done:true,status:'done'}];
+ const appState={kalender:entries,einkauf:entries,mgmt:{aufgaben:entries}},before=JSON.stringify(appState);
+ let enabled=true;const fields={};
+ const ctx={appState,discretionEnabled:()=>enabled,document:{getElementById:id=>fields[id]||(fields[id]={})}};
+ vm.createContext(ctx);
+ for(const name of ['calendarVisibleForDirectAccess','shoppingItemVisible']){
+ const start=source.indexOf('function '+name+'('),end=source.indexOf('\n    }',start);
+ assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end+6),ctx);
+ }
+ const lines=source.split('\n').filter(l=>/getElementById\('stat-(kalender|einkauf|aufgaben)'\)\.textContent =/.test(l));
+ assert.equal(lines.length,3);
+ const counts=()=>{vm.runInContext(lines.join('\n'),ctx);return ['kalender','einkauf','aufgaben'].map(k=>fields['stat-'+k].textContent);};
+ assert.deepEqual(counts(),[2,1,1]);enabled=false;assert.deepEqual(counts(),[4,3,3]);
+ assert.equal(JSON.stringify(appState),before);
+});
