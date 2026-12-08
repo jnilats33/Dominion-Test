@@ -938,3 +938,27 @@ test('development tools require authenticated role one and isolated TEST context
   Object.assign(ctx,baseline,change);assert.equal(ctx.developmentToolsAllowed(),false);
  }
 });
+
+
+test('TEST recovery guards retain role, isolation and conflict requirements',()=>{
+ const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
+ assert.ok(c>=0&&d>c);
+ const room='dominion-test-20261114-isolated';
+ for(const [name,conflict,write,deadline] of [['repairSeventhCounterTest',true,true,true],['recoverOverdueTaskTest',true,true,false],['inspectFreshConflictTest',true,false,false],['inspectTaskCounterTest',false,false,false],['repairTaskCounterTest',false,true,false]]){
+  const a=source.indexOf('async function '+name+'()'),b=source.indexOf('if (location.hostname',a),e=source.indexOf('throw new Error(',b);
+  assert.ok(a>=0&&b>a&&e>b);
+  const guard=source.slice(b,e);
+  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionSyncConflict:conflict,pendingCollectionWrites:new Set(),recoveryPending:false,deadlineTransactionPending:false};
+  const ctx={...baseline};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+'function allowed(){'+guard+'return false;return true;}',ctx);
+  for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
+   Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole),name);
+  }
+  for(const change of [{testAuthUser:null},{firebaseDbRef:null},{productionSyncConflict:!conflict},{firebaseRoomPathPending:'other'},{location:{hostname:'example.org',pathname:'/Dominion-Test/'}},{location:{hostname:'jnilats33.github.io',pathname:'/Dominion/'}}]){
+   Object.assign(ctx,baseline,change);assert.equal(ctx.allowed(),false,name);
+  }
+  for(const change of [{pendingCollectionWrites:new Set(['pending'])},{recoveryPending:true}]){
+   Object.assign(ctx,baseline,change);assert.equal(ctx.allowed(),!write,name);
+  }
+  Object.assign(ctx,baseline,{deadlineTransactionPending:true});assert.equal(ctx.allowed(),!deadline,name);
+ }
+});
