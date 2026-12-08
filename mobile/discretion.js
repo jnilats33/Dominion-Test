@@ -25,7 +25,7 @@ function appendAttachments(task,references){
  return result;
 }
 function createState(storage,role){
- if((!identity || identity.legacyRole(role)!==role))throw Error('Ungültige Rolle.');
+ if((!identity || role==null || identity.legacyRole(role)!==role))throw Error('Ungültige Rolle.');
  const key='dominion.discretion.v1.'+role;
  function enabled(){try{return storage.getItem(key)!=='off';}catch{return true;}}
  function enable(){storage.setItem(key,'on');}
