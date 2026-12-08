@@ -5937,9 +5937,10 @@
       const recipient=document.createElement('select');recipient.className='w-full mt-2';[['assignee',kind==='cal'?'Teilnehmende Rolle(n)':'Zuständige Rolle'],['Master','Master'],['Daisy','Daisy'],['both','Beide']].forEach(([v,l])=>recipient.add(new Option(l,v)));recipient.value=d.recipient;recipient.onchange=()=>d.recipient=recipient.value;root.append(recipient);
     }
     function readReminderEditor(kind){const d=document.getElementById(kind+'-reminder-editor')._reminder||reminderDefaults(kind);return {enabled:d.enabled&&d.offsets.length>0,offsets:[...d.offsets].sort((a,b)=>b-a),recipient:d.recipient,configuredAt:Date.now()};}
-    let calendarClassificationDraft='discreet';
+    let calendarClassificationDraft='discreet', calendarClassificationChanged=false;
     function renderCalendarClassificationDraft(event=null) {
       calendarClassificationDraft=window.DominionDiscretion?.taskClassification(event)||'discreet';
+      calendarClassificationChanged=false;
       const editor=document.getElementById('cal-classification-editor'),button=document.getElementById('cal-classification-toggle');
       editor.hidden=!DISCRETION_UI_READY || !window.DominionDiscretion || discretionEnabled();
       button.disabled=editor.hidden;
@@ -5956,6 +5957,7 @@
       const event=calendarEditingId && appState.kalender.find(e=>e.id===calendarEditingId);
       if(calendarEditingId ? (!event || !canChangeEntry('kalender','edit',event)) : !hasPermission('kalender','add'))return;
       calendarClassificationDraft=calendarClassificationDraft==='discreet'?'neutral':'discreet';
+      calendarClassificationChanged=true;
       updateCalendarClassificationDraft();
     }
     function calendarFormData() {
@@ -5978,7 +5980,8 @@
         calendarConflictMessage('Bitte eine gültige Zeitspanne angeben oder Enddatum und Endzeit für einen punktuellen Termin entfernen.');
         return null;
       }
-      return {title,date,time,endDate,endTime,owner,pointsPlus,pointsMinus,reminderMinutes,reminders,location:document.getElementById('cal-location').value.trim(),notes:document.getElementById('cal-notes').value.trim()};
+      const classification=DISCRETION_UI_READY && !discretionEnabled() && (!calendarEditingId || calendarClassificationChanged) ? window.DominionDiscretion.taskClassificationValues(calendarClassificationDraft) : {};
+      return {...classification,title,date,time,endDate,endTime,owner,pointsPlus,pointsMinus,reminderMinutes,reminders,location:document.getElementById('cal-location').value.trim(),notes:document.getElementById('cal-notes').value.trim()};
     }
     let calendarWritePending = false;
     async function commitCalendar(data, original, pair) {
@@ -6013,9 +6016,9 @@
           const conflicts=span?events.filter(e=>!targets.some(t=>t.id===e.id)&&roles.includes(getEventOwnerRole(e))&&(()=>{const x=calendarInterval(e);return x&&span[0]<x[1]&&x[0]<span[1];})()):[];
           if(conflicts.length){reason='Terminkonflikt auf dem Server: '+calendarConflictDetails(conflicts,e=>e.title+' · '+e.date+' '+(e.time||'')+' – '+(e.endTime||'Tagesende'));return;}
           if(original){
-            targets.forEach(x=>{Object.assign(x,{title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,lastEditedBy:role});if(x.owner==='Daisy'&&role==='Master'&&!x.confirmed&&x.id===original.id){x.pointsPlus=data.pointsPlus;x.pointsMinus=data.pointsMinus;delete x.points;}});
+            targets.forEach(x=>{Object.assign(x,{...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,lastEditedBy:role});if(x.owner==='Daisy'&&role==='Master'&&!x.confirmed&&x.id===original.id){x.pointsPlus=data.pointsPlus;x.pointsMinus=data.pointsMinus;delete x.points;}});
           }else{
-            targets=owners.map((owner,i)=>({id:ids[i],title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,owner,createdBy:role,groupId:owners.length===2?groupId:null,pointsPlus:owner==='Daisy'&&role==='Master'?data.pointsPlus:0,pointsMinus:owner==='Daisy'&&role==='Master'?data.pointsMinus:0,confirmed:false}));
+            targets=owners.map((owner,i)=>({...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),id:ids[i],title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,owner,createdBy:role,groupId:owners.length===2?groupId:null,pointsPlus:owner==='Daisy'&&role==='Master'?data.pointsPlus:0,pointsMinus:owner==='Daisy'&&role==='Master'?data.pointsMinus:0,confirmed:false}));
             events.push(...targets);
           }
           next.kalender=events;
