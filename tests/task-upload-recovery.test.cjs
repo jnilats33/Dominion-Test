@@ -364,3 +364,26 @@ test('calendar classification editor preserves existing classification and defau
  ctx.toggleCalendarClassificationDraft();
  assert.equal(vm.runInContext('calendarClassificationDraft',ctx),'neutral');
 });
+
+test('calendar transaction preserves classification unless explicitly supplied',()=>{
+ const start=source.indexOf('async function commitCalendar('),end=source.indexOf('async function addCalendarEvent(',start);
+ assert.ok(start>=0&&end>start);
+ const body=source.slice(start,end);
+ const edit=body.match(/Object\.assign\(x,(\{[^\n]+?\})\);if\(x\.owner/);
+ const create=body.match(/targets=owners\.map\(\(owner,i\)=>\((\{[^\n]+\})\)\);/);
+ assert.ok(edit);assert.ok(create);
+ const data={title:'Updated',date:'2026-12-09',owner:'both'};
+ const ctx={data,role:'Master',original:{id:'a'},ids:['a','b'],groupId:'g',owners:['Master','Daisy']};
+ vm.createContext(ctx);
+ const targets=[{id:'a',discreet:false},{id:'b',discreet:true},{id:'c'}];
+ for(const x of targets){ctx.x=x;vm.runInContext('Object.assign(x,'+edit[1]+')',ctx);}
+ assert.equal(targets[0].discreet,false);assert.equal(targets[1].discreet,true);assert.equal('discreet' in targets[2],false);
+ data.discreet=false;
+ for(const x of targets){ctx.x=x;vm.runInContext('Object.assign(x,'+edit[1]+')',ctx);}
+ assert.ok(targets.every(x=>x.discreet===false));
+ for(const choice of [true,false]){
+  data.discreet=choice;
+  const created=vm.runInContext('owners.map((owner,i)=>('+create[1]+'))',ctx);
+  assert.equal(created.length,2);assert.ok(created.every(x=>x.discreet===choice));
+ }
+});
