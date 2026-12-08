@@ -3777,7 +3777,7 @@
     const ACTIVITY_ROLE_FILTER_KEY = 'dominion-test-activity-roles-v1:';
     function getActivityStreamRoleFilter() {
       try {
-        const saved = JSON.parse(localStorage.getItem(ACTIVITY_ROLE_FILTER_KEY + currentRole) || '{}');
+        const saved = JSON.parse(localStorage.getItem(ACTIVITY_ROLE_FILTER_KEY + window.DominionRoleIdentity.legacyRole(currentRole)) || '{}');
         return {Master:saved.Master !== false,Daisy:saved.Daisy !== false};
       } catch (_) { return {Master:true,Daisy:true}; }
     }
@@ -3786,7 +3786,7 @@
       if (!['Master','Daisy'].includes(role)) return;
       const selected = getActivityStreamRoleFilter();
       selected[role] = !selected[role];
-      try { localStorage.setItem(ACTIVITY_ROLE_FILTER_KEY + currentRole,JSON.stringify(selected)); }
+      try { localStorage.setItem(ACTIVITY_ROLE_FILTER_KEY + window.DominionRoleIdentity.legacyRole(currentRole),JSON.stringify(selected)); }
       catch (_) { showToast('Rollenfilter konnte nicht gespeichert werden.','error'); return; }
       renderDashboard();
     }
@@ -3848,13 +3848,13 @@
     }
     function activityFilterKey(cat,type,actor) { return cat + ':' + type + ':' + actor; }
     function getActivityLocalPrefs() {
-      try { return JSON.parse(localStorage.getItem(ACTIVITY_FILTER_KEY + ':' + currentRole) || '{}') || {}; }
+      try { return JSON.parse(localStorage.getItem(ACTIVITY_FILTER_KEY + ':' + window.DominionRoleIdentity.legacyRole(currentRole)) || '{}') || {}; }
       catch (_) { return {}; }
     }
     function setActivityLocalPref(cat,type,actor,enabled) {
       const prefs = getActivityLocalPrefs();
       prefs[activityFilterKey(cat,type,actor)] = enabled;
-      try { localStorage.setItem(ACTIVITY_FILTER_KEY + ':' + currentRole,JSON.stringify(prefs)); }
+      try { localStorage.setItem(ACTIVITY_FILTER_KEY + ':' + window.DominionRoleIdentity.legacyRole(currentRole),JSON.stringify(prefs)); }
       catch (_) { showToast('Ansicht konnte nicht gespeichert werden.','error'); return; }
       renderActivityStreamFilterSettings();
       renderDashboard();
@@ -5270,12 +5270,12 @@
     function setUpcomingFilter(role) {
       role=role==='both'?'both':window.DominionRoleIdentity.legacyRole(role);
       if (!['Master','Daisy','both'].includes(role)) return;
-      try { localStorage.setItem(UPCOMING_FILTER_KEY + currentRole, role); } catch (_) {}
+      try { localStorage.setItem(UPCOMING_FILTER_KEY + window.DominionRoleIdentity.legacyRole(currentRole), role); } catch (_) {}
       renderUpcomingDashboard();
     }
     function renderUpcomingDashboard() {
       let filter = 'both';
-      try { filter = localStorage.getItem(UPCOMING_FILTER_KEY + currentRole) || 'both'; } catch (_) {}
+      try { filter = localStorage.getItem(UPCOMING_FILTER_KEY + window.DominionRoleIdentity.legacyRole(currentRole)) || 'both'; } catch (_) {}
       if (!['Master','Daisy','both'].includes(filter)) filter = 'both';
       const select = document.getElementById('dash-role-filter');
       select.options[0].textContent = getDisplayName('Master');
@@ -5994,7 +5994,7 @@
     }
         const REMINDER_OPTIONS = [0,5,15,30,60,120,240,1440,2880,4320,10080,20160];
     const baseReminderDefaults = kind => ({enabled:true,offsets:kind==='cal'?[60,15]:[1440,60],recipient:'assignee'});
-    function reminderDefaults(kind){if(pushPrefsRole===currentRole&&serverReminderDefaults?.[kind]){const d=serverReminderDefaults[kind];return {...d,offsets:Object.values(d.offsets||{})};}try{const d=JSON.parse(localStorage.getItem('dominion_test_reminder_defaults_'+currentRole+'_'+kind)||'null');if(d&&Array.isArray(d.offsets))return d;}catch(e){}return baseReminderDefaults(kind);}
+    function reminderDefaults(kind){if(pushPrefsRole===currentRole&&serverReminderDefaults?.[kind]){const d=serverReminderDefaults[kind];return {...d,offsets:Object.values(d.offsets||{})};}try{const d=JSON.parse(localStorage.getItem('dominion_test_reminder_defaults_'+window.DominionRoleIdentity.legacyRole(currentRole)+'_'+kind)||'null');if(d&&Array.isArray(d.offsets))return d;}catch(e){}return baseReminderDefaults(kind);}
     function reminderBadge(item){const d=item.reminders;const n=d?(d.enabled?Object.values(d.offsets||{}).length:0):(item.reminderMinutes!=null?1:0);return n?' <span class="text-xs text-amber-300" title="Eingerichtete Erinnerungen">🔔 '+n+'</span>':'';}
     function renderReminderDefaultsPanel(){
       const root=document.getElementById(currentRole==='Master'?'master-reminder-defaults':'daisy-reminder-defaults');
