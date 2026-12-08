@@ -4436,8 +4436,8 @@
     async function runPresenceSecurityTest(){
       const out=document.getElementById('presence-security-result'),btn=document.getElementById('presence-security-test');
       const role=currentRole,user=testAuthUser;
-      if(!user||testAuthRole!==role||!['Master','Daisy'].includes(role)||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')||firebaseRoomPathPending!==DEFAULT_ROOM_CODE||DEFAULT_ROOM_CODE!=='dominion-test-20261114-isolated'||!presenceContext?.connected){out.textContent='TEST-Anmeldung und Verbindung erforderlich.';return;}
-      const db=roleFirebaseApp().database(),root=db.ref('presence/'+DEFAULT_ROOM_CODE),other=role==='Master'?'Daisy':'Master',own=root.child(role).push(),foreign=root.child(other).push(),lines=['Rolle: '+role];
+      if(!user||testAuthRole!==role||!window.DominionRoleIdentity.normalizeRole(role)||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')||firebaseRoomPathPending!==DEFAULT_ROOM_CODE||DEFAULT_ROOM_CODE!=='dominion-test-20261114-isolated'||!presenceContext?.connected){out.textContent='TEST-Anmeldung und Verbindung erforderlich.';return;}
+      const db=roleFirebaseApp().database(),root=db.ref('presence/'+DEFAULT_ROOM_CODE),other=window.DominionRoleIdentity.legacyRole(window.DominionRoleIdentity.otherRole(role)),own=root.child(window.DominionRoleIdentity.legacyRole(role)).push(),foreign=root.child(other).push(),lines=['Rolle: '+window.DominionRoleIdentity.normalizeRole(role)];
       const valid=()=>currentRole===role&&testAuthUser===user&&testAuthRole===role&&presenceContext?.connected;
       const payload={state:'background',updatedAt:firebase.database.ServerValue.TIMESTAMP};
       btn.disabled=true;
