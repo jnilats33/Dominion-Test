@@ -4271,7 +4271,7 @@
       badgeSave(tab, badgeItems(tab).map(x => String(x.id)));
     }
     function applicationAuthor(a){return a?.submittedBy||a?.history?.[0]?.role||a?.item?.createdBy;}
-    function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(a.item?.createdBy===currentRole?'Own':'Others')]??p[action]);}
+    function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(sameKnownRole(a.item?.createdBy,currentRole)?'Own':'Others')]??p[action]);}
     function ruleUnreadEvents(){
       if(discretionEnabled())return [];
       const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&x.role!==currentRole&&x.action!=='Antrag freigegeben');
