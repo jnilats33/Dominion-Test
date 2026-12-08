@@ -6947,7 +6947,7 @@
           const stamp=Date.now();
           const activity={id:'act-'+crypto.randomUUID(),actorRole:role,actorName:storedRoleName(role),
             action:'hat Aufgabe angelegt/bearbeitet: „'+title+'“',targetTab:'aufgaben',
-            targetSubCategory:null,permissionKey:'aufgaben',targetItemId:task.id,timestamp:stamp};
+            targetSubCategory:null,permissionKey:'aufgaben',targetItemId:task.id,...((values.discreet ?? matches[0].discreet)===false?{discreet:false}:{}),timestamp:stamp};
           taskAttachmentRetryBlocked.add(draft);
           await saveExistingTaskAttachments(roomRef,matches[0],values,activity);
           if(valid()){closeTaskDialog();showToast('Aufgabe gespeichert.');}
@@ -6964,7 +6964,7 @@
         const confirmedAttachmentReferences = [];
         const attachmentValues = taskAttachmentSaveValues(task,confirmedAttachmentReferences);
         Object.assign(task, values, attachmentValues);
-        logActivity('hat Aufgabe angelegt/bearbeitet: „' + title + '“', 'aufgaben');
+        logActivity('hat Aufgabe angelegt/bearbeitet: „' + title + '“', 'aufgaben', null, task.id, task);
         closeTaskDialog(); persistState(); refreshAllUI(); showToast('Aufgabe gespeichert.');
         return;
       }
@@ -7025,7 +7025,7 @@
         const activity = {id:activityId,actorRole,actorName,
           action:'hat Aufgabe angelegt/bearbeitet: „'+title+'“',
           targetTab:'aufgaben',targetSubCategory:null,permissionKey:'aufgaben',
-          targetItemId:null,timestamp:stamp};
+          targetItemId:taskId,...(newTask.discreet===false?{discreet:false}:{}),timestamp:stamp};
         const committed = await new Promise((resolve,reject)=>{
           roomRef.transaction(current=>{
             if (!creationContextValid() || (preparedAttachments && !preparedAttachments.valid())) return;
