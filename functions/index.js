@@ -484,8 +484,8 @@ exports.notifyTestRuleChanges = onValueWritten({ref:`/rooms/${ROOM}/ruleHistory`
   const before=new Set(Object.values(event.data.before.val()||{}).filter(Boolean).map(a=>a.id));
   for(const entry of Object.values(event.data.after.val()||{}).filter(Boolean)){
     if(!entry.id||before.has(entry.id)||entry.action==='Antrag freigegeben')continue;
-    if(!['Master','Daisy'].includes(entry.role))continue;
-    const recipient=entry.role==='Master'?'Daisy':'Master';
+    if(!ROLES.has(entry.role))continue;
+    const recipient=otherRole(entry.role);
     const changes=Object.values(entry.changes||{}).filter(Boolean);
     const title=changes.find(x=>entry.id.startsWith('rule-history-'+x.id+'-'))?.title||'Regelwerk';
     await notifyRole(recipient,'Regelwerk: '+String(entry.action||'Geändert'),String(title),'rules');
@@ -576,7 +576,7 @@ exports.lovenseTestCreatePairing = onCall({
 }, async request => {
   const role = verifiedRole(request);
 
-  if (role !== 'Daisy') {
+  if (role !== ROLE_TWO) {
     throw new HttpsError(
       'permission-denied',
       'Only the device owner may initiate pairing.'
@@ -664,7 +664,7 @@ exports.lovenseTestGetStatus = onCall({
   maxInstances: 2,
   enforceAppCheck: true
 }, async request => {
-  if (verifiedRole(request) !== 'Daisy') {
+  if (verifiedRole(request) !== ROLE_TWO) {
     throw new HttpsError(
       'permission-denied',
       'Device owner access required.'
@@ -686,7 +686,7 @@ exports.lovenseTestDisconnect = onCall({
   maxInstances: 2,
   enforceAppCheck: true
 }, async request => {
-  if (verifiedRole(request) !== 'Daisy') {
+  if (verifiedRole(request) !== ROLE_TWO) {
     throw new HttpsError(
       'permission-denied',
       'Device owner access required.'
