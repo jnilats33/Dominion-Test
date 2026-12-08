@@ -880,15 +880,15 @@
               <div id="dashboard-visibility-options" class="space-y-3"></div>
               <div id="dashboard-metric-visibility-settings" class="border-t border-slate-800 pt-4 space-y-3">
                 <h3 class="font-semibold text-sm text-white">🔢 Übersichtskacheln</h3>
-                <p class="text-xs text-slate-400">Wähle die Kacheln der Übersicht aus. Daisy sieht nur freigegebene Bereiche.</p>
+                <p class="text-xs text-slate-400">Wähle die Kacheln der Übersicht aus. Rolle 2 sieht nur freigegebene Bereiche.</p>
                 <div id="dashboard-metric-visibility-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
               </div>
               <div class="border-t border-slate-800 pt-4 space-y-3">
                 <h3 class="font-semibold text-sm text-white">📜 Activity Stream</h3>
-                <p class="text-xs text-slate-400">Ereignisarten und handelnde Rolle auswählen. Master legt zusätzlich fest, was Daisy überhaupt sehen darf.</p>
+                <p class="text-xs text-slate-400">Ereignisarten und handelnde Rolle auswählen. Rolle 1 legt zusätzlich fest, welche Ereignisse Rolle 2 sehen darf.</p>
                 <div id="activity-stream-filter-settings" class="space-y-3"></div>
               </div>
-              <p class="text-[11px] text-slate-500">Deine persönliche Auswahl wird auf diesem Gerät gespeichert; Masters Freigaben für Daisy werden synchronisiert.</p>
+              <p class="text-[11px] text-slate-500">Deine persönliche Auswahl wird auf diesem Gerät gespeichert; Die Freigaben von Rolle 1 für Rolle 2 werden synchronisiert.</p>
             </div>
           </div>
 
@@ -900,7 +900,7 @@
               <label class="block text-xs text-slate-400">Bisherige PIN (nur bei Änderung)<input id="daisy-old-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="w-full px-3.5 py-2.5 mt-1" /></label>
               <label class="block text-xs text-slate-400">Neue PIN (4–8 Ziffern)<input id="daisy-new-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 mt-1" /></label>
               <label class="block text-xs text-slate-400">Neue PIN bestätigen<input id="daisy-confirm-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 mt-1" /></label>
-              <button onclick="changeDaisyPin()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs">Daisy-PIN speichern</button>
+              <button onclick="changeDaisyPin()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs">PIN speichern</button>
             </div>
           </div>
           <!-- SUB-TAB A: BASICS (Visible to BOTH Master & Daisy) -->
@@ -912,14 +912,14 @@
                   <p class="text-xs text-slate-400">Anzeigenamen im Dashboard, Chat und Aktivitäts-Stream</p>
                 </div>
                 <span id="daisy-username-perm-badge" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  🔒 Durch Master gesperrt
+                  🔒 Durch Rolle 1 gesperrt
                 </span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 1 (Master)</label>
-                  <input id="basic-master-name" type="text" placeholder="Master" class="w-full px-3.5 py-2.5 text-sm" />
+                  <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 1</label>
+                  <input id="basic-master-name" type="text" placeholder="Person 1" class="w-full px-3.5 py-2.5 text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs text-slate-400 mb-1.5">Name für Rolle 2</label>
@@ -996,7 +996,7 @@
                 <div class="font-semibold text-sm text-[#e5b55c] flex items-center gap-2">
                   <span>🏷️</span> Username ändern erlauben
                 </div>
-                <p class="text-xs text-slate-400 mt-0.5">Erlaubt Daisy, ihren eigenen Anzeigenamen unter „Einstellungen → Basics“ selbst anzupassen.</p>
+                <p class="text-xs text-slate-400 mt-0.5">Erlaubt Rolle 2, den eigenen Anzeigenamen unter „Einstellungen → Basics“ selbst anzupassen.</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer shrink-0">
                 <input id="perm-username-toggle" type="checkbox" class="sr-only peer" onchange="toggleUsernamePermission(this.checked)">
@@ -1104,7 +1104,7 @@
 
             <!-- Master PIN -->
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3">
-              <h3 class="font-semibold text-sm text-white flex items-center gap-2">🔑 Master-PIN ändern</h3>
+              <h3 class="font-semibold text-sm text-white flex items-center gap-2">🔑 PIN für Rolle 1 ändern</h3>
               <div class="flex flex-col sm:flex-row gap-2.5">
                 <input id="sec-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Neuer PIN (min. 4 Ziffern)" class="flex-1 px-3.5 py-2.5 text-sm" />
                 <button onclick="changeMasterPin()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition">
