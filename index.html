@@ -6873,9 +6873,9 @@
     function updateTaskForm() {
       const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       const kind = document.getElementById('task-kind');
-      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) { kind.value = 'personal'; kind.disabled = true; } else kind.disabled = assignee !== 'Daisy';
-      document.getElementById('task-kind-wrap').classList.toggle('hidden', assignee !== 'Daisy');
-      document.getElementById('task-points-fields').classList.toggle('hidden', assignee !== 'Daisy' || kind.value !== 'reward');
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) { kind.value = 'personal'; kind.disabled = true; } else kind.disabled = !sameKnownRole(assignee,window.DominionRoleIdentity.ROLE_TWO);
+      document.getElementById('task-kind-wrap').classList.toggle('hidden', !sameKnownRole(assignee,window.DominionRoleIdentity.ROLE_TWO));
+      document.getElementById('task-points-fields').classList.toggle('hidden', !sameKnownRole(assignee,window.DominionRoleIdentity.ROLE_TWO) || kind.value !== 'reward');
     }
     function openTaskDialog() {
       if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben', 'add')) return;
@@ -6910,7 +6910,7 @@
       ['task-title', 'task-desc', 'task-deadline'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('task-assignee').value = 'role2';
       renderReminderEditor('task');
-      document.getElementById('task-kind').value = currentRole === 'Daisy' ? 'personal' : 'reward';
+      document.getElementById('task-kind').value = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) ? 'personal' : 'reward';
       document.getElementById('task-plus').value = 0;
       document.getElementById('task-minus').value = 0;
       updateTaskForm();
@@ -6974,7 +6974,7 @@
       const desc = document.getElementById('task-desc').value.trim();
       const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       if(!assignee)return showToast('Bitte eine gültige zuständige Rolle auswählen.','error');
-      const kind = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || assignee === 'Master' ? 'personal' : document.getElementById('task-kind').value;
+      const kind = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || sameKnownRole(assignee,window.DominionRoleIdentity.ROLE_ONE) ? 'personal' : document.getElementById('task-kind').value;
       const deadline = document.getElementById('task-deadline').value;
       const reminders = readReminderEditor('task'); const reminderMinutes = reminders.enabled ? reminders.offsets[0] : null;
       if (!title || !deadline || !Number.isFinite(new Date(deadline).getTime())) return showToast('Titel und gültige Deadline erforderlich.', 'error');
