@@ -5729,8 +5729,8 @@
       const canDelete = hasPermission('kalender', 'delete');
       document.getElementById('cal-new-trigger').classList.toggle('hidden', !canAdd);
 
-      const mName = getDisplayName('Master');
-      const dName = getDisplayName('Daisy');
+      const mName = getDisplayName(window.DominionRoleIdentity.ROLE_ONE);
+      const dName = getDisplayName(window.DominionRoleIdentity.ROLE_TWO);
       const fMasterLabel = document.getElementById('cal-filter-role1-name');
       const fDaisyLabel = document.getElementById('cal-filter-role2-name');
       const legMaster = document.getElementById('cal-legend-role1');
@@ -5810,7 +5810,7 @@
             cellBg = 'bg-white/[0.05]';
           }
 
-          const marker = (role,kind,count) => count ? `<button type="button" onclick="event.stopPropagation();jumpCalendarList(\'${iso}\',\'${role}\',\'${kind}\')" class="flex items-center gap-0.5 min-w-0 leading-none ${sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'text-[#e5b55c]':'text-rose-300'}" title="${role} · ${kind==='task'?'Aufgaben':'Termine'}: ${count}"><svg viewBox="0 0 16 16" width="11" height="11" class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="2"/>${kind==='task'?'<path d="m5 8 2 2 4-4"/>':'<path d="M5 1v4M11 1v4M2 7h12"/>'}</svg><span class="truncate">${count}</span></button>` : '<span></span>';
+          const marker = (role,kind,count) => count ? `<button type="button" onclick="event.stopPropagation();jumpCalendarList(\'${iso}\',\'${role}\',\'${kind}\')" class="flex items-center gap-0.5 min-w-0 leading-none ${sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'text-[#e5b55c]':'text-rose-300'}" title="${escapeHtml(getDisplayName(role))} · ${kind==='task'?'Aufgaben':'Termine'}: ${count}"><svg viewBox="0 0 16 16" width="11" height="11" class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="2"/>${kind==='task'?'<path d="m5 8 2 2 4-4"/>':'<path d="M5 1v4M11 1v4M2 7h12"/>'}</svg><span class="truncate">${count}</span></button>` : '<span></span>';
           const markersHtml = '<div class="grid grid-cols-2 gap-x-1 gap-y-1 w-full text-[10px]">'+['Master','Daisy'].map(role=>marker(role,'event',sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?masterEvents.length:daisyEvents.length)+marker(role,'task',calendarTasks.filter(t=>getTaskAssigneeRole(t)===role&&t.deadline.slice(0,10)===iso).length)).join('')+'</div>';
           cellsHtml += `
             <div role="group" onclick="selectCalendarDate('${iso}')"
@@ -6230,7 +6230,7 @@
       const minus = ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0, -Number(ev.points || 0));
       const amount = outcome === 'fulfilled' ? plus : -minus;
       const label = outcome === 'fulfilled' ? 'Erfüllt' : 'Nicht erfüllt';
-      if (!confirm('Termin als „' + label + '“ bestätigen? ' + (amount ? (amount > 0 ? '+' : '') + amount + ' Punkte für ' + getDisplayName('Daisy') + '.' : 'Keine Punktebuchung.'))) return;
+      if (!confirm('Termin als „' + label + '“ bestätigen? ' + (amount ? (amount > 0 ? '+' : '') + amount + ' Punkte für ' + getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + '.' : 'Keine Punktebuchung.'))) return;
       const key = 'calendar-confirm-' + ev.id;
       if (amount && !bookReward(key, amount, 'Kalender (' + label + '): ' + ev.title)) { showToast('Buchung bereits vorhanden oder entfernt.', 'error'); return; }
       ev.confirmed = true;
