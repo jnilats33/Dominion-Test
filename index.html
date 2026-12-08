@@ -4641,10 +4641,11 @@
     }
     function discretionController(){
       if(!DISCRETION_UI_READY||!currentRole||!window.createDominionDiscretionController)return null;
-      const role=currentRole;
+      const role=window.DominionRoleIdentity.legacyRole(currentRole);
+      if(!role)return null;
       if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
         storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
-        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();shoppingClassificationDraft='discreet';for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+        onChange:()=>{if(sameKnownRole(currentRole,role)){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();shoppingClassificationDraft='discreet';for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
       }));
       return discretionControllers.get(role);
     }
