@@ -1006,3 +1006,26 @@ test('redemption completion preserves role guards and archive compatibility',()=
   assert.equal(ctx.transaction({...original,strafbuch:[{id:'redemption-archive:r'}]}),undefined);
  }
 });
+
+
+test('remaining authenticated role checks accept only the intended known role',()=>{
+ const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
+ assert.ok(c>=0&&d>c);
+ const roles=['Master','role1','Daisy','role2','unknown',null];
+ for(const [name,role,count] of [['acknowledgeMgmtDecision','ROLE_TWO',2],['decideMgmtApplication','ROLE_ONE',2],['restorePushTest4Safely','ROLE_ONE',2],['recoveryCandidate','ROLE_ONE',2],['penaltyNumberRepairAllowed','ROLE_ONE',2],['openSyncConflictReview','ROLE_ONE',10]]){
+  const a=source.indexOf('function '+name+'('),b=source.indexOf('\n    }',a);
+  assert.ok(a>=0&&b>a,name);
+  const checks=[...source.slice(a,b).matchAll(/(!?)sameKnownRole\((currentRole|testAuthRole),window\.DominionRoleIdentity\.(ROLE_ONE|ROLE_TWO)\)/g)];
+  assert.equal(checks.length,count,name);
+  const ctx={window:{DominionRoleIdentity:require('../role-identity.js')}};vm.createContext(ctx);vm.runInContext(source.slice(c,d),ctx);
+  for(const check of checks){
+   assert.equal(check[3],role,name);
+   for(const value of roles){
+    ctx[check[2]]=value;
+    const allowed=(role==='ROLE_ONE'?['Master','role1']:['Daisy','role2']).includes(value);
+    assert.equal(vm.runInContext(check[0],ctx),check[1]?!allowed:allowed,name);
+   }
+  }
+ }
+ assert.equal(/testAuthRole\s*[!=]==?\s*['"](?:Master|Daisy)/.test(source),false);
+});
