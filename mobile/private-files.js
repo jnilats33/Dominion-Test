@@ -6,7 +6,7 @@ function createPrivateFiles({storage,policy,channel,session,readBlob}){
  if(!['test','production'].includes(channel))throw Error('Ungültiger Kanal.');
  function current(){
   const s=session();
-  if(!s?.uid||(!identity || identity.legacyRole(s.role)!==s.role))throw Error('Anmeldung erforderlich.');
+  if(!s?.uid||(!identity || s.role==null || identity.legacyRole(s.role)!==s.role))throw Error('Anmeldung erforderlich.');
   return s;
  }
  function check(s){const next=current();if(next.uid!==s.uid||next.role!==s.role)throw Error('Anmeldung geändert.');}
