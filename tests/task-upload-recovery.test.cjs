@@ -904,3 +904,20 @@ test('application author preserves source precedence and normalizes known aliase
  assert.equal(ctx.applicationAuthor(null),null);
  assert.equal(ctx.applicationAuthor({submittedBy:'',history:[{role:'role2'},{role:'role1'}]}),'Daisy');
 });
+
+
+test('presence diagnostic uses neutral identities while retaining legacy database paths and strict session checks',async()=>{
+ const a=source.indexOf('async function runPresenceSecurityTest()'),b=source.indexOf('\n    }',a);
+ assert.ok(a>=0&&b>a);
+ for(const [role,ownRole,otherRole,neutral] of [['Master','Master','Daisy','role1'],['role1','Master','Daisy','role1'],['Daisy','Daisy','Master','role2'],['role2','Daisy','Master','role2'],['unknown',null,null,null]]){
+  const paths=[],out={},btn={},user={uid:'test'},room='dominion-test-20261114-isolated';
+  const node=path=>({child:key=>node(path+'/'+key),push:()=>{paths.push(path);return node(path+'/session');},once:async()=>{if(path.includes('D+W Connection'))throw Object.assign(Error('permission denied'),{code:'permission-denied'});},onDisconnect:()=>({remove:async()=>{},cancel:async()=>{}}),set:async()=>{},remove:async()=>{}});
+  const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},document:{getElementById:id=>id==='presence-security-result'?out:btn},currentRole:role,testAuthRole:role,testAuthUser:user,location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEFAULT_ROOM_CODE:room,presenceContext:{connected:true},roleFirebaseApp:()=>({database:()=>({ref:node})}),firebase:{database:{ServerValue:{TIMESTAMP:123}}}};
+  vm.createContext(ctx);vm.runInContext(source.slice(a,b+6),ctx);
+  await ctx.runPresenceSecurityTest();
+  if(neutral){assert.deepEqual(paths,['presence/'+room+'/'+ownRole,'presence/'+room+'/'+otherRole]);assert.ok(out.textContent.startsWith('Rolle: '+neutral));}
+  else {assert.deepEqual(paths,[]);assert.match(out.textContent,/TEST-Anmeldung/);}
+  paths.length=0;ctx.testAuthRole='unknown';ctx.currentRole='role1';await ctx.runPresenceSecurityTest();assert.deepEqual(paths,[]);
+  ctx.testAuthRole='role1';ctx.location.pathname='/Dominion/';await ctx.runPresenceSecurityTest();assert.deepEqual(paths,[]);
+ }
+});
