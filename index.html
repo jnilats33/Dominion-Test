@@ -6038,9 +6038,12 @@
       if(!calendarCheckConflict(data,owners))return;
       if(await commitCalendar(data,null,false)){closeCalendarDialog();showToast('Termin gespeichert.');}
     }
+    function calendarVisibleForDirectAccess(event) {
+      return !!event && (!discretionEnabled() || event.discreet===false);
+    }
     function editCalendarEvent(id) {
       const ev = appState.kalender.find(x => x.id === id);
-      if (!ev || !canChangeEntry('kalender','edit',ev)) return;
+      if (!calendarVisibleForDirectAccess(ev) || !canChangeEntry('kalender','edit',ev)) return;
       calendarConflictMessage('');
       calendarEditingId = id;
       renderCalendarClassificationDraft(ev);
@@ -6110,17 +6113,17 @@
     function submitCalendarDialog() { if (calendarEditingId) saveCalendarEdit(); else addCalendarEvent(); }
     async function saveCalendarEdit() {
       const ev=appState.kalender.find(x=>x.id===calendarEditingId),data=calendarFormData();
-      if(!ev||!data||!canChangeEntry('kalender','edit',ev))return;
+      if(!calendarVisibleForDirectAccess(ev)||!data||!canChangeEntry('kalender','edit',ev))return;
       const pair=!!ev.groupId&&document.getElementById('cal-edit-pair').checked;
       const targets=pair?appState.kalender.filter(x=>x.groupId===ev.groupId):[ev];
-      if(!targets.every(x=>canChangeEntry('kalender','edit',x))){calendarConflictMessage('Keine Berechtigung für alle verknüpften Termine.');return;}
+      if(!targets.every(x=>calendarVisibleForDirectAccess(x)&&canChangeEntry('kalender','edit',x))){calendarConflictMessage('Keine Berechtigung für alle verknüpften Termine.');return;}
       if(!calendarCheckConflict(data,targets.map(getEventOwnerRole),targets.map(x=>x.id)))return;
       if(await commitCalendar(data,ev,pair)){closeCalendarDialog();showToast('Termin aktualisiert.');}
     }
     function confirmCalendarEvent(id, outcome) {
       if (currentRole !== 'Master' || !['fulfilled','unfulfilled'].includes(outcome)) return;
       const ev = appState.kalender.find(x => x.id === id);
-      if (!ev || ev.owner !== 'Daisy' || ev.confirmed) return;
+      if (!calendarVisibleForDirectAccess(ev) || ev.owner !== 'Daisy' || ev.confirmed) return;
       if (!calendarHasEnded(ev)) { showToast('Der Termin ist noch nicht beendet.', 'error'); return; }
       const plus = ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0));
       const minus = ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0, -Number(ev.points || 0));
@@ -6135,11 +6138,11 @@
     }
     function deleteCalendarEvent(id) {
       const ev = appState.kalender.find(e => e.id === id);
-      if (!canChangeEntry('kalender','delete',ev)) return;
+      if (!calendarVisibleForDirectAccess(ev) || !canChangeEntry('kalender','delete',ev)) return;
       if (!ev) return;
       const pair = !!ev.groupId && confirm('Auch den verknüpften Termin löschen?\nOK = beide, Abbrechen = nur diesen Termin');
       const ids = appState.kalender.filter(e => e.id === id || pair && e.groupId === ev.groupId).map(e => e.id);
-      if (!appState.kalender.filter(e => ids.includes(e.id)).every(e => canChangeEntry('kalender','delete',e))) { showToast('Keine Löschberechtigung für alle Termine.', 'error'); return; }
+      if (!appState.kalender.filter(e => ids.includes(e.id)).every(e => calendarVisibleForDirectAccess(e) && canChangeEntry('kalender','delete',e))) { showToast('Keine Löschberechtigung für alle Termine.', 'error'); return; }
       if (!confirm('Wirklich ' + ids.length + ' Termin(e) löschen? Bereits gebuchte Punkte bleiben in der Historie.')) return;
       appState.kalender = appState.kalender.filter(e => !ids.includes(e.id));
       logActivity('hat Termin gelöscht: „' + ev.title + '“', 'kalender');
