@@ -3860,10 +3860,10 @@
       renderActivityStreamFilterSettings();
       renderDashboard();
     }
-    function activityMasterAllowed(cat,type,actor) {
+    function activityRole1Allowed(cat,type,actor) {
       return appState.activityStreamAllowed?.[activityFilterKey(cat,type,actor)] !== false;
     }
-    function setActivityMasterAllowed(cat,type,actor,enabled) {
+    function setActivityRole1Allowed(cat,type,actor,enabled) {
       if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       if (!appState.activityStreamAllowed) appState.activityStreamAllowed = {};
       appState.activityStreamAllowed[activityFilterKey(cat,type,actor)] = enabled;
@@ -3875,7 +3875,7 @@
       const cat = activityEventCategory(item),type = activityEventType(item),actor = item.actorRole;
       if (!cat || !window.DominionRoleIdentity.normalizeRole(actor)) return true;
       const key = activityFilterKey(cat,type,actor);
-      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !activityMasterAllowed(cat,type,actor)) return false;
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !activityRole1Allowed(cat,type,actor)) return false;
       return getActivityLocalPrefs()[key] !== false;
     }
     function renderActivityStreamFilterSettings() {
@@ -3889,7 +3889,7 @@
           !['submitted','revision','approved','rejected'].includes(type.id) ||
           ['kleidung','toys','strafen','belohnungen','regeln'].includes(cat.id));
         const rows = types.flatMap(type => type.actors.map(actor => ({type,actor})))
-          .filter(row => sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || activityMasterAllowed(cat.id,row.type.id,row.actor));
+          .filter(row => sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || activityRole1Allowed(cat.id,row.type.id,row.actor));
         if (!rows.length) return '';
         return `<details class="rounded-xl border border-slate-800 bg-white/[0.03] p-3">
           <summary class="cursor-pointer text-sm font-semibold text-amber-200">${cat.label}</summary>
@@ -3898,7 +3898,7 @@
             return `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2 text-xs">
               <span>${row.type.label} · von ${escapeHtml(getDisplayName(row.actor))}</span>
               <div class="flex items-center gap-3">
-                ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
+                ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityRole1Allowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityRole1Allowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
                 <label class="flex items-center gap-1">Anzeigen <input type="checkbox" class="accent-amber-500" onchange="setActivityLocalPref('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${prefs[key] !== false ? 'checked' : ''}></label>
               </div>
             </div>`;
@@ -3950,7 +3950,7 @@
       return matches.length === 1 && matches[0].discreet === false;
     }
 
-    function isActivityVisibleForDaisy(item) {
+    function isActivityVisibleForRole2(item) {
       if (!item) return false;
       const permKey = item.permissionKey || (item.targetTab === 'verwaltung' ? item.targetSubCategory : item.targetTab);
 
@@ -5226,7 +5226,7 @@
       updateActivityStreamRoleButtons(selectedActors);
       const visibleFeed = rawFeed.filter(item =>
         activityVisibleInDiscretion(item) &&
-        (currentRole !== 'Daisy' || isActivityVisibleForDaisy(item)) &&
+        (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || isActivityVisibleForRole2(item)) &&
         isActivityStreamEventEnabled(item) &&
         (!window.DominionRoleIdentity.normalizeRole(item.actorRole) || selectedActors[window.DominionRoleIdentity.legacyRole(item.actorRole)]));
       const feedItems = visibleFeed.slice(0, limit);
