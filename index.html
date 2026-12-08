@@ -7146,7 +7146,7 @@
     function reportTask(id) {
       if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
-      if (!task || getTaskAssigneeRole(task) !== 'Daisy' || task.taskKind === 'personal' || currentRole !== 'Daisy' || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
+      if (!task || getTaskAssigneeRole(task) !== 'Daisy' || task.taskKind === 'personal' || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
       processTaskDeadlines();
       const timestamp = Date.now();
       task.reportedAt = timestamp;
@@ -7157,7 +7157,7 @@
     function completeMasterTask(id) {
       if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
-      if (!task || (task.taskKind !== 'personal' && getTaskAssigneeRole(task) !== 'Master') || task.status === 'done' || (currentRole !== 'Master' && (currentRole !== 'Daisy' || getTaskAssigneeRole(task) !== 'Daisy' || !hasPermission('aufgaben', 'visible')))) return;
+      if (!task || (task.taskKind !== 'personal' && getTaskAssigneeRole(task) !== 'Master') || task.status === 'done' || (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || getTaskAssigneeRole(task) !== 'Daisy' || !hasPermission('aufgaben', 'visible')))) return;
       task.status = 'done'; task.done = true; task.lastEditedBy = currentRole;
       (task.history ||= []).push({ event: 'Erledigt', at: Date.now() });
       persistState(); refreshAllUI();
@@ -7166,7 +7166,7 @@
     let taskClosurePending = false;
     function openTaskClosure(id) {
       if (!taskVisibleForDirectAccess(id)) return;
-      if (currentRole !== 'Master' || taskClosurePending) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || taskClosurePending) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task) return;
       document.getElementById('task-closure-dialog')?.remove();
