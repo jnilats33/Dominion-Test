@@ -635,3 +635,10 @@ test('management badges clear without computing confidential attention counts',(
  ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'');assert.equal(badge.classList.hidden,true);assert.equal(calls,0);
  enabled=false;ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'7');assert.equal(badge.classList.hidden,false);assert.equal(calls,1);
 });
+
+test('confidential management receipt exits before accessing data in discretion mode',async()=>{
+ const a=source.indexOf('async function acknowledgeMgmtDecision('),b=source.indexOf('function renderDashboard()',a);assert.ok(a>=0&&b>a);
+ const ctx={discretionEnabled:()=>true};vm.createContext(ctx);vm.runInContext(source.slice(a,b),ctx);
+ await ctx.acknowledgeMgmtDecision('secret');
+ assert.match(source.slice(a,b),/transaction\(current => \{\s*if \(discretionEnabled\(\) \|\| !Array.isArray\(current\)\) return;/);
+});
