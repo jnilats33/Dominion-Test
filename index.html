@@ -4583,7 +4583,7 @@
       const role=currentRole;
       if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
         storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
-        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();document.getElementById('cal-dialog')?.classList.add('hidden');calendarEditingId=null;for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
       }));
       return discretionControllers.get(role);
     }
@@ -6107,6 +6107,17 @@
       updateCalendarPointsVisibility();
       document.getElementById('cal-dialog').classList.remove('hidden');
       document.getElementById('cal-title').focus();
+    }
+    function closeCalendarDialogForDiscretionChange() {
+      document.getElementById('cal-dialog')?.classList.add('hidden');
+      calendarEditingId=null;
+      for(const id of ['cal-title','cal-location','cal-notes','cal-date','cal-time','cal-end-date','cal-end-time','cal-points-plus','cal-points-minus']){
+        const field=document.getElementById(id);if(field)field.value='';
+      }
+      const pair=document.getElementById('cal-edit-pair');if(pair)pair.checked=false;
+      calendarConflictMessage('');
+      renderReminderEditor('cal');
+      renderCalendarClassificationDraft();
     }
     function closeCalendarDialog() {
       if(calendarWritePending)return;
