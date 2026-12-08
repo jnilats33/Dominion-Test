@@ -5050,18 +5050,22 @@
       {id:'erwartete-bestrafungen',label:'Zu erwartende Bestrafungen'}
     ];
     function getDashboardMetricVisibility() {
+      const role = window.DominionRoleIdentity.legacyRole(currentRole);
+      if (!role) return {};
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_METRIC_VISIBILITY_KEY) || '{}');
-        return all[currentRole] && typeof all[currentRole] === 'object' ? all[currentRole] : {};
+        return all[role] && typeof all[role] === 'object' ? all[role] : {};
       } catch (_) { return {}; }
     }
     function setDashboardMetricVisible(id, visible) {
       if (!DASHBOARD_METRIC_OPTIONS.some(x => x.id === id)) return;
-      if (currentRole === 'Daisy' && !hasPermission(id === 'eingeloeste-belohnungen' ? 'belohnungen' : id === 'erwartete-bestrafungen' ? 'strafen' : id,'visible')) return;
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !hasPermission(id === 'eingeloeste-belohnungen' ? 'belohnungen' : id === 'erwartete-bestrafungen' ? 'strafen' : id,'visible')) return;
+      const role = window.DominionRoleIdentity.legacyRole(currentRole);
+      if (!role) return;
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_METRIC_VISIBILITY_KEY) || '{}');
-        all[currentRole] = all[currentRole] && typeof all[currentRole] === 'object' ? all[currentRole] : {};
-        all[currentRole][id] = !!visible;
+        all[role] = all[role] && typeof all[role] === 'object' ? all[role] : {};
+        all[role][id] = !!visible;
         localStorage.setItem(DASHBOARD_METRIC_VISIBILITY_KEY, JSON.stringify(all));
       } catch (error) { console.warn('Kacheleinstellung konnte nicht gespeichert werden:', error); }
       updateDashboardMetricPermissions();
