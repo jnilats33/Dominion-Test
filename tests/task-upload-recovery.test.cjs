@@ -703,3 +703,15 @@ test('server discretion sync rejects stale session and retries current failures'
  fail=true;await assert.rejects(ctx.syncServerDiscretion(true),/offline/);assert.equal(timers.length,1);assert.equal(timers[0].delay,2000);
  ctx.discretionSessionEpoch++;timers[0].fn();await ctx.serverDiscretionQueue.catch(()=>{});assert.equal(calls,2);
 });
+
+
+test('native discretion queue serializes changes and permits retry after failure',async()=>{
+ const calls=[];let fail=false;
+ const ctx={discretionSessionEpoch:0,window:{Capacitor:{Plugins:{DominionPush:{setDiscretion:async({enabled})=>{calls.push(enabled);if(fail)throw Error('native failure');}}}}},console:{warn(){}}};
+ vm.createContext(ctx);const a=source.indexOf('let nativeDiscretionQueue='),b=source.indexOf('function discretionController()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const first=ctx.syncNativeDiscretion(true);assert.equal(ctx.syncNativeDiscretion(true),first);
+ const second=ctx.syncNativeDiscretion(false);await Promise.all([first,second]);assert.deepEqual(calls,[true,false]);
+ fail=true;await assert.rejects(ctx.syncNativeDiscretion(true),/native failure/);
+ fail=false;await ctx.syncNativeDiscretion(true);assert.deepEqual(calls,[true,false,true,true]);
+ const stale=ctx.syncNativeDiscretion(false);ctx.discretionSessionEpoch++;await stale;assert.deepEqual(calls,[true,false,true,true]);
+});
