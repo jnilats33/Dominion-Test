@@ -727,3 +727,20 @@ test('discretion exit respects cancelled PIN, cooldown and rejected PIN',async()
  remaining=0;pin='wrong';await ctx.toggleDiscretion();assert.equal(attempts,1);assert.equal(enabled,true);assert.equal(errors,2);
  pin='123456';await ctx.toggleDiscretion();assert.equal(attempts,2);assert.equal(enabled,false);
 });
+
+test('neutral role identity accepts only known identifiers and preserves legacy round trips',()=>{
+ const roles=require('../role-identity.js');
+ for(const [oldRole,newRole] of [['Master','role1'],['Daisy','role2']]){
+   assert.equal(roles.normalizeRole(oldRole),newRole);
+   assert.equal(roles.normalizeRole(newRole),newRole);
+   assert.equal(roles.legacyRole(newRole),oldRole);
+   assert.equal(roles.otherRole(roles.otherRole(oldRole)),newRole);
+ }
+ for(const invalid of [null,undefined,'','admin','constructor','__proto__','ROLE1',{},1]){
+   assert.equal(roles.normalizeRole(invalid),null);
+   assert.equal(roles.legacyRole(invalid),null);
+   assert.equal(roles.otherRole(invalid),null);
+ }
+ assert.equal(roles.otherRole('role1'),'role2');
+ assert.equal(roles.otherRole('role2'),'role1');
+});
