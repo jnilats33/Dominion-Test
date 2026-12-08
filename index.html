@@ -4207,6 +4207,7 @@
     let menuNewHighlights = {chat:new Set(), kalender:new Set(), aufgaben:new Set()};
     let menuLastRole = null;
     function badgeItems(tab) {
+      if(discretionEnabled() && tab === 'chat') return [];
       if (tab === 'chat') return (appState.chat || []).filter(x => x && x.id && x.sender !== currentRole);
       if (tab === 'kalender') return (appState.kalender || []).filter(x => x && x.id && getEventOwnerRole(x) === currentRole && x.createdBy && x.createdBy !== currentRole);
       if (tab === 'aufgaben') return ((appState.mgmt || {}).aufgaben || []).filter(x => x && x.id && x.assignee === currentRole && x.createdBy && x.createdBy !== currentRole);
@@ -4239,6 +4240,7 @@
       return items.filter(x => !seen.has(String(x.id))).map(x => String(x.id));
     }
     function badgeEnter(tab) {
+      if(discretionEnabled() && tab === 'chat') return;
       const ids = badgeNewIds(tab);
       menuNewHighlights[tab] = new Set(ids);
       badgeSave(tab, badgeItems(tab).map(x => String(x.id)));
@@ -4305,6 +4307,11 @@
         menuNewHighlights = {chat:new Set(), kalender:new Set(), aufgaben:new Set()};
       }
       for (const tab of ['chat','kalender','aufgaben']) {
+        if(discretionEnabled() && tab === 'chat') {
+          const badge=document.querySelector('.nav-btn[data-tab="chat"] .dominion-menu-count');
+          if(badge){badge.textContent='';badge.classList.add('hidden');}
+          continue;
+        }
         let ids = badgeNewIds(tab);
         if (activeTab === tab && ids.length) {
           for (const id of ids) menuNewHighlights[tab].add(id);
