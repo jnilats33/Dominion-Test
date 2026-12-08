@@ -15,3 +15,12 @@ test('urgency groups sort without mutating input',()=>{const rows=[{id:'later',d
 test('closed tasks newest first',()=>{const g=group([{id:'a',status:'done',closedAt:100},{id:'b',status:'done',closedAt:200},{id:'c',status:'rejected'}]);assert.deepEqual(ids(g.done),['b','a']);assert.deepEqual(ids(g.rejected),['c']);});
 test('navigation opens collapsed groups',()=>{assert.match(html,/tabId==='aufgaben'\?'task-card-':'item-'/);assert.equal((html.match(/closest\('details\[data-task-group\]'\)/g)||[]).length,2);});
 test('layout and collapsed defaults',()=>{assert.match(html,/--dominion-app-width: 1200px/);assert.match(html,/task-card-lock/);assert.match(html,/taskGroupOpen\[key\] \?\? !\['done','rejected'\]/);});
+
+test('login and PIN DOM identifiers are neutral and unique',()=>{
+  const pairs=[["login-master-label","login-role1-label"],["login-daisy-label","login-role2-label"],["master-pin-box","role1-pin-box"],["master-pin-input","role1-pin-input"],["daisy-pin-box","role2-pin-box"],["daisy-pin-input","role2-pin-input"],["daisy-pin-prompt-label","role2-pin-prompt-label"]];
+  for(const [legacy,id] of pairs){
+    assert.ok(!html.includes(legacy),legacy+' must not return');
+    assert.equal(html.split('id="'+id+'"').length-1,1,id+' must be unique');
+    assert.ok(html.includes("getElementById('"+id+"')"),id+' must be referenced');
+  }
+});
