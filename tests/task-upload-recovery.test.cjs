@@ -316,7 +316,9 @@ test('dialog close and discretion change discard drafts without modifying saved 
   const document={getElementById(id){if(!fields.has(id))fields.set(id,{value:'secret',textContent:'secret',classList:{add(){}},remove(){}});return fields.get(id);}};
   const ctx={document,appState:room,taskAttachmentDraft:[{metadata:{name:'draft.pdf'}}],editingTaskId:task.id,
    taskClassificationDraft:'neutral',currentRole:'Master',renderTaskAttachmentDraft(){},renderTaskClassificationDraft(){},renderReminderEditor(){},updateTaskForm(){}};
+  ctx.window={DominionRoleIdentity:require('../role-identity.js')};
   vm.createContext(ctx);
+  {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
   const a=source.indexOf('function resetTaskAttachmentDraft()'),b=source.indexOf('function renderTaskAttachmentDraft()',a);
   const c=source.indexOf('function closeTaskDialogsForDiscretionChange()'),d=source.indexOf('// New tasks must be committed',c);
   assert.ok(a>=0&&b>a&&c>=0&&d>c);
