@@ -3298,7 +3298,7 @@
     // Configure that instance with the project-page worker before invoking them.
     async function privateFileSession() {
       if(window.Capacitor?.isNativePlatform?.()!==true || window.Capacitor?.getPlatform?.()!=='android')throw Error('Dateiverwaltung ist derzeit nur in der Android-App verfügbar.');
-      const role=currentRole,app=roleApps.get(role),user=app&&verifiedSessions.get(app);
+      const role=currentRole,app=roleApps.get(window.DominionRoleIdentity.legacyRole(role)),user=app&&verifiedSessions.get(app);
       if(!user||app.auth().currentUser?.uid!==user.uid)throw Error('Bestätigte Anmeldung erforderlich.');
       await prepareRoleCallable(app);
       if(currentRole!==role||verifiedSessions.get(app)?.uid!==user.uid||app.auth().currentUser?.uid!==user.uid)throw Error('Anmeldung geändert.');
@@ -3381,7 +3381,7 @@
     }
     function activateRoleSession() {
       clearDevicePanel();
-      const app = roleApps.get(currentRole);
+      const app = roleApps.get(window.DominionRoleIdentity.legacyRole(currentRole));
       const user = app && verifiedSessions.get(app);
       const next = user && app.auth().currentUser === user ? app : null;
       if (activeAuthApp !== next || testAuthUser !== (next ? user : null)) {
@@ -3466,12 +3466,12 @@
       const password = document.getElementById('test-auth-password')?.value;
       if (!email || !password || !currentRole || !authReady || authBusy) return;
       const intendedRole = currentRole;
-      const app = roleApps.get(intendedRole);
+      const app = roleApps.get(window.DominionRoleIdentity.legacyRole(intendedRole));
       authBusy = true;
       try {
         const credential = await app.auth().signInWithEmailAndPassword(email, password);
         const claims = (await credential.user.getIdTokenResult(true)).claims;
-        if (claims.dominionTestRole !== intendedRole) {
+        if (claims.dominionTestRole !== window.DominionRoleIdentity.legacyRole(intendedRole)) {
           await app.auth().signOut();
           verifiedSessions.delete(app);
           updateTestAuthPanel();
