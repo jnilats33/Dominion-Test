@@ -4209,8 +4209,8 @@
     function badgeItems(tab) {
       if(discretionEnabled() && tab === 'chat') return [];
       if (tab === 'chat') return (appState.chat || []).filter(x => x && x.id && x.sender !== currentRole);
-      if (tab === 'kalender') return (appState.kalender || []).filter(x => x && x.id && getEventOwnerRole(x) === currentRole && x.createdBy && x.createdBy !== currentRole);
-      if (tab === 'aufgaben') return ((appState.mgmt || {}).aufgaben || []).filter(x => x && x.id && x.assignee === currentRole && x.createdBy && x.createdBy !== currentRole);
+      if (tab === 'kalender') return (appState.kalender || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && getEventOwnerRole(x) === currentRole && x.createdBy && x.createdBy !== currentRole);
+      if (tab === 'aufgaben') return ((appState.mgmt || {}).aufgaben || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && x.assignee === currentRole && x.createdBy && x.createdBy !== currentRole);
       return [];
     }
     function badgeStore() {
@@ -4225,13 +4225,14 @@
       try {
         const all = badgeStore();
         if (!all[currentRole]) all[currentRole] = {};
-        all[currentRole][tab] = [...new Set(ids)];
+        all[currentRole][tab] = [...new Set(discretionEnabled() ? [...(all[currentRole][tab] || []), ...ids] : ids)];
         localStorage.setItem(MENU_BADGE_KEY, JSON.stringify(all));
       } catch(e) { console.warn('Menü-Lesestand konnte nicht gespeichert werden:',e); }
     }
     function badgeNewIds(tab) {
       const items = badgeItems(tab), saved = badgeSeen(tab);
       if (saved === null) {
+        if(discretionEnabled()) return items.map(x=>String(x.id));
         // Existing content is the baseline; only subsequent additions count as new.
         badgeSave(tab, items.map(x => String(x.id)));
         return [];
