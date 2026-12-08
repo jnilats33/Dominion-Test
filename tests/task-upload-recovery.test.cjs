@@ -424,3 +424,17 @@ test('calendar render projections exclude hidden events and task deadlines befor
  ctx.calFilterRole='all';assert.equal(JSON.stringify(project()),'[["neutral","private","legacy"],["neutral","private","legacy"]]');
  assert.equal(JSON.stringify(appState),before);
 });
+
+test('shopping reclassification preserves article data and respects permission and mode',()=>{
+ const item={id:'shop-1',name:'Milk',note:'2',done:true,createdBy:'Daisy'},original={...item};
+ let allowed=true,enabled=false,saves=0;
+ const ctx={DISCRETION_UI_READY:true,window:{DominionDiscretion:{taskClassificationValues:c=>({discreet:c==='discreet'})}},appState:{einkauf:[item]},currentRole:'Master',discretionEnabled:()=>enabled,canChangeEntry:()=>allowed,persistState:()=>saves++,refreshAllUI:()=>{}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function toggleShoppingItemClassification('),b=source.indexOf('function renderEinkauf()',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.toggleShoppingItemClassification(item.id);assert.equal(item.discreet,false);assert.equal(saves,1);
+ allowed=false;ctx.toggleShoppingItemClassification(item.id);assert.equal(item.discreet,false);assert.equal(saves,1);
+ allowed=true;enabled=true;ctx.toggleShoppingItemClassification(item.id);assert.equal(item.discreet,false);assert.equal(saves,1);
+ enabled=false;ctx.toggleShoppingItemClassification(item.id);assert.equal(item.discreet,true);assert.equal(saves,2);
+ for(const key of Object.keys(original))assert.equal(item[key],original[key]);
+});
