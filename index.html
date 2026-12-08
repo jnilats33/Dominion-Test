@@ -5094,10 +5094,10 @@
         weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
       });
 
-      document.getElementById('stat-kalender').textContent = appState.kalender.length;
-      document.getElementById('stat-einkauf').textContent = appState.einkauf.filter(i => !i.done).length;
+      document.getElementById('stat-kalender').textContent = appState.kalender.filter(calendarVisibleForDirectAccess).length;
+      document.getElementById('stat-einkauf').textContent = appState.einkauf.filter(i => shoppingItemVisible(i) && !i.done).length;
       document.getElementById('stat-strafbuch').textContent = appState.strafbuch.filter(i => !i.resolved).length;
-      document.getElementById('stat-aufgaben').textContent = (appState.mgmt.aufgaben || []).filter(i => !['done','rejected'].includes(i.status)).length;
+      document.getElementById('stat-aufgaben').textContent = (appState.mgmt.aufgaben || []).filter(i => (!discretionEnabled() || i.discreet===false) && !['done','rejected'].includes(i.status)).length;
       document.getElementById('stat-toys').textContent = (appState.mgmt.toys || []).length;
       document.getElementById('stat-kleidung').textContent = (appState.mgmt.kleidung || []).length;
       document.getElementById('stat-regeln').textContent = (appState.mgmt.regeln || []).length;
