@@ -4223,8 +4223,8 @@
     function badgeItems(tab) {
       if(discretionEnabled() && tab === 'chat') return [];
       if (tab === 'chat') return (appState.chat || []).filter(x => x && x.id && x.sender !== currentRole);
-      if (tab === 'kalender') return (appState.kalender || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && getEventOwnerRole(x) === currentRole && x.createdBy && x.createdBy !== currentRole);
-      if (tab === 'aufgaben') return ((appState.mgmt || {}).aufgaben || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && x.assignee === currentRole && x.createdBy && x.createdBy !== currentRole);
+      if (tab === 'kalender') return (appState.kalender || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && sameKnownRole(getEventOwnerRole(x),currentRole) && x.createdBy && !sameKnownRole(x.createdBy,currentRole));
+      if (tab === 'aufgaben') return ((appState.mgmt || {}).aufgaben || []).filter(x => x && x.id && (!discretionEnabled() || x.discreet===false) && sameKnownRole(getTaskAssigneeRole(x),currentRole) && x.createdBy && !sameKnownRole(x.createdBy,currentRole));
       return [];
     }
     function badgeStore() {
