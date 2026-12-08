@@ -692,3 +692,14 @@ test('discretion entry waits for native protection and rejects failed or stale e
  pending=ctx.toggleDiscretion();ctx.discretionSessionEpoch++;resolve();await pending;assert.equal(enters,0);
  pending=ctx.toggleDiscretion();resolve();await pending;assert.equal(enters,1);assert.equal(refreshes,3);
 });
+
+
+test('server discretion sync rejects stale session and retries current failures',async()=>{
+ let calls=0,fail=false;const timers=[];
+ const ctx={serverDiscretionRetry:null,serverDiscretionRevision:0,serverDiscretionQueue:Promise.resolve(),currentRole:'Master',testAuthRole:'Master',testAuthUser:{},discretionSessionEpoch:0,getDevicePrefs:()=>({fcmToken:'token',pushDeviceId:'device'}),discretionEnabled:()=>true,window:{DominionNativePush:{syncDiscretion:async()=>{calls++;if(fail)throw Error('offline');}}},clearTimeout:()=>{},setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;}};
+ vm.createContext(ctx);const a=source.indexOf('function syncServerDiscretion('),b=source.indexOf("window.addEventListener('online'",a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ let pending=ctx.syncServerDiscretion(true);ctx.discretionSessionEpoch++;await pending;assert.equal(calls,0);
+ await ctx.syncServerDiscretion(true);assert.equal(calls,1);
+ fail=true;await assert.rejects(ctx.syncServerDiscretion(true),/offline/);assert.equal(timers.length,1);assert.equal(timers[0].delay,2000);
+ ctx.discretionSessionEpoch++;timers[0].fn();await ctx.serverDiscretionQueue.catch(()=>{});assert.equal(calls,2);
+});
