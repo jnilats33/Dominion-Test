@@ -325,17 +325,17 @@ exports.notifyTestTaskReview = onValueWritten({
 },async event=>{
   const before=event.data.before.val(), after=event.data.after.val();
   const remaining=new Set((Array.isArray(after)?after:[]).filter(Boolean).map(t=>t.id));
-  const removed=(Array.isArray(before)?before:[]).filter(t=>t?.id && t.assignee==='Daisy' && !remaining.has(t.id));
+  const removed=(Array.isArray(before)?before:[]).filter(t=>t?.id && t.assignee===ROLE_TWO && !remaining.has(t.id));
   if(removed.length){
     const feed=(await getDatabase().ref(`rooms/${ROOM}/activityFeed`).get()).val();
     const entries=Array.isArray(feed)?feed:[];
     for(const task of removed){
       const match=entries.find(e=>e?.eventType==='taskWithdrawn' && e.withdrawnTaskId===task.id &&
-        e.actorRole==='Master' && e.recipientRole==='Daisy' &&
+        e.actorRole===ROLE_ONE && e.recipientRole===ROLE_TWO &&
         typeof e.timestamp==='number' && Math.abs(Date.parse(event.time)-e.timestamp)<300000);
       if(!match)continue;
       logger.info('test_task_push_classified',{preferenceKey:'taskWithdrawn'});
-      await notifyOtherRole('Master','Daisy','Aufgabenabschluss','Eine Aufgabe wurde zurückgezogen.','task-review','taskWithdrawn');
+      await notifyOtherRole(ROLE_ONE,ROLE_TWO,'Aufgabenabschluss','Eine Aufgabe wurde zurückgezogen.','task-review','taskWithdrawn');
     }
   }
   for(const {old,item} of changedRows(before,after)){
@@ -343,19 +343,19 @@ exports.notifyTestTaskReview = onValueWritten({
     const actor=item.lastEditedBy;
     const closed=['done','rejected'].includes(item.status);
     if(closed){
-      if(actor!=='Master' || item.assignee!=='Daisy')continue;
+      if(actor!==ROLE_ONE || item.assignee!==ROLE_TWO)continue;
       if(old.status===item.status && old.closedAt===item.closedAt)continue;
       const corrected=['done','rejected'].includes(old.status);
       const key=corrected?'taskCorrected':item.status==='done'?'taskDone':'taskRejected';
       logger.info('test_task_push_classified',{preferenceKey:key});
-      await notifyOtherRole('Master','Daisy','Aufgabenabschluss',
+      await notifyOtherRole(ROLE_ONE,ROLE_TWO,'Aufgabenabschluss',
         corrected?'Ein Aufgabenabschluss wurde korrigiert.':item.status==='done'?'Eine Aufgabe wurde als erledigt abgeschlossen.':'Eine Aufgabe wurde als nicht erledigt abgeschlossen.',
         'task-review',key,item.discreet===false);
       continue;
     }
-    if(old.status===item.status || actor!=='Daisy' || item.status!=='review')continue;
+    if(old.status===item.status || actor!==ROLE_TWO || item.status!=='review')continue;
     logger.info('test_task_push_classified',{preferenceKey:'taskReview'});
-    await notifyOtherRole('Daisy','Master','Aufgaben zur Prüfung','Eine Aufgabe wurde zur Prüfung gemeldet.','task-review','taskReview',item.discreet===false);
+    await notifyOtherRole(ROLE_TWO,ROLE_ONE,'Aufgaben zur Prüfung','Eine Aufgabe wurde zur Prüfung gemeldet.','task-review','taskReview',item.discreet===false);
   }
 });
 exports.notifyTestRewards = onValueWritten({
