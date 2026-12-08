@@ -1029,3 +1029,32 @@ test('remaining authenticated role checks accept only the intended known role',(
  }
  assert.equal(/testAuthRole\s*[!=]==?\s*['"](?:Master|Daisy)/.test(source),false);
 });
+
+
+test('local preference namespaces remain stable across role aliases',()=>{
+ const identity=require('../role-identity.js');
+ const expressions=[...new Set([...source.matchAll(/(?:ACTIVITY_ROLE_FILTER_KEY \+ |ACTIVITY_FILTER_KEY \+ ':' \+ |UPCOMING_FILTER_KEY \+ |'dominion_test_reminder_defaults_'\+)window\.DominionRoleIdentity\.legacyRole\(currentRole\)(?:\+'_'\+kind)?/g)].map(m=>m[0]))];
+ assert.equal(expressions.length,4);
+ const ctx={window:{DominionRoleIdentity:identity},ACTIVITY_ROLE_FILTER_KEY:'roles:',ACTIVITY_FILTER_KEY:'events',UPCOMING_FILTER_KEY:'upcoming:',kind:'cal'};
+ vm.createContext(ctx);
+ for(const expression of expressions){
+  const key=role=>{ctx.currentRole=role;return vm.runInContext(expression,ctx);};
+  assert.equal(key('Master'),key('role1'));
+  assert.equal(key('Daisy'),key('role2'));
+  assert.notEqual(key('role1'),key('role2'));
+ }
+});
+test('discretion controller reuses the same instance for aliases and rejects unknown roles',()=>{
+ const a=source.indexOf('function discretionController()'),b=source.indexOf('\n    }',a);
+ assert.ok(a>=0&&b>a);
+ const created=[];
+ const ctx={DISCRETION_UI_READY:true,currentRole:'Master',localStorage:{},discretionControllers:new Map(),window:{DominionRoleIdentity:require('../role-identity.js'),createDominionDiscretionController:opts=>{const controller={role:opts.role};created.push(controller);return controller;}}};
+ vm.createContext(ctx);vm.runInContext(source.slice(a,b+6),ctx);
+ const get=role=>{ctx.currentRole=role;return vm.runInContext('discretionController()',ctx);};
+ assert.equal(get('Master'),get('role1'));
+ assert.equal(get('Daisy'),get('role2'));
+ assert.notEqual(get('role1'),get('role2'));
+ assert.equal(get('unknown'),null);
+ assert.equal(get(null),null);
+ assert.equal(created.length,2);
+});
