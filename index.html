@@ -1191,6 +1191,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
 
   <script src="./rule-tree.js"></script>
+  <script src="./role-identity.js"></script>
 <script>
     /**
      * =========================================================================
@@ -3755,13 +3756,20 @@
     }
 
     function getDisplayName(roleKey) {
-      if(discretionEnabled()&&['Master','Daisy'].includes(roleKey))return neutralRoleName(roleKey);
+      const role=window.DominionRoleIdentity.normalizeRole(roleKey);
+      if(discretionEnabled()&&role)return neutralRoleName(role);
       return storedRoleName(roleKey);
     }
-    function neutralRoleName(roleKey){return roleKey==='Master'?(appState.basics.neutralMasterName||'Person 1'):(appState.basics.neutralDaisyName||'Person 2');}
+    function neutralRoleName(roleKey){
+      const role=window.DominionRoleIdentity.normalizeRole(roleKey);
+      if(role==='role1')return appState.basics.neutralMasterName||'Person 1';
+      if(role==='role2')return appState.basics.neutralDaisyName||'Person 2';
+      return '';
+    }
     function storedRoleName(roleKey) {
-      if (roleKey === 'Master') return appState.basics.masterName || 'Person 1';
-      if (roleKey === 'Daisy') return appState.basics.daisyName || 'Person 2';
+      const role=window.DominionRoleIdentity.normalizeRole(roleKey);
+      if(role==='role1')return appState.basics.masterName||'Person 1';
+      if(role==='role2')return appState.basics.daisyName||'Person 2';
       return roleKey;
     }
 
