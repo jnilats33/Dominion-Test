@@ -4232,7 +4232,9 @@
       catch (e) { return {}; }
     }
     function badgeSeen(tab) {
-      const all = badgeStore(), role = all[currentRole] || {};
+      const key=window.DominionRoleIdentity.legacyRole(currentRole);
+      if(!key)return null;
+      const all = badgeStore(), role = all[key] || {};
       return Array.isArray(role[tab]) ? role[tab] : null;
     }
     function badgeSave(tab, ids) {
@@ -4243,9 +4245,11 @@
         if(!ids.length)return;
       }
       try {
+        const key=window.DominionRoleIdentity.legacyRole(currentRole);
+        if(!key)return;
         const all = badgeStore();
-        if (!all[currentRole]) all[currentRole] = {};
-        all[currentRole][tab] = [...new Set(discretionEnabled() ? [...(all[currentRole][tab] || []), ...ids] : ids)];
+        if (!all[key]) all[key] = {};
+        all[key][tab] = [...new Set(discretionEnabled() ? [...(all[key][tab] || []), ...ids] : ids)];
         localStorage.setItem(MENU_BADGE_KEY, JSON.stringify(all));
       } catch(e) { console.warn('Menü-Lesestand konnte nicht gespeichert werden:',e); }
     }
