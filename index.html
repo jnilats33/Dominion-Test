@@ -5286,7 +5286,7 @@
       }
       if (currentRole === 'Master' || hasPermission('aufgaben','visible')) for (const task of appState.mgmt.aufgaben || []) {
         if (discretionEnabled() && task.discreet!==false) continue;
-        const role = task.assignee || 'Master';
+        const role = getTaskAssigneeRole(task) || 'Master';
         const when = new Date(task.deadline || '').getTime();
         if (Number.isFinite(when) && when >= now && !['done','rejected','review'].includes(taskStatus(task)) && (filter === 'both' || filter === role)) entries.push({type:'aufgaben', title:task.title, role, when});
       }
@@ -5306,7 +5306,7 @@
         if (calendarVisibleForDirectAccess(ev) && calendarCoversDate(ev, localDate)) entries.push({ type: 'event', title: ev.title, time: ev.time || '00:00', role: getEventOwnerRole(ev), status: '' });
       }
       if (tasksAllowed) for (const task of (appState.mgmt?.aufgaben || [])) {
-        if ((!discretionEnabled() || task.discreet===false) && task.deadline && task.deadline.slice(0, 10) === localDate) entries.push({ type: 'task', title: task.title, time: task.deadline.slice(11, 16) || '00:00', role: task.assignee || 'Master', status: taskStatus(task) });
+        if ((!discretionEnabled() || task.discreet===false) && task.deadline && task.deadline.slice(0, 10) === localDate) entries.push({ type: 'task', title: task.title, time: task.deadline.slice(11, 16) || '00:00', role: getTaskAssigneeRole(task) || 'Master', status: taskStatus(task) });
       }
       entries.sort((a,b) => a.time.localeCompare(b.time) || (a.type === 'event' ? -1 : 1));
       document.getElementById('dash-today-count').textContent = entries.length + (entries.length === 1 ? ' Eintrag' : ' Einträge');
@@ -5752,7 +5752,7 @@
 
       const localToday = new Date();
       const today = `${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,'0')}-${String(localToday.getDate()).padStart(2,'0')}`;
-      const calendarTasks = (currentRole === 'Master' || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => (!discretionEnabled() || t.discreet===false) && t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || t.assignee === calFilterRole)) : [];
+      const calendarTasks = (currentRole === 'Master' || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => (!discretionEnabled() || t.discreet===false) && t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || getTaskAssigneeRole(t) === calFilterRole)) : [];
       // Render Visual Month Grid
       const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
       const monthLabelEl = document.getElementById('cal-month-label');
@@ -5794,7 +5794,7 @@
           }
 
           const marker = (role,kind,count) => count ? `<button type="button" onclick="event.stopPropagation();jumpCalendarList(\'${iso}\',\'${role}\',\'${kind}\')" class="flex items-center gap-0.5 min-w-0 leading-none ${role==='Master'?'text-[#e5b55c]':'text-rose-300'}" title="${role} · ${kind==='task'?'Aufgaben':'Termine'}: ${count}"><svg viewBox="0 0 16 16" width="11" height="11" class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="2"/>${kind==='task'?'<path d="m5 8 2 2 4-4"/>':'<path d="M5 1v4M11 1v4M2 7h12"/>'}</svg><span class="truncate">${count}</span></button>` : '<span></span>';
-          const markersHtml = '<div class="grid grid-cols-2 gap-x-1 gap-y-1 w-full text-[10px]">'+['Master','Daisy'].map(role=>marker(role,'event',role==='Master'?masterEvents.length:daisyEvents.length)+marker(role,'task',calendarTasks.filter(t=>t.assignee===role&&t.deadline.slice(0,10)===iso).length)).join('')+'</div>';
+          const markersHtml = '<div class="grid grid-cols-2 gap-x-1 gap-y-1 w-full text-[10px]">'+['Master','Daisy'].map(role=>marker(role,'event',role==='Master'?masterEvents.length:daisyEvents.length)+marker(role,'task',calendarTasks.filter(t=>getTaskAssigneeRole(t)===role&&t.deadline.slice(0,10)===iso).length)).join('')+'</div>';
           cellsHtml += `
             <div role="group" onclick="selectCalendarDate('${iso}')"
                     class="h-14 sm:h-16 p-1 rounded-xl border ${cellBorder} ${cellBg} flex flex-col justify-between text-left transition overflow-hidden">
