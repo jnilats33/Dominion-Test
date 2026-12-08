@@ -6199,6 +6199,9 @@
       persistState();
       refreshAllUI();
     }
+    function shoppingItemVisible(item) {
+      return !!item && (!discretionEnabled() || item.discreet===false);
+    }
     function renderEinkauf() {
       renderShoppingClassificationDraft();
       const canAdd = hasPermission('einkauf', 'add');
@@ -6207,12 +6210,13 @@
       document.getElementById('einkauf-add-box').classList.toggle('hidden', !canAdd);
 
       const list = document.getElementById('einkauf-list');
-      if (appState.einkauf.length === 0) {
+      const visibleShoppingItems=appState.einkauf.filter(shoppingItemVisible);
+      if (visibleShoppingItems.length === 0) {
         list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Die Einkaufsliste ist leer.</p>`;
         return;
       }
 
-      list.innerHTML = appState.einkauf.map(item => `
+      list.innerHTML = visibleShoppingItems.map(item => `
         <div id="item-${item.id}" class="p-3 rounded-xl bg-white/[0.03] border border-slate-800 flex items-center justify-between gap-3">
           <div onclick="${canChangeEntry('einkauf','edit',item) ? `toggleShoppingItem('${item.id}')` : ''}" class="flex items-center gap-3 flex-1 ${canChangeEntry('einkauf','edit',item) ? 'cursor-pointer' : ''}">
             <div class="w-5 h-5 rounded-md border flex items-center justify-center text-xs ${
