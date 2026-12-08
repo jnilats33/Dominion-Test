@@ -569,3 +569,18 @@ test('confidential dashboard metrics and action badges clear and restore',()=>{
  for(const cat of cats)for(const kind of ['action','decision']){const f=fields['stat-'+cat+'-'+kind];assert.equal(f.hidden,false);assert.match(f.textContent,/1/);}
  assert.equal(JSON.stringify(appState),before);
 });
+
+test('activity discretion requires explicit historical and current neutrality',()=>{
+ const appState={mgmt:{aufgaben:[{id:'a',discreet:false},{id:'b',discreet:true},{id:'c'}]},kalender:[{id:'k',discreet:false}],einkauf:[{id:'e',discreet:false}]};
+ let enabled=true;const ctx={appState,discretionEnabled:()=>enabled};vm.createContext(ctx);
+ const a=source.indexOf('function activityVisibleInDiscretion('),b=source.indexOf('function isActivityVisibleForDaisy(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const event=(targetTab,targetItemId,extra={})=>({targetTab,targetItemId,actorRole:'Master',discreet:false,...extra});
+ const check=ctx.activityVisibleInDiscretion,before=JSON.stringify(appState);
+ for(const [tab,id] of [['aufgaben','a'],['kalender','k'],['einkauf','e']])assert.equal(check(event(tab,id)),true);
+ const denied=[event('aufgaben','b'),event('aufgaben','c'),event('aufgaben','missing'),event('aufgaben',null),event('verwaltung','a'),event('chat','a'),event('aufgaben','a',{discreet:true}),event('aufgaben','a',{discreet:undefined}),event('aufgaben','a',{actorRole:'unknown'})];
+ for(const item of denied)assert.equal(check(item),false);
+ assert.equal(JSON.stringify(appState),before);
+ appState.mgmt.aufgaben.push({id:'a',discreet:false});assert.equal(check(event('aufgaben','a')),false);
+ appState.mgmt.aufgaben.pop();appState.mgmt.aufgaben[0].discreet=true;assert.equal(check(event('aufgaben','a')),false);
+ enabled=false;for(const item of denied)assert.equal(check(item),true);
+});
