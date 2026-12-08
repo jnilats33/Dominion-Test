@@ -4063,7 +4063,7 @@
         setTimeout(() => pinInput.focus(), 80);
       } else {
         if (masterToDaisyBypass || !appState.daisyPin) {
-          enterApp('Daisy');
+          enterApp('role2');
         } else {
           document.getElementById('role-select-buttons').classList.add('hidden');
           document.getElementById('daisy-pin-box').classList.remove('hidden');
@@ -4076,7 +4076,7 @@
 
     function verifyDaisyPin() {
       const entered = document.getElementById('daisy-pin-input').value.trim();
-      if (appState.daisyPin && entered === appState.daisyPin) enterApp('Daisy');
+      if (appState.daisyPin && entered === appState.daisyPin) enterApp('role2');
       else {
         showToast('Falscher PIN für ' + getDisplayName('Daisy') + '!', 'error');
         document.getElementById('daisy-pin-input').value = '';
@@ -4092,7 +4092,7 @@
     function verifyMasterPin() {
       const entered = document.getElementById('master-pin-input').value.trim();
       if (entered === String(appState.pin || '1234')) {
-        enterApp('Master');
+        enterApp('role1');
       } else {
         showToast('Falscher Master-PIN!', 'error');
         document.getElementById('master-pin-input').value = '';
@@ -4100,6 +4100,8 @@
     }
 
     function enterApp(role) {
+      role=window.DominionRoleIdentity.legacyRole(role);
+      if(!role)return;
       discretionSessionEpoch++; nativeDiscretionRequested=null;
       currentRole = role;
       masterToDaisyBypass = false;
