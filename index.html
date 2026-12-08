@@ -591,11 +591,11 @@
               <button id="cal-filter-all" onclick="setCalendarFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-gradient shadow">
                 👥 Alle (Übereinander)
               </button>
-              <button id="cal-filter-Master" onclick="setCalendarFilter('role1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
-                ♛ <span id="cal-filter-master-name">Person 1</span>
+              <button id="cal-filter-role1" onclick="setCalendarFilter('role1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+                ♛ <span id="cal-filter-role1-name">Person 1</span>
               </button>
-              <button id="cal-filter-Daisy" onclick="setCalendarFilter('role2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
-                🌸 <span id="cal-filter-daisy-name">Person 2</span>
+              <button id="cal-filter-role2" onclick="setCalendarFilter('role2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+                🌸 <span id="cal-filter-role2-name">Person 2</span>
               </button>
             </div>
           </div>
@@ -607,8 +607,8 @@
               <div class="text-center">
                 <span id="cal-month-label" class="font-display text-sm sm:text-base font-bold text-white">Monat Jahr</span>
                 <div class="flex items-center justify-center gap-3 mt-1 text-[10px] text-slate-400">
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c9973e]"></span> <span id="cal-legend-master">Person 1</span></span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> <span id="cal-legend-daisy">Person 2</span></span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c9973e]"></span> <span id="cal-legend-role1">Person 1</span></span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> <span id="cal-legend-role2">Person 2</span></span>
                 </div>
               </div>
               <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center text-sm font-bold transition">›</button>
@@ -5731,10 +5731,10 @@
 
       const mName = getDisplayName('Master');
       const dName = getDisplayName('Daisy');
-      const fMasterLabel = document.getElementById('cal-filter-master-name');
-      const fDaisyLabel = document.getElementById('cal-filter-daisy-name');
-      const legMaster = document.getElementById('cal-legend-master');
-      const legDaisy = document.getElementById('cal-legend-daisy');
+      const fMasterLabel = document.getElementById('cal-filter-role1-name');
+      const fDaisyLabel = document.getElementById('cal-filter-role2-name');
+      const legMaster = document.getElementById('cal-legend-role1');
+      const legDaisy = document.getElementById('cal-legend-role2');
       if (fMasterLabel) fMasterLabel.textContent = mName;
       if (fDaisyLabel) fDaisyLabel.textContent = dName;
       if (legMaster) legMaster.textContent = mName;
@@ -5742,7 +5742,7 @@
 
       // Update Filter Buttons Styling
       ['all', 'Master', 'Daisy'].forEach(key => {
-        const btn = document.getElementById('cal-filter-' + key);
+        const btn = document.getElementById('cal-filter-' + (key === 'all' ? key : window.DominionRoleIdentity.normalizeRole(key)));
         if (!btn) return;
         if (calFilterRole === key) {
           btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-gradient shadow';
