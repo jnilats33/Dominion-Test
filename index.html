@@ -7187,7 +7187,7 @@
           }
           next.activityFeed = [{id:'task-close-'+id+'-'+timestamp,actorRole:'Master',actorName:'Master',
             action:label+': „'+task.title+'“'+(comment?' – '+comment:''),targetTab:'aufgaben',
-            permissionKey:'aufgaben',targetItemId:decision==='withdraw'?null:id,timestamp,
+            permissionKey:'aufgaben',targetItemId:decision==='withdraw'?null:id,...(decision!=='withdraw' && !comment && task.discreet===false?{discreet:false}:{}),timestamp,
             ...(decision==='withdraw'?{eventType:'taskWithdrawn',withdrawnTaskId:id,recipientRole:task.assignee}:{})},...(next.activityFeed || [])].slice(0,100);
           return next;
         },(error,committed)=>error?reject(error):resolve(committed),false));
@@ -7237,7 +7237,7 @@
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task) return;
       task.masterLocked = !task.masterLocked;
-      logActivity('hat Aufgabe '+(task.masterLocked?'gesperrt':'entsperrt')+': „'+task.title+'“','aufgaben','aufgaben',id);
+      logActivity('hat Aufgabe '+(task.masterLocked?'gesperrt':'entsperrt')+': „'+task.title+'“','aufgaben','aufgaben',id,task);
       persistState(); refreshAllUI();
     }
     function taskCreationDate(task) {
