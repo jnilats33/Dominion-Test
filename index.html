@@ -3409,9 +3409,10 @@
         let legacyRole = null;
         if (existing) {
           const claims = (await existing.getIdTokenResult()).claims;
-          if (['Master','Daisy'].includes(claims.dominionTestRole)) legacyRole = claims.dominionTestRole;
+          legacyRole = window.DominionRoleIdentity.legacyRole(claims.dominionTestRole);
         }
-        for (const role of ['Master','Daisy']) {
+        for (const identityRole of [window.DominionRoleIdentity.ROLE_ONE,window.DominionRoleIdentity.ROLE_TWO]) {
+          const role = window.DominionRoleIdentity.legacyRole(identityRole);
           // Keep existing default session on this device; use named apps otherwise.
           const name = 'dominion-test-auth-' + role;
           const named = firebase.apps.find(a => a.name === name) || firebase.initializeApp(legacy.options,name);
@@ -3420,7 +3421,7 @@
           const key = 'dominion-test-legacy-auth-role';
           let owner = localStorage.getItem(key);
           if (!owner && legacyRole) { owner = legacyRole; localStorage.setItem(key,owner); }
-          const app = owner === role ? legacy : named;
+          const app = sameKnownRole(owner,role) ? legacy : named;
           roleApps.set(role,app);
           await app.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
           let revision = 0;
