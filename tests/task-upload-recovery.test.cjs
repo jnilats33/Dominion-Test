@@ -506,3 +506,19 @@ test('dashboard counters exclude discreet and legacy entries without changing da
  assert.deepEqual(counts(),[2,1,1]);enabled=false;assert.deepEqual(counts(),[4,3,3]);
  assert.equal(JSON.stringify(appState),before);
 });
+
+test('dashboard today renders only visible titles times and counts',()=>{
+ const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ const events=[{title:'NeutralEvent',time:'08:15',discreet:false},{title:'PrivateEvent',time:'21:37',discreet:true}];
+ const tasks=[{title:'NeutralTask',deadline:date+'T09:15',discreet:false},{title:'LegacyTask',deadline:date+'T22:43'}];
+ const appState={kalender:events,mgmt:{aufgaben:tasks}},before=JSON.stringify(appState),fields={};
+ let enabled=true;
+ const ctx={appState,currentRole:'Master',discretionEnabled:()=>enabled,calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,calendarCoversDate:()=>true,getEventOwnerRole:()=> 'Master',taskStatus:()=> 'open',escapeHtml:String,getDisplayName:String,document:{getElementById:id=>fields[id]||(fields[id]={})}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function renderDashboardToday()'),b=source.indexOf('function formatAudioDuration(',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const render=()=>{ctx.renderDashboardToday();return fields['dash-today-items'].innerHTML;};
+ let html=render();assert.match(html,/NeutralEvent/);assert.match(html,/NeutralTask/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask|21:37|22:43/);assert.equal(fields['dash-today-count'].textContent,'2 Einträge');
+ enabled=false;html=render();assert.match(html,/PrivateEvent/);assert.match(html,/LegacyTask/);assert.equal(fields['dash-today-count'].textContent,'4 Einträge');assert.equal(JSON.stringify(appState),before);
+ enabled=true;appState.kalender=[events[1]];appState.mgmt.aufgaben=[tasks[1]];html=render();assert.match(html,/keine Termine/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask/);assert.equal(fields['dash-today-count'].textContent,'0 Einträge');
+});
