@@ -2721,7 +2721,7 @@
     // advance its counter; never replace other collections or unlock drafts.
     async function restorePushTest4Safely() {
       if (!productionSyncConflict || !firebaseDbRef || !testAuthUser ||
-          testAuthRole !== 'Master' || currentRole !== 'Master' ||
+          !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ||
           location.hostname !== 'jnilats33.github.io' ||
           !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
@@ -2796,7 +2796,7 @@
     let recoveryPending = false;
     function recoveryCandidate() {
       if (!productionSyncConflict || !lastRemoteState || !firebaseDbRef ||
-          !testAuthUser || testAuthRole !== 'Master' || currentRole !== 'Master' ||
+          !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ||
           location.hostname !== 'jnilats33.github.io' ||
           !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
@@ -2838,7 +2838,7 @@
     ];
     function penaltyNumberRepairAllowed() {
       return productionSyncConflict && firebaseDbRef &&
-        testAuthUser && testAuthRole === 'Master' && currentRole === 'Master' &&
+        testAuthUser && sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) &&
         location.hostname === 'jnilats33.github.io' &&
         location.pathname.startsWith('/Dominion-Test/') &&
         firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM &&
