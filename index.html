@@ -5021,7 +5021,8 @@
         const category = tile.getAttribute('data-dashboard-permission');
         const permitted = currentRole === 'Master' || hasPermission(category, 'visible');
         const metric = tile.getAttribute('data-dashboard-metric') || category;
-        tile.classList.toggle('hidden', !permitted || getDashboardMetricVisibility()[metric] === false);
+        const discretionPermitted = !discretionEnabled() || ['kalender','aufgaben','einkauf'].includes(category);
+        tile.classList.toggle('hidden', !permitted || !discretionPermitted || getDashboardMetricVisibility()[metric] === false);
       });
     }
 
