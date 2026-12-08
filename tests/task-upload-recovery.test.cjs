@@ -473,3 +473,19 @@ test('shopping cleanup and direct actions preserve hidden articles in discretion
  ctx.clearCompletedShopping();assert.equal(saves,1);assert.equal(logs,1);
  enabled=false;ctx.clearCompletedShopping();assert.equal(saves,2);assert.equal(JSON.stringify(ctx.appState.einkauf.map(i=>i.id)),'["o"]');
 });
+
+test('dashboard metric visibility combines discretion, permissions and preferences',()=>{
+ const categories=['kalender','aufgaben','einkauf','strafbuch','toys','kleidung','regeln','belohnungen','strafen'];
+ const tiles=categories.map(category=>({category,hidden:false,getAttribute:k=>k==='data-dashboard-permission'?category:null,classList:{toggle(k,v){tiles.find(t=>t.category===category).hidden=v;}}}));
+ const prefs={einkauf:false};let enabled=true;
+ const ctx={currentRole:'Master',discretionEnabled:()=>enabled,hasPermission:c=>c!=='aufgaben',getDashboardMetricVisibility:()=>prefs,document:{querySelectorAll:()=>tiles}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function updateDashboardMetricPermissions()'),b=source.indexOf('// TEST-only local read receipts',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const visible=()=>{ctx.updateDashboardMetricPermissions();return tiles.filter(t=>!t.hidden).map(t=>t.category);};
+ assert.deepEqual(visible(),['kalender','aufgaben']);
+ ctx.currentRole='Daisy';assert.deepEqual(visible(),['kalender']);
+ enabled=false;assert.deepEqual(visible(),categories.filter(c=>!['einkauf','aufgaben'].includes(c)));
+ ctx.currentRole='Master';assert.deepEqual(visible(),categories.filter(c=>c!=='einkauf'));
+ assert.deepEqual(prefs,{einkauf:false});
+});
