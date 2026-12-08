@@ -858,7 +858,7 @@ test('task recipient and deadline status support both identifier generations',()
 test('deadline penalty candidate selection accepts neutral second role only and excludes personal tasks',()=>{
  const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},Date};
  vm.createContext(ctx);
- const a=source.indexOf('function getTaskAssigneeRole(task)'),b=source.indexOf('function getEventOwnerRole(ev)',a);
+ const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getEventOwnerRole(ev)',a);
  assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const p=source.indexOf('function processTaskDeadlines()'),q=source.indexOf('const task = appState.mgmt.aufgaben.find(',p),z=source.indexOf('if (!task) return false;',q);
  assert.ok(p>=0&&q>p&&z>q);
