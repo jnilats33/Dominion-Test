@@ -607,3 +607,15 @@ test('activity dashboard applies discretion before limiting and counting',()=>{
  ctx.selectedActors.Daisy=false;assert.equal(JSON.stringify(run()),'[false]');assert.equal(badge.textContent,'1 Einträge');
  enabled=false;assert.equal(JSON.stringify(run()),'[true,true]');assert.equal(JSON.stringify(rawFeed),before);
 });
+
+test('planning badge read state preserves hidden unread and previously seen entries',()=>{
+ let enabled=false,storage='{}';const items=[{id:'old',discreet:true},{id:'neutral',discreet:false},{id:'private',discreet:true},{id:'legacy'}].map(x=>({...x,assignee:'Master',createdBy:'Daisy'}));
+ const ctx={appState:{mgmt:{aufgaben:items},kalender:[],chat:[]},currentRole:'Master',discretionEnabled:()=>enabled,MENU_BADGE_KEY:'test',localStorage:{getItem:()=>storage,setItem:(k,v)=>storage=v},menuNewHighlights:{aufgaben:new Set(),chat:new Set(),kalender:new Set()},console};
+ vm.createContext(ctx);const a=source.indexOf('function badgeItems('),b=source.indexOf('function applicationAuthor(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.badgeSave('aufgaben',['old']);enabled=true;
+ assert.equal(JSON.stringify(ctx.badgeNewIds('aufgaben')),'["neutral"]');
+ ctx.badgeSave('aufgaben',['neutral','private','legacy']);assert.equal(JSON.stringify(ctx.badgeSeen('aufgaben')),'["old","neutral"]');
+ const before=storage;ctx.badgeEnter('chat');ctx.badgeSave('ruleHistory',['secret']);assert.equal(storage,before);
+ enabled=false;assert.equal(JSON.stringify(ctx.badgeNewIds('aufgaben')),'["private","legacy"]');
+ ctx.badgeEnter('aufgaben');assert.equal(ctx.badgeNewIds('aufgaben').length,0);
+});
