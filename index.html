@@ -1806,8 +1806,8 @@
         if (location.hostname !== 'jnilats33.github.io' ||
             !location.pathname.startsWith('/Dominion-Test/') ||
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
-            !firebaseDbRef || !testAuthUser || testAuthRole !== 'Master' ||
-            currentRole !== 'Master' || !productionSyncConflict)
+            !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
+            !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !productionSyncConflict)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt.');
         const draft = JSON.parse(localStorage.getItem(SYNC_CONFLICT_DRAFT_KEY) || 'null');
         if (!draft?.drafts || typeof draft.drafts !== 'object')
@@ -1964,8 +1964,8 @@
         if (location.hostname !== 'jnilats33.github.io' ||
             !location.pathname.startsWith('/Dominion-Test/') ||
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
-            !firebaseDbRef || !testAuthUser || testAuthRole !== 'Master' ||
-            currentRole !== 'Master' || productionSyncConflict)
+            !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
+            !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || productionSyncConflict)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt.');
         const raw = (await firebaseDbRef.once('value')).val();
         if (!raw || !Array.isArray(raw.mgmt?.aufgaben))
@@ -2010,8 +2010,8 @@
         if (location.hostname !== 'jnilats33.github.io' ||
             !location.pathname.startsWith('/Dominion-Test/') ||
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
-            !firebaseDbRef || !testAuthUser || testAuthRole !== 'Master' ||
-            currentRole !== 'Master' || productionSyncConflict ||
+            !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
+            !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || productionSyncConflict ||
             pendingCollectionWrites.size || recoveryPending)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt oder Schreibvorgang aktiv.');
         const baseline = (await firebaseDbRef.once('value')).val();
