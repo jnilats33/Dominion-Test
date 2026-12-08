@@ -343,3 +343,24 @@ test('calendar conflict details redact hidden and legacy events in discretion mo
  }
  assert.equal(ctx.calendarConflictDetails([visible,hidden],format,false),'public\nsecret');
 });
+
+test('calendar classification editor preserves existing classification and defaults safely',()=>{
+ const fields=new Map();
+ const ctx={window:{DominionDiscretion:discretion},DISCRETION_UI_READY:true,discretionEnabled:()=>false,calendarWritePending:false,calendarEditingId:null,hasPermission:()=>true,taskClassificationIcon:d=>d?'closed':'open',document:{getElementById:id=>{if(!fields.has(id))fields.set(id,{setAttribute(k,v){this[k]=v;}});return fields.get(id);}}};
+ vm.createContext(ctx);
+ const a=source.indexOf("let calendarClassificationDraft="),b=source.indexOf('function calendarFormData(',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.renderCalendarClassificationDraft();
+ assert.equal(vm.runInContext('calendarClassificationDraft',ctx),'discreet');
+ ctx.renderCalendarClassificationDraft({discreet:false});
+ assert.equal(fields.get('cal-classification-label').textContent,'Neutraler Termin');
+ assert.equal(vm.runInContext('calendarClassificationChanged',ctx),false);
+ ctx.toggleCalendarClassificationDraft();
+ assert.equal(vm.runInContext('calendarClassificationDraft',ctx),'discreet');
+ assert.equal(vm.runInContext('calendarClassificationChanged',ctx),true);
+ ctx.discretionEnabled=()=>true;
+ ctx.renderCalendarClassificationDraft({discreet:false});
+ assert.equal(fields.get('cal-classification-toggle').disabled,true);
+ ctx.toggleCalendarClassificationDraft();
+ assert.equal(vm.runInContext('calendarClassificationDraft',ctx),'neutral');
+});
