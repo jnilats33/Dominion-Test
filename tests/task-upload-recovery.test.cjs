@@ -1083,3 +1083,31 @@ test('backend role identity preserves strict claim and account boundaries',()=>{
  }
  for(const request of [{},{auth:null},{auth:{}},{auth:{token:{}}}])assert.throws(()=>verifiedRole(request),{code:'permission-denied'});
 });
+
+
+test('backend notification guards preserve historical role routing',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../functions/index.js'),'utf8');
+ const vm=require('node:vm');
+ const start=source.indexOf('const ROLE_ONE =');
+ const end=source.indexOf('const ROLE_UIDS',start);
+ const a=source.indexOf('function otherRole(sender)');
+ const b=source.indexOf('function newEntries',a);
+ const ctx=vm.createContext({});
+ vm.runInContext(source.slice(start,end)+source.slice(a,b),ctx);
+ const expressions=[
+ ['actor!==ROLE_ONE || item.assignee!==ROLE_TWO',(actor,assignee,role1,role2)=>actor!==role1||assignee!==role2],
+ ["old.status===item.status || actor!==ROLE_TWO || item.status!=='review'",(actor,assignee,role1,role2)=>actor!==role2],
+ ['author!==ROLE_TWO',(actor,assignee,role1,role2)=>actor!==role2],
+ ['!ROLES.has(entry.role)',(actor,assignee,role1,role2)=>actor!==role1&&actor!==role2],
+ ['otherRole(entry.role)',(actor,assignee,role1,role2)=>actor===role1?role2:actor===role2?role1:null]
+ ];
+ const role1=vm.runInContext('ROLE_ONE',ctx),role2=vm.runInContext('ROLE_TWO',ctx);
+ const roles=[role1,role2,'role1','role2','unknown',null,undefined];
+ for(const [expr,expected] of expressions){
+  assert.ok(source.includes(expr),expr);
+  for(const actor of roles)for(const assignee of roles){
+   Object.assign(ctx,{actor,author:actor,entry:{role:actor},old:{status:'open'},item:{assignee,status:'review'}});
+   assert.equal(vm.runInContext(expr,ctx),expected(actor,assignee,role1,role2),expr);
+  }
+ }
+});
