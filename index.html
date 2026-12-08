@@ -3291,7 +3291,7 @@
       return authBusy || ruleMovePending || calendarWritePending || pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
     }
     function roleFirebaseApp() {
-      if (!activeAuthApp || !testAuthUser || testAuthRole !== currentRole) throw new Error('Keine passende Firebase-Sitzung.');
+      if (!activeAuthApp || !testAuthUser || !sameKnownRole(testAuthRole,currentRole)) throw new Error('Keine passende Firebase-Sitzung.');
       return activeAuthApp;
     }
     // Callable Functions may request an FCM token from their own Firebase app.
@@ -4154,11 +4154,11 @@
     let pushPrefs = null, pushPrefsRole = null, pushSaving = false, serverReminderDefaults = null;
     async function loadPushPrefs() {
       pushPrefs = null; pushPrefsRole = null; serverReminderDefaults=null; renderPushPrefs();
-      if (!testAuthUser || testAuthRole !== currentRole) return;
+      if (!testAuthUser || !sameKnownRole(testAuthRole,currentRole)) return;
       const role = currentRole;
       try {
         const response = await (await prepareRoleCallable(roleFirebaseApp())).httpsCallable('getTestPushPreferences')();
-        if (role !== currentRole || role !== testAuthRole) return;
+        if (!sameKnownRole(role,currentRole) || !sameKnownRole(role,testAuthRole)) return;
         pushPrefs = response.data.preferences; pushPrefsRole = role; serverReminderDefaults=response.data.reminderDefaults||null;
       } catch(e) { console.warn('Push-Einstellungen:',e); }
       renderPushPrefs();
