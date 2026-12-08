@@ -18,8 +18,8 @@ const ROLE_ONE = 'Master';
 const ROLE_TWO = 'Daisy';
 const ROLES = new Set([ROLE_ONE, ROLE_TWO]);
 const ROLE_UIDS = Object.freeze({
-  Master: 'ctgxl53FnFfeG75Z3tCiDnijbG43',
-  Daisy: 'WH2QtbiWtdcIPgo2VuXu1xPyhD13',
+  [ROLE_ONE]: 'ctgxl53FnFfeG75Z3tCiDnijbG43',
+  [ROLE_TWO]: 'WH2QtbiWtdcIPgo2VuXu1xPyhD13',
 });
 
 function verifiedRole(request) {
