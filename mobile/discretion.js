@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const identity=typeof module==='object'&&module.exports?require('../role-identity.js'):root.DominionRoleIdentity;
 const neutralAreas=new Set(['dashboard','aufgaben','kalender','planung','einkauf','settings','einstellungen']);
 // Unclassified legacy tasks remain protected; only an explicit neutral choice is public in discretion mode.
 function taskClassification(task){return task?.discreet===false?'neutral':'discreet';}
@@ -24,7 +25,7 @@ function appendAttachments(task,references){
  return result;
 }
 function createState(storage,role){
- if(!['Master','Daisy'].includes(role))throw Error('Ungültige Rolle.');
+ if((!identity || identity.legacyRole(role)!==role))throw Error('Ungültige Rolle.');
  const key='dominion.discretion.v1.'+role;
  function enabled(){try{return storage.getItem(key)!=='off';}catch{return true;}}
  function enable(){storage.setItem(key,'on');}
