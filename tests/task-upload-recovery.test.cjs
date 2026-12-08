@@ -549,3 +549,23 @@ test('upcoming dashboard filters before limiting and restores normal entries',()
  enabled=false;html=render();assert.match(html,/LegacyTask/);assert.match(html,/PrivateEvent0/);assert.doesNotMatch(html,/NeutralEvent|NeutralTask/);assert.equal((html.match(/<button /g)||[]).length,5);
  enabled=true;filter='Daisy';assert.match(render(),/Keine bevorstehenden/);assert.equal(JSON.stringify(appState),before);
 });
+
+test('confidential dashboard metrics and action badges clear and restore',()=>{
+ const cats=['kleidung','toys','strafen','belohnungen','regeln'];
+ const appState={strafbuch:[{resolved:false}],mgmt:Object.fromEntries(cats.map(c=>[c,[{}]])),mgmtApplications:cats.map(category=>({category,item:{},status:'pending'})),rewardLedger:[{redemption:{mode:'belohnungen',status:'completed'}},{redemption:{mode:'strafen',status:'pending'}}]};
+ const before=JSON.stringify(appState),fields={};let enabled=false;
+ const ctx={appState,currentRole:'Master',discretionEnabled:()=>enabled,isMgmtDecisionUnread:()=>true,updateMgmtNavigationBadges:()=>{},document:{getElementById:id=>fields[id]||(fields[id]={classList:{toggle(k,v){fields[id].hidden=v;}}})}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function renderDashboard()'),b=source.indexOf('const limit = parseInt',a);
+ const part=source.slice(a,b);
+ const lines=part.split('\n').filter(l=>/getElementById\('stat-(strafbuch|toys|kleidung|regeln|belohnungen|strafen)'\)\.textContent/.test(l));
+ const start=part.indexOf('// Role-specific action counts:');assert.ok(a>=0&&b>a&&start>=0);assert.equal(lines.length,6);
+ const run=()=>vm.runInContext('{'+lines.join('\n')+'\n'+part.slice(start)+'}',ctx);
+ const ids=['strafbuch',...cats,'eingeloeste-belohnungen','erwartete-bestrafungen'];
+ run();for(const id of ids)assert.equal(fields['stat-'+id].textContent,1);
+ enabled=true;run();for(const id of ids)assert.equal(fields['stat-'+id].textContent,'');
+ for(const cat of cats)for(const kind of ['action','decision']){const f=fields['stat-'+cat+'-'+kind];assert.equal(f.hidden,true);assert.equal(f.textContent,'');}
+ enabled=false;run();for(const id of ids)assert.equal(fields['stat-'+id].textContent,1);
+ for(const cat of cats)for(const kind of ['action','decision']){const f=fields['stat-'+cat+'-'+kind];assert.equal(f.hidden,false);assert.match(f.textContent,/1/);}
+ assert.equal(JSON.stringify(appState),before);
+});
