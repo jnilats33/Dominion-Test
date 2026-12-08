@@ -4849,8 +4849,8 @@
 
     const DASHBOARD_NEWS_PREF_KEY = 'dominion-test-dashboard-news-v1';
     function restoreDashboardNewsPreferences() {
-      if (!currentRole) return;
-      const role = currentRole;
+      const role = window.DominionRoleIdentity.legacyRole(currentRole);
+      if (!role) return;
       let prefs = {};
       try { prefs = JSON.parse(localStorage.getItem(DASHBOARD_NEWS_PREF_KEY) || '{}')[role] || {}; } catch (err) {}
       for (const [id, defaultOpen] of [['dashboard-news-current', true], ['dashboard-news-history', false]]) {
@@ -4859,7 +4859,7 @@
         el.dataset.preferenceRole = role;
         el.open = typeof prefs[id] === 'boolean' ? prefs[id] : defaultOpen;
         el.ontoggle = () => {
-          if (currentRole !== role || el.dataset.preferenceRole !== role) return;
+          if (!sameKnownRole(currentRole,role) || el.dataset.preferenceRole !== role) return;
           try {
             const all = JSON.parse(localStorage.getItem(DASHBOARD_NEWS_PREF_KEY) || '{}');
             all[role] = { ...all[role], [id]: el.open };
@@ -4929,7 +4929,7 @@
     function getDashboardVisibility() {
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_VISIBILITY_KEY) || '{}');
-        const rolePrefs = all[currentRole] || {};
+        const rolePrefs = all[window.DominionRoleIdentity.legacyRole(currentRole)] || {};
         return rolePrefs && typeof rolePrefs === 'object' ? rolePrefs : {};
       } catch (err) {
         console.warn('Dashboard-Sichtbarkeit konnte nicht geladen werden:', err);
@@ -4940,8 +4940,8 @@
       if (!DASHBOARD_VISIBLE_SECTIONS.some(entry => entry.id === section)) return;
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_VISIBILITY_KEY) || '{}');
-        if (!all[currentRole] || typeof all[currentRole] !== 'object') all[currentRole] = {};
-        all[currentRole][section] = visible;
+        if (!all[window.DominionRoleIdentity.legacyRole(currentRole)] || typeof all[window.DominionRoleIdentity.legacyRole(currentRole)] !== 'object') all[window.DominionRoleIdentity.legacyRole(currentRole)] = {};
+        all[window.DominionRoleIdentity.legacyRole(currentRole)][section] = visible;
         localStorage.setItem(DASHBOARD_VISIBILITY_KEY, JSON.stringify(all));
       } catch (err) {
         console.warn('Dashboard-Sichtbarkeit konnte nicht gespeichert werden:', err);
@@ -4961,14 +4961,14 @@
       const defaults = DASHBOARD_VISIBLE_SECTIONS.map(x => x.id);
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_ORDER_KEY) || '{}');
-        const saved = Array.isArray(all[currentRole]) ? all[currentRole] : [];
+        const saved = Array.isArray(all[window.DominionRoleIdentity.legacyRole(currentRole)]) ? all[window.DominionRoleIdentity.legacyRole(currentRole)] : [];
         return [...new Set([...saved.filter(id => defaults.includes(id)), ...defaults])];
       } catch (err) { return defaults; }
     }
     function saveDashboardOrder(order) {
       try {
         const all = JSON.parse(localStorage.getItem(DASHBOARD_ORDER_KEY) || '{}');
-        all[currentRole] = order;
+        all[window.DominionRoleIdentity.legacyRole(currentRole)] = order;
         localStorage.setItem(DASHBOARD_ORDER_KEY, JSON.stringify(all));
       } catch (err) { console.warn('Dashboard-Reihenfolge konnte nicht gespeichert werden:', err); }
       applyDashboardOrder();
