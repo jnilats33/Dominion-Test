@@ -8811,10 +8811,10 @@
       const p=document.getElementById('settings-panel-devices');if(p)p.replaceChildren();
     }
     function deviceViewValid(v){
-      return deviceView===v && currentRole==='Daisy' && activeTab==='einstellungen' && activeSettingsSubTab==='devices' && testAuthUser===v.user && activeAuthApp===v.app;
+      return deviceView===v && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && activeTab==='einstellungen' && activeSettingsSubTab==='devices' && testAuthUser===v.user && activeAuthApp===v.app;
     }
     function syncDevicePanel(){
-      if(currentRole!=='Daisy'||activeTab!=='einstellungen'||activeSettingsSubTab!=='devices'){clearDevicePanel();return;}
+      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)||activeTab!=='einstellungen'||activeSettingsSubTab!=='devices'){clearDevicePanel();return;}
       if(deviceView && deviceViewValid(deviceView))return;
       clearDevicePanel();
       const v={user:testAuthUser,app:activeAuthApp,status:'loading',busy:false,qr:null,expiresAt:0,lastPoll:0};
