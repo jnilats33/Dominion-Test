@@ -5642,6 +5642,11 @@
       scrollChatToBottom();
     }
 
+    // Resolve task recipients without changing persisted records or assigning unknown roles.
+    function getTaskAssigneeRole(task) {
+      return window.DominionRoleIdentity.legacyRole(task?.assignee);
+    }
+
     function getEventOwnerRole(ev) {
       const identity=window.DominionRoleIdentity;
       return identity.legacyRole(ev.owner)||identity.legacyRole(ev.createdBy)||identity.legacyRole(identity.ROLE_ONE);
