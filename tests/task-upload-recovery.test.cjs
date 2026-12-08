@@ -642,3 +642,21 @@ test('confidential management receipt exits before accessing data in discretion 
  await ctx.acknowledgeMgmtDecision('secret');
  assert.match(source.slice(a,b),/transaction\(current => \{\s*if \(discretionEnabled\(\) \|\| !Array.isArray\(current\)\) return;/);
 });
+
+
+test('profile avatar picker and mutations are blocked during discretion',async()=>{
+ let enabled=true,choices=0;const fields={};const field=id=>fields[id]||(fields[id]={classList:{add(){this.hidden=true;},remove(){this.hidden=false;},toggle(k,v){this.hidden=v;}}});
+ const draft={avatar:{value:'original'}};
+ const ctx={profileDraft:draft,profilePreview:{},profilePerson:'Master',currentRole:'Master',discretionEnabled:()=>enabled,profileAvatarSrc:()=>enabled?'neutral':'original',avatarGroup:()=> 'a',document:{getElementById:field},URL:{createObjectURL(){throw Error('unexpected upload');}}};
+ vm.createContext(ctx);const a=source.indexOf('function refreshProfileAvatar()'),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);ctx.renderAvatarChoices=()=>choices++;
+ ctx.refreshProfileAvatar();assert.equal(field('profile-avatar-edit').classList.hidden,true);assert.equal(field('profile-avatar-picker').classList.hidden,true);
+ ctx.openAvatarPicker();ctx.chooseProfileAvatar('changed');ctx.chooseProfileAvatar(null);
+ const input={files:[{type:'image/png',size:10}],value:'selected'};await ctx.uploadProfileAvatar(input);assert.equal(input.value,'');assert.equal(choices,0);assert.equal(draft.avatar.value,'original');
+ enabled=false;ctx.refreshProfileAvatar();assert.equal(field('profile-avatar-edit').classList.hidden,false);ctx.openAvatarPicker();assert.equal(choices,1);ctx.chooseProfileAvatar('changed');assert.equal(draft.avatar.value,'changed');
+});
+test('profile avatar upload discards decoded image after discretion activation',async()=>{
+ let enabled=false,revoked=0;const draft={avatar:{value:'original'}};
+ const ctx={profileDraft:draft,profilePerson:'Master',currentRole:'Master',discretionEnabled:()=>enabled,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>revoked++},Image:class{async decode(){enabled=true;}},showToast:()=>{throw Error('unexpected toast');}};
+ vm.createContext(ctx);const a=source.indexOf('async function uploadProfileAvatar('),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ await ctx.uploadProfileAvatar({files:[{type:'image/png',size:10}],value:'selected'});assert.equal(draft.avatar.value,'original');assert.equal(revoked,1);
+});
