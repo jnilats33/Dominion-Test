@@ -681,3 +681,14 @@ test('profile avatar source masks custom images and restores original without mu
  enabled=true;assert.deepEqual(render(),['graphic:n0','graphic:n0','graphic:n0']);
  enabled=false;assert.deepEqual(render(),['data:image/jpeg;base64,example','graphic:a2','graphic:a0']);assert.equal(JSON.stringify([custom,preset,empty]),before);
 });
+
+
+test('discretion entry waits for native protection and rejects failed or stale entry',async()=>{
+ let enters=0,refreshes=0,errors=0,resolve,reject;
+ const controller={enabled:()=>false,enter:async()=>{enters++;}};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionController:()=>controller,syncNativeDiscretion:()=>new Promise((a,b)=>{resolve=a;reject=b;}),refreshDiscretionButton:()=>refreshes++,showToast:()=>errors++};
+ vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ let pending=ctx.toggleDiscretion();assert.equal(enters,0);await ctx.toggleDiscretion();reject(Error('native failure'));await pending;assert.equal(enters,0);assert.equal(errors,1);
+ pending=ctx.toggleDiscretion();ctx.discretionSessionEpoch++;resolve();await pending;assert.equal(enters,0);
+ pending=ctx.toggleDiscretion();resolve();await pending;assert.equal(enters,1);assert.equal(refreshes,3);
+});
