@@ -287,3 +287,24 @@ test('recovery panel hides previously rendered results in discretion mode',()=>{
  ctx.discretionEnabled=()=>true;ctx.renderTaskRecoverySummary();
  assert.equal(panel.classList.hidden,true);assert.equal(panel.textContent,'');
 });
+
+test('ordinary task edit preserves visible, discreet and legacy attachment references',()=>{
+ const task={id:'task-1',status:'open',discreet:false,title:'old',attachments:{
+  visible:{id:'visible',discreet:false},hidden:{id:'hidden',discreet:true},legacy:{id:'legacy'}
+ }};
+ const before=JSON.stringify(task.attachments);
+ assert.equal(discretion.visibleAttachments(task,true).length,1);
+ const changes=context.taskAttachmentSaveValues(task,[]);
+ assert.equal(Object.keys(changes).length,0);
+ Object.assign(task,{title:'new',desc:'changed',deadline:'2027-01-01'},changes);
+ assert.equal(JSON.stringify(task.attachments),before);
+ assert.equal(discretion.visibleAttachments(task,false).length,3);
+});
+test('guarded edit without new attachments preserves complete attachment map',()=>{
+ const {task,room}=editFixture();
+ const before=JSON.stringify(task.attachments);
+ const next=context.buildGuardedTaskAttachmentEdit(room,task,{title:'new'},[],{id:'a'});
+ assert.equal(next.mgmt.aufgaben[0].title,'new');
+ assert.equal(JSON.stringify(next.mgmt.aufgaben[0].attachments),before);
+ assert.equal(JSON.stringify(task.attachments),before);
+});
