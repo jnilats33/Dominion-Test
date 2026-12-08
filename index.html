@@ -7202,7 +7202,7 @@
     }
     async function closeTaskAtomically(id, decision, comment, deadline) {
       if (decision === 'extend' && (!Number.isFinite(Date.parse(deadline)) || Date.parse(deadline) <= Date.now())) { showToast('Neue Frist muss in der Zukunft liegen.','error'); return false; }
-      if (currentRole !== 'Master' || testAuthRole !== 'Master' || !testAuthUser ||
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser ||
           !['done','rejected','withdraw','extend'].includes(decision) || taskClosurePending ||
           location.hostname !== 'jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !firebaseDbRef || !productionRoomLoaded ||
@@ -7263,7 +7263,7 @@
     }
     async function restoreWithdrawnTask(id) {
       if(discretionEnabled())return;
-      if (currentRole !== 'Master' || testAuthRole !== 'Master' || !testAuthUser || taskClosurePending ||
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || taskClosurePending ||
           location.hostname !== 'jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !firebaseDbRef || !productionRoomLoaded ||
           productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || roleWriteBusy() || !lastRemoteRawState)
@@ -7299,7 +7299,7 @@
       finally { taskClosurePending = false; }
     }
     function toggleTaskMasterLock(id) {
-      if (currentRole !== 'Master' || testAuthRole !== 'Master' || !testAuthUser || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || pendingCollectionWrites.size || taskClosurePending || taskCreationPending || deadlineTransactionPending || calendarWritePending) return showToast('Sperre derzeit nicht änderbar. Synchronisation prüfen.','error');
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || pendingCollectionWrites.size || taskClosurePending || taskCreationPending || deadlineTransactionPending || calendarWritePending) return showToast('Sperre derzeit nicht änderbar. Synchronisation prüfen.','error');
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task) return;
       task.masterLocked = !task.masterLocked;
