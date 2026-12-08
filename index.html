@@ -6107,9 +6107,9 @@
           const conflicts=span?events.filter(e=>!targets.some(t=>t.id===e.id)&&roles.includes(getEventOwnerRole(e))&&(()=>{const x=calendarInterval(e);return x&&span[0]<x[1]&&x[0]<span[1];})()):[];
           if(conflicts.length){reason='Terminkonflikt auf dem Server: '+calendarConflictDetails(conflicts,e=>e.title+' · '+e.date+' '+(e.time||'')+' – '+(e.endTime||'Tagesende'));return;}
           if(original){
-            targets.forEach(x=>{Object.assign(x,{...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,lastEditedBy:role});if(x.owner==='Daisy'&&role==='Master'&&!x.confirmed&&x.id===original.id){x.pointsPlus=data.pointsPlus;x.pointsMinus=data.pointsMinus;delete x.points;}});
+            targets.forEach(x=>{Object.assign(x,{...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,lastEditedBy:role});if(sameKnownRole(x.owner,window.DominionRoleIdentity.ROLE_TWO)&&sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)&&!x.confirmed&&x.id===original.id){x.pointsPlus=data.pointsPlus;x.pointsMinus=data.pointsMinus;delete x.points;}});
           }else{
-            targets=owners.map((owner,i)=>({...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),id:ids[i],title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,owner,createdBy:role,groupId:owners.length===2?groupId:null,pointsPlus:owner==='Daisy'&&role==='Master'?data.pointsPlus:0,pointsMinus:owner==='Daisy'&&role==='Master'?data.pointsMinus:0,confirmed:false}));
+            targets=owners.map((owner,i)=>({...(typeof data.discreet==='boolean'?{discreet:data.discreet}:{}),id:ids[i],title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,owner,createdBy:role,groupId:owners.length===2?groupId:null,pointsPlus:sameKnownRole(owner,window.DominionRoleIdentity.ROLE_TWO)&&sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?data.pointsPlus:0,pointsMinus:sameKnownRole(owner,window.DominionRoleIdentity.ROLE_TWO)&&sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?data.pointsMinus:0,confirmed:false}));
             events.push(...targets);
           }
           next.kalender=events;
@@ -6150,8 +6150,8 @@
       document.getElementById('cal-points-minus').value = ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0));
       document.getElementById('cal-edit-actions').classList.remove('hidden');
       document.getElementById('cal-owner').disabled = true;
-      document.getElementById('cal-points-plus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || ev.owner !== 'Daisy';
-      document.getElementById('cal-points-minus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || ev.owner !== 'Daisy';
+      document.getElementById('cal-points-plus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || !sameKnownRole(ev.owner,window.DominionRoleIdentity.ROLE_TWO);
+      document.getElementById('cal-points-minus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || !sameKnownRole(ev.owner,window.DominionRoleIdentity.ROLE_TWO);
       document.getElementById('cal-edit-pair').checked = !!ev.groupId;
       document.getElementById('cal-edit-pair').parentElement.classList.toggle('hidden', !ev.groupId);
       document.getElementById('cal-dialog-title').textContent = 'Termin bearbeiten';
@@ -6162,7 +6162,7 @@
     }
     function updateCalendarPointsVisibility() {
       const owner = document.getElementById('cal-owner').value;
-      const canAward = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && (owner === 'Daisy' || owner === 'both');
+      const canAward = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && (sameKnownRole(owner,window.DominionRoleIdentity.ROLE_TWO) || owner === 'both');
       document.getElementById('cal-points-section').classList.toggle('hidden', !canAward);
       const ev = calendarEditingId && appState.kalender.find(x => x.id === calendarEditingId);
       document.getElementById('cal-points-plus').disabled = !canAward || !!(ev && ev.confirmed);
@@ -6224,7 +6224,7 @@
     function confirmCalendarEvent(id, outcome) {
       if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !['fulfilled','unfulfilled'].includes(outcome)) return;
       const ev = appState.kalender.find(x => x.id === id);
-      if (!calendarVisibleForDirectAccess(ev) || ev.owner !== 'Daisy' || ev.confirmed) return;
+      if (!calendarVisibleForDirectAccess(ev) || !sameKnownRole(ev.owner,window.DominionRoleIdentity.ROLE_TWO) || ev.confirmed) return;
       if (!calendarHasEnded(ev)) { showToast('Der Termin ist noch nicht beendet.', 'error'); return; }
       const plus = ev.pointsPlus != null ? Number(ev.pointsPlus) : Math.max(0, Number(ev.points || 0));
       const minus = ev.pointsMinus != null ? Number(ev.pointsMinus) : Math.max(0, -Number(ev.points || 0));
