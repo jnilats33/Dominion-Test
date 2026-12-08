@@ -3930,7 +3930,14 @@
     // Historical free-text activity is not safe to infer from current item classification.
     function activityVisibleInDiscretion(item) {
       if (!discretionEnabled()) return true;
-      return false;
+      if (item?.discreet !== false || !item.targetItemId ||
+          !['Master','Daisy'].includes(item.actorRole)) return false;
+      const entries = item.targetTab === 'aufgaben' ? appState.mgmt?.aufgaben :
+        item.targetTab === 'kalender' ? appState.kalender :
+        item.targetTab === 'einkauf' ? appState.einkauf : null;
+      if (!Array.isArray(entries)) return false;
+      const matches = entries.filter(entry => entry?.id === item.targetItemId);
+      return matches.length === 1 && matches[0].discreet === false;
     }
 
     function isActivityVisibleForDaisy(item) {
