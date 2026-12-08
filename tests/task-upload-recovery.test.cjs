@@ -888,3 +888,18 @@ test('creator equality accepts only matching known role aliases',()=>{
  const variants=[['Master',1],['role1',1],['Daisy',2],['role2',2],['unknown',0],['',0],[null,0],[undefined,0]];
  for(const [left,l] of variants)for(const [right,r] of variants)assert.equal(ctx.sameKnownRole(left,right),l!==0&&l===r);
 });
+
+test('application author preserves source precedence and normalizes known aliases',()=>{
+ const a=source.indexOf('function applicationAuthor(a)'),b=source.indexOf('function canReviseApplication(a)',a);
+ assert.ok(a>=0&&b>a);
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')}};
+ vm.createContext(ctx);vm.runInContext(source.slice(a,b),ctx);
+ for(const [input,expected] of [['Master','Master'],['role1','Master'],['Daisy','Daisy'],['role2','Daisy'],['unknown',null]]){
+  assert.equal(ctx.applicationAuthor({submittedBy:input,history:[{role:'role1'}],item:{createdBy:'role2'}}),expected);
+  assert.equal(ctx.applicationAuthor({history:[{role:input}],item:{createdBy:'role2'}}),expected);
+  assert.equal(ctx.applicationAuthor({item:{createdBy:input}}),expected);
+ }
+ assert.equal(ctx.applicationAuthor({}),null);
+ assert.equal(ctx.applicationAuthor(null),null);
+ assert.equal(ctx.applicationAuthor({submittedBy:'',history:[{role:'role2'},{role:'role1'}]}),'Daisy');
+});
