@@ -191,7 +191,7 @@
       <p id="login-app-subtitle" class="text-xs uppercase tracking-[0.22em] text-slate-400 mt-1 mb-7">Exklusive Verbindung • v2.6</p>
 
       <div id="role-select-buttons" class="space-y-3.5">
-        <button onclick="selectRole('Master')" class="w-full p-4 rounded-2xl glass-card hover:border-[#c9973e] transition flex items-center justify-between group">
+        <button onclick="selectRole('role1')" class="w-full p-4 rounded-2xl glass-card hover:border-[#c9973e] transition flex items-center justify-between group">
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-xl font-bold shadow">♛</div>
             <div class="text-left">
@@ -202,7 +202,7 @@
           <span class="text-[#c9973e] text-lg">→</span>
         </button>
 
-        <button onclick="selectRole('Daisy')" class="w-full p-4 rounded-2xl glass-card hover:border-rose-500/60 transition flex items-center justify-between group">
+        <button onclick="selectRole('role2')" class="w-full p-4 rounded-2xl glass-card hover:border-rose-500/60 transition flex items-center justify-between group">
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl crimson-gradient flex items-center justify-center text-xl font-bold shadow">🌸</div>
             <div class="text-left">
@@ -4051,6 +4051,8 @@
     }
 
     function selectRole(role) {
+      role=window.DominionRoleIdentity.legacyRole(role);
+      if(!role)return;
       clearDevicePanel();
       if (role === 'Master') {
         document.getElementById('role-select-buttons').classList.add('hidden');
