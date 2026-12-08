@@ -836,3 +836,23 @@ test('task recipient and deadline status support both identifier generations',()
   assert.equal(ctx.taskStatus({...task,deadline:'2999-01-01T00:00:00Z'}),'open');
  }
 });
+
+test('deadline penalty candidate selection accepts neutral second role only and excludes personal tasks',()=>{
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},Date};
+ vm.createContext(ctx);
+ const a=source.indexOf('function getTaskAssigneeRole(task)'),b=source.indexOf('function getEventOwnerRole(ev)',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const p=source.indexOf('function processTaskDeadlines()'),q=source.indexOf('const task = appState.mgmt.aufgaben.find(',p),z=source.indexOf('if (!task) return false;',q);
+ assert.ok(p>=0&&q>p&&z>q);
+ vm.runInContext('function candidate(tasks,now){const appState={mgmt:{aufgaben:tasks}};'+source.slice(q,z)+'return task;}',ctx);
+ for(const assignee of ['role1','role2','Master','Daisy','invalid',undefined]){
+  for(const taskKind of ['personal','reward']){
+   for(const status of ['open','overdue','done','review']){
+    const task=Object.freeze({assignee,taskKind,status,deadline:'2000-01-01T00:00:00Z'});
+    const eligible=['role2','Daisy'].includes(assignee)&&taskKind==='reward'&&status==='open';
+    assert.equal(ctx.candidate([task],Date.now()),eligible?task:undefined);
+    assert.equal(ctx.candidate([task],0),undefined);
+   }
+  }
+ }
+});
