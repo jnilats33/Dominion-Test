@@ -6150,8 +6150,8 @@
       document.getElementById('cal-points-minus').value = ev.pointsMinus != null ? ev.pointsMinus : Math.max(0,-Number(ev.points || 0));
       document.getElementById('cal-edit-actions').classList.remove('hidden');
       document.getElementById('cal-owner').disabled = true;
-      document.getElementById('cal-points-plus').disabled = currentRole !== 'Master' || ev.confirmed || ev.owner !== 'Daisy';
-      document.getElementById('cal-points-minus').disabled = currentRole !== 'Master' || ev.confirmed || ev.owner !== 'Daisy';
+      document.getElementById('cal-points-plus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || ev.owner !== 'Daisy';
+      document.getElementById('cal-points-minus').disabled = !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || ev.confirmed || ev.owner !== 'Daisy';
       document.getElementById('cal-edit-pair').checked = !!ev.groupId;
       document.getElementById('cal-edit-pair').parentElement.classList.toggle('hidden', !ev.groupId);
       document.getElementById('cal-dialog-title').textContent = 'Termin bearbeiten';
@@ -6162,7 +6162,7 @@
     }
     function updateCalendarPointsVisibility() {
       const owner = document.getElementById('cal-owner').value;
-      const canAward = currentRole === 'Master' && (owner === 'Daisy' || owner === 'both');
+      const canAward = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && (owner === 'Daisy' || owner === 'both');
       document.getElementById('cal-points-section').classList.toggle('hidden', !canAward);
       const ev = calendarEditingId && appState.kalender.find(x => x.id === calendarEditingId);
       document.getElementById('cal-points-plus').disabled = !canAward || !!(ev && ev.confirmed);
