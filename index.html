@@ -222,7 +222,7 @@
           <button onclick="verifyDaisyPin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm">Entsperren</button>
         </div>
       </div>
-      <!-- Master PIN Prompt -->
+      <!-- Role 1 PIN Prompt -->
       <div id="role1-pin-box" class="hidden mt-2 space-y-4 animate-fade">
         <div class="text-sm text-slate-300">Bitte PIN eingeben</div>
         <input id="role1-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
@@ -586,7 +586,7 @@
               <p class="text-xs text-slate-400">Gemeinsame Planung & überlagerte Übersicht</p>
             </div>
 
-            <!-- Role Filter Toggle: Alle (Übereinander) | Master | Daisy -->
+            <!-- Role Filter Toggle: Alle (Übereinander) | Role 1 | Role 2 -->
             <div class="inline-flex p-1 rounded-xl bg-black/40 border border-slate-800 self-start">
               <button id="cal-filter-all" onclick="setCalendarFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-gradient shadow">
                 👥 Alle (Übereinander)
@@ -867,7 +867,7 @@
 </div></details>
           <!-- Sub-Tabs inside Einstellungen -->
           <div id="settings-subtabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-5 border-b border-slate-800">
-            <!-- Master: Basics, Berechtigungen, Sicherheit | Daisy: Basics only -->
+            <!-- Role 1: Basics, Berechtigungen, Sicherheit | Role 2: Basics only -->
           </div>
 
           <!-- Personal dashboard visibility preferences -->
@@ -903,7 +903,7 @@
               <button onclick="changeDaisyPin()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs">PIN speichern</button>
             </div>
           </div>
-          <!-- SUB-TAB A: BASICS (Visible to BOTH Master & Daisy) -->
+          <!-- SUB-TAB A: BASICS (Visible to both roles) -->
           <div id="settings-panel-basics" class="space-y-5">
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-4">
               <div class="flex items-center justify-between">
@@ -1102,7 +1102,7 @@
               </button>
             </div>
 
-            <!-- Master PIN -->
+            <!-- Role 1 PIN -->
             <div class="p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-3">
               <h3 class="font-semibold text-sm text-white flex items-center gap-2">🔑 PIN für Rolle 1 ändern</h3>
               <div class="flex flex-col sm:flex-row gap-2.5">
