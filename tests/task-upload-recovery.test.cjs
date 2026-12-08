@@ -879,3 +879,12 @@ test('deadline transaction atomically changes status and ledger and rejects dupl
   }
  }
 });
+
+test('creator equality accepts only matching known role aliases',()=>{
+ const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);
+ assert.ok(a>=0&&b>a);
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')}};
+ vm.createContext(ctx);vm.runInContext(source.slice(a,b),ctx);
+ const variants=[['Master',1],['role1',1],['Daisy',2],['role2',2],['unknown',0],['',0],[null,0],[undefined,0]];
+ for(const [left,l] of variants)for(const [right,r] of variants)assert.equal(ctx.sameKnownRole(left,right),l!==0&&l===r);
+});
