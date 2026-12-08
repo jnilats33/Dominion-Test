@@ -981,3 +981,28 @@ test('task operation guards reject unauthorized roles and preserve synchronizati
   }
  }
 });
+
+
+test('redemption completion preserves role guards and archive compatibility',()=>{
+ const a=source.indexOf('async function closeRedemption(id)'),b=source.indexOf('if (!sameKnownRole(currentRole',a),e=source.indexOf(' {\n        showToast',b);
+ const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
+ const t=source.indexOf('firebaseDbRef.transaction(current => {',a),u=source.indexOf('},undefined,false)',t);
+ assert.ok(a>=0&&b>a&&e>b&&c>=0&&d>c&&t>e&&u>t);
+ const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false,lastRemoteState:{},appState:{},redemptionClosing:false,pendingCollectionWrites:new Set(),sameRemoteValue:(a,b)=>a===b,id:'r',isReward:true};
+ const ctx={...baseline};vm.createContext(ctx);
+ vm.runInContext(source.slice(c,d)+'function allowed(){'+source.slice(b,e)+' return false;return true;} function transaction(current){'+source.slice(t+'firebaseDbRef.transaction(current => {'.length,u)+'}',ctx);
+ for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
+  Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole));
+ }
+ for(const change of [{testAuthUser:null},{firebaseDbRef:null},{productionRoomLoaded:false},{productionSyncConflict:true},{lastRemoteState:null},{redemptionClosing:true},{pendingCollectionWrites:new Set(['rewardLedger'])},{pendingCollectionWrites:new Set(['strafbuch'])},{appState:{rewardLedger:[]}},{appState:{strafbuch:[]}}]){
+  Object.assign(ctx,baseline,change);assert.equal(ctx.allowed(),false);
+ }
+ for(const mode of ['belohnungen','strafen']){
+  ctx.isReward=mode==='belohnungen';
+  const original={rewardLedger:[{id:'r',amount:5,timestamp:123,redemption:{mode,status:'pending',items:[]}}],strafbuch:[],keep:true};
+  const before=JSON.stringify(original),next=ctx.transaction(original);
+  assert.equal(next.rewardLedger[0].redemption.completedBy,'Master');assert.equal(next.strafbuch[0].completedBy,'Master');assert.equal(next.rewardLedger[0].amount,5);assert.equal(next.strafbuch[0].redemptionMode,mode);assert.equal(next.keep,true);assert.equal(JSON.stringify(original),before);
+  assert.equal(ctx.transaction(next),undefined);
+  assert.equal(ctx.transaction({...original,strafbuch:[{id:'redemption-archive:r'}]}),undefined);
+ }
+});
