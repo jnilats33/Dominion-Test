@@ -6255,7 +6255,7 @@
 
     function toggleShoppingItem(id) {
       const item = appState.einkauf.find(i => i.id === id);
-      if (!item || !canChangeEntry('einkauf', 'edit', item)) return;
+      if (!shoppingItemVisible(item) || !canChangeEntry('einkauf', 'edit', item)) return;
       item.done = !item.done;
       item.lastEditedBy = currentRole;
       logActivity(`hat Einkaufsartikel ${item.done ? 'abgehakt' : 'wieder geöffnet'}: „${item.name}“`, 'einkauf', null, item.id);
@@ -6265,7 +6265,7 @@
 
     function deleteShoppingItem(id) {
       const item = appState.einkauf.find(i => i.id === id);
-      if (!canChangeEntry('einkauf', 'delete', item)) return;
+      if (!shoppingItemVisible(item) || !canChangeEntry('einkauf', 'delete', item)) return;
       appState.einkauf = appState.einkauf.filter(i => i.id !== id);
       if (item) logActivity(`hat Einkaufsartikel gelöscht: „${item.name}“`, 'einkauf');
       persistState();
