@@ -501,7 +501,7 @@
             </div>
           </div>
           <div id="dashboard-events-content">
-            <div class="mb-3 flex items-center gap-2"><label for="dash-role-filter" class="text-xs text-slate-400">Rolle:</label><select id="dash-role-filter" onchange="setUpcomingFilter(this.value)" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-white"><option value="Master">Master</option><option value="both">Beide</option><option value="Daisy">Person 2</option></select></div>
+            <div class="mb-3 flex items-center gap-2"><label for="dash-role-filter" class="text-xs text-slate-400">Rolle:</label><select id="dash-role-filter" onchange="setUpcomingFilter(this.value)" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-white"><option value="role1">Person 1</option><option value="both">Beide</option><option value="role2">Person 2</option></select></div>
             <div id="dash-upcoming-events" class="space-y-2"></div>
           </div>
         </div>
@@ -5261,6 +5261,7 @@
 
     const UPCOMING_FILTER_KEY = STORAGE_KEY + '-upcoming-role-';
     function setUpcomingFilter(role) {
+      role=role==='both'?'both':window.DominionRoleIdentity.legacyRole(role);
       if (!['Master','Daisy','both'].includes(role)) return;
       try { localStorage.setItem(UPCOMING_FILTER_KEY + currentRole, role); } catch (_) {}
       renderUpcomingDashboard();
@@ -5272,7 +5273,7 @@
       const select = document.getElementById('dash-role-filter');
       select.options[0].textContent = getDisplayName('Master');
       select.options[2].textContent = getDisplayName('Daisy');
-      select.value = filter;
+      select.value = filter==='both'?'both':window.DominionRoleIdentity.normalizeRole(filter);
       const now = Date.now(), entries = [];
       if (currentRole === 'Master' || hasPermission('kalender','visible')) for (const ev of appState.kalender || []) {
         if (!calendarVisibleForDirectAccess(ev)) continue;
