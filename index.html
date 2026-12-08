@@ -4206,9 +4206,10 @@
       return typeof permissions[field] === 'boolean' ? permissions[field] : !!permissions[action];
     }
     function hasPermission(category, action) {
-      if(!currentRole)return false;
+      const role=window.DominionRoleIdentity.normalizeRole(currentRole);
+      if(!role)return false;
       if(discretionEnabled()&&!['aufgaben','kalender','einkauf','username'].includes(category))return false;
-      if (currentRole === 'Master') return true;
+      if (role === 'role1') return true;
       if (category === 'username') return !!appState.permissions.username;
       const catPerm = appState.permissions[category];
       if (!catPerm) return false;
