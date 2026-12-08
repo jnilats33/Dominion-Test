@@ -3807,7 +3807,7 @@
       }
     }
 
-    // Stream permissions: synchronized Master allowance, separate local role preferences.
+    // Stream permissions: synchronized role 1 allowance, separate local role preferences.
     const ACTIVITY_FILTER_KEY = 'dominion-test-activity-filter-v1';
     const ACTIVITY_EVENT_TYPES = [
       {id:'created',label:'Neu angelegt',actors:['Master','Daisy']},
@@ -3896,7 +3896,7 @@
           <div class="mt-3 space-y-2">${rows.map(row => {
             const key = activityFilterKey(cat.id,row.type.id,row.actor);
             return `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2 text-xs">
-              <span>${row.type.label} · von ${row.actor}</span>
+              <span>${row.type.label} · von ${escapeHtml(getDisplayName(row.actor))}</span>
               <div class="flex items-center gap-3">
                 ${currentRole === 'Master' ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
                 <label class="flex items-center gap-1">Anzeigen <input type="checkbox" class="accent-amber-500" onchange="setActivityLocalPref('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${prefs[key] !== false ? 'checked' : ''}></label>
@@ -3954,14 +3954,14 @@
       if (!item) return false;
       const permKey = item.permissionKey || (item.targetTab === 'verwaltung' ? item.targetSubCategory : item.targetTab);
 
-      // Interne Master-Bereiche (Berechtigungen, Sicherheit) sind für Daisy unsichtbar
+      // Interne Bereiche von Rolle 1 (Berechtigungen, Sicherheit) sind für Rolle 2 unsichtbar
       if (item.targetTab === 'einstellungen') {
         if (item.targetSubCategory === 'berechtigungen' || item.targetSubCategory === 'sicherheit' ||
             permKey === 'permissions' || permKey === 'security' ||
             permKey === 'berechtigungen' || permKey === 'sicherheit') {
           return false;
         }
-        // Änderungen unter Basics nur zeigen, wenn sie nicht reine Master-Interne sind
+        // Änderungen unter Basics nur zeigen, wenn sie nicht ausschließlich Rolle 1 betreffen
         if (item.targetSubCategory === 'basics' || permKey === 'basics' || permKey === 'username') {
           return true;
         }
