@@ -195,7 +195,7 @@
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-xl font-bold shadow">♛</div>
             <div class="text-left">
-              <div id="login-master-label" class="font-semibold text-base text-white group-hover:text-[#e5b55c] transition">Master</div>
+              <div id="login-master-label" class="font-semibold text-base text-white group-hover:text-[#e5b55c] transition">Person 1</div>
               <div class="text-xs text-slate-400">Voller Zugriff & Steuerung (PIN)</div>
             </div>
           </div>
@@ -224,7 +224,7 @@
       </div>
       <!-- Master PIN Prompt -->
       <div id="master-pin-box" class="hidden mt-2 space-y-4 animate-fade">
-        <div class="text-sm text-slate-300">Bitte Master-PIN eingeben</div>
+        <div class="text-sm text-slate-300">Bitte PIN eingeben</div>
         <input id="master-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
                onkeydown="if(event.key==='Enter') verifyMasterPin()"
                class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
@@ -281,7 +281,7 @@
         <div id="dashboard-section-welcome" class="glass-card rounded-2xl p-5 border border-[#c9973e]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p class="text-xs uppercase tracking-widest text-[#c9973e] font-semibold">Willkommen zurück</p>
-            <h2 id="dash-greeting" class="text-xl sm:text-2xl font-bold text-white mt-0.5">Hallo, Master</h2>
+            <h2 id="dash-greeting" class="text-xl sm:text-2xl font-bold text-white mt-0.5">Hallo, Person 1</h2>
             <p id="dash-date" class="text-xs text-slate-400 mt-1"></p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -592,7 +592,7 @@
                 👥 Alle (Übereinander)
               </button>
               <button id="cal-filter-Master" onclick="setCalendarFilter('role1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
-                ♛ <span id="cal-filter-master-name">Master</span>
+                ♛ <span id="cal-filter-master-name">Person 1</span>
               </button>
               <button id="cal-filter-Daisy" onclick="setCalendarFilter('role2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
                 🌸 <span id="cal-filter-daisy-name">Person 2</span>
@@ -607,7 +607,7 @@
               <div class="text-center">
                 <span id="cal-month-label" class="font-display text-sm sm:text-base font-bold text-white">Monat Jahr</span>
                 <div class="flex items-center justify-center gap-3 mt-1 text-[10px] text-slate-400">
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c9973e]"></span> <span id="cal-legend-master">Master</span></span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c9973e]"></span> <span id="cal-legend-master">Person 1</span></span>
                   <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> <span id="cal-legend-daisy">Person 2</span></span>
                 </div>
               </div>
@@ -646,7 +646,7 @@
                 <div id="cal-classification-editor" hidden><button id="cal-classification-toggle" type="button" disabled aria-pressed="true" class="w-full text-left text-xs text-slate-300" onclick="toggleCalendarClassificationDraft()"><span id="cal-classification-icon" aria-hidden="true"></span> <span id="cal-classification-label">Diskreter Termin</span></button></div>
                 <label class="block text-xs text-slate-300">Ort<input id="cal-location" type="text" placeholder="Ort oder Adresse (optional)" class="w-full mt-1 px-3.5 py-2.5 text-sm" /></label>
                 <label class="block text-xs text-slate-300">Notizen<textarea id="cal-notes" rows="3" placeholder="Weitere Informationen (optional)" class="w-full mt-1 px-3.5 py-2.5 text-sm"></textarea></label>
-                <label class="block text-xs text-slate-300">Für wen?<select id="cal-owner" onchange="updateCalendarPointsVisibility();refreshCalendarConflictWarning()" class="w-full mt-1 px-3 py-2.5 text-sm"><option value="Master">♛ Master</option><option value="Daisy">🌸 Person 2</option><option value="both">♛🌸 Beide</option></select></label>
+                <label class="block text-xs text-slate-300">Für wen?<select id="cal-owner" onchange="updateCalendarPointsVisibility();refreshCalendarConflictWarning()" class="w-full mt-1 px-3 py-2.5 text-sm"><option value="Master">♛ Person 1</option><option value="Daisy">🌸 Person 2</option><option value="both">♛🌸 Beide</option></select></label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label class="text-xs text-slate-300">Startdatum<input id="cal-date" type="date" onchange="if(!calendarEditingId)calendarDefaultEnd()" class="w-full mt-1 px-3 py-2.5 text-sm" /></label>
                   <label class="text-xs text-slate-300">Startzeit (optional)<input id="cal-time" type="time" onchange="if(!calendarEditingId)calendarDefaultEnd()" class="w-full mt-1 px-3 py-2.5 text-sm" /></label>
@@ -654,7 +654,7 @@
                   <label class="text-xs text-slate-300">Endzeit (optional)<input id="cal-end-time" type="time" class="w-full mt-1 px-3 py-2.5 text-sm" /></label>
                 </div>
                 <div id="cal-reminder-editor" class="text-xs text-slate-300 space-y-1"></div>
-                <div id="cal-points-section" class="hidden rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 space-y-2"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs text-slate-300">Punkte bei Erfüllung<input id="cal-points-plus" type="number" min="0" step="1" value="0" class="w-full mt-1 px-3 py-2.5 text-sm" /></label><label class="block text-xs text-slate-300">Abzug für Nichterfüllung<input id="cal-points-minus" type="number" min="0" step="1" value="0" class="w-full mt-1 px-3 py-2.5 text-sm" /></label></div><p class="text-[11px] text-slate-400">Punkte werden erst nach Bestätigung durch Master gebucht.</p></div>
+                <div id="cal-points-section" class="hidden rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 space-y-2"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs text-slate-300">Punkte bei Erfüllung<input id="cal-points-plus" type="number" min="0" step="1" value="0" class="w-full mt-1 px-3 py-2.5 text-sm" /></label><label class="block text-xs text-slate-300">Abzug für Nichterfüllung<input id="cal-points-minus" type="number" min="0" step="1" value="0" class="w-full mt-1 px-3 py-2.5 text-sm" /></label></div><p class="text-[11px] text-slate-400">Punkte werden erst nach Bestätigung durch Rolle 1 gebucht.</p></div>
                 <div id="cal-conflict" role="alert" class="hidden rounded-xl border border-rose-500/60 bg-rose-500/10 p-3 text-sm text-rose-200 whitespace-pre-line"></div><div id="cal-edit-actions" class="hidden"><label class="text-xs text-slate-300 flex items-center gap-2"><input id="cal-edit-pair" type="checkbox" checked /> Beide verknüpften Termine ändern</label></div>
               </div>
               <div class="flex justify-end gap-2 pt-2 border-t border-slate-700"><button type="button" onclick="closeCalendarDialog()" class="px-4 py-2.5 rounded-lg bg-slate-700 text-slate-200 text-sm">Abbrechen</button><button id="cal-save-btn" type="button" onclick="submitCalendarDialog()" class="px-4 py-2.5 rounded-lg gold-gradient font-semibold text-sm">Termin anlegen</button></div>
@@ -816,7 +816,7 @@
         <div class="glass-card rounded-2xl p-5">
           <h2 class="font-display text-lg font-bold text-[#e5b55c]">Profil</h2>
           <p class="text-xs text-slate-400 mb-4">Persönlicher Bereich</p>
-          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('role1')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Master</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('role2')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 2</button></div>
+          <div class="flex gap-2 mb-4" aria-label="Person auswählen"><button type="button" id="profile-person-Master" onclick="selectProfilePerson('role1')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 1</button><button type="button" id="profile-person-Daisy" onclick="selectProfilePerson('role2')" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/5">Person 2</button></div>
           <div id="profile-subtabs" role="tablist" aria-label="Profilbereiche" class="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-800">
             <button type="button" role="tab" aria-selected="true" aria-controls="profile-panel-basis" id="profile-tab-basis" data-profile-tab="basis" onclick="openProfileSection('basis')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap gold-gradient">👤 Profil</button>
             <button type="button" role="tab" aria-selected="false" aria-controls="profile-panel-vorlieben" id="profile-tab-vorlieben" data-profile-tab="vorlieben" onclick="openProfileSection('vorlieben')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap bg-white/5 text-slate-300">♡ Neigungen/Vorlieben</button>
