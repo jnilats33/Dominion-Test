@@ -715,3 +715,15 @@ test('native discretion queue serializes changes and permits retry after failure
  fail=false;await ctx.syncNativeDiscretion(true);assert.deepEqual(calls,[true,false,true,true]);
  const stale=ctx.syncNativeDiscretion(false);ctx.discretionSessionEpoch++;await stale;assert.deepEqual(calls,[true,false,true,true]);
 });
+
+
+test('discretion exit respects cancelled PIN, cooldown and rejected PIN',async()=>{
+ let enabled=true,remaining=0,pin=null,attempts=0,errors=0;
+ const controller={enabled:()=>enabled,configured:()=>true,remaining:()=>remaining,exit:async p=>{attempts++;if(p!=='123456')return false;enabled=false;return true;}};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionController:()=>controller,prompt:()=>pin,showToast:()=>errors++,refreshDiscretionButton:()=>{}};
+ vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);
+ remaining=2000;pin='123456';await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);
+ remaining=0;pin='wrong';await ctx.toggleDiscretion();assert.equal(attempts,1);assert.equal(enabled,true);assert.equal(errors,2);
+ pin='123456';await ctx.toggleDiscretion();assert.equal(attempts,2);assert.equal(enabled,false);
+});
