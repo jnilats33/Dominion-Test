@@ -373,12 +373,14 @@ test('calendar transaction preserves classification unless explicitly supplied',
  const start=source.indexOf('async function commitCalendar('),end=source.indexOf('async function addCalendarEvent(',start);
  assert.ok(start>=0&&end>start);
  const body=source.slice(start,end);
- const edit=body.match(/Object\.assign\(x,(\{[^\n]+?\})\);if\(x\.owner/);
+ const edit=body.match(/Object\.assign\(x,(\{[^\n]+?\})\);if\(sameKnownRole\(x\.owner,/);
  const create=body.match(/targets=owners\.map\(\(owner,i\)=>\((\{[^\n]+\})\)\);/);
  assert.ok(edit);assert.ok(create);
  const data={title:'Updated',date:'2026-12-09',owner:'both'};
  const ctx={data,role:'Master',original:{id:'a'},ids:['a','b'],groupId:'g',owners:['Master','Daisy']};
+ ctx.window={DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
+ {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
  const targets=[{id:'a',discreet:false},{id:'b',discreet:true},{id:'c'}];
  for(const x of targets){ctx.x=x;vm.runInContext('Object.assign(x,'+edit[1]+')',ctx);}
  assert.equal(targets[0].discreet,false);assert.equal(targets[1].discreet,true);assert.equal('discreet' in targets[2],false);
