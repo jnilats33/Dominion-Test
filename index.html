@@ -5874,6 +5874,10 @@
       const end=Date.parse((e.endDate||e.date)+'T'+(e.endTime||'00:00')) + (!e.endTime && e.endDate ? 86400000 : 0);
       return Number.isFinite(start)&&Number.isFinite(end)&&end>start?[start,end]:null;
     }
+    function calendarConflictDetails(conflicts, format, enabled=discretionEnabled()) {
+      if(enabled && conflicts.some(e=>!window.DominionDiscretion?.visibleItem(e,true))) return 'Der gewählte Zeitraum ist bereits belegt.';
+      return conflicts.map(format).join('\n');
+    }
     function calendarCheckConflict(data,owners,excluded=[]) {
       calendarConflictMessage('');
       const span=calendarInterval(data);
@@ -5884,7 +5888,7 @@
         return other && span[0]<other[1] && other[0]<span[1];
       });
       if(!conflicts.length) return true;
-      calendarConflictMessage('Terminkonflikt – dieser Zeitraum ist bereits belegt.\n'+conflicts.map(e=>getDisplayName(getEventOwnerRole(e))+': '+e.title+' · '+formatDateDE(e.date)+' '+(e.time||'')+' – '+formatDateDE(e.endDate||e.date)+' '+(e.endTime||'Tagesende')).join('\n')+'\nBitte Start- oder Endzeit anpassen.');
+      calendarConflictMessage('Terminkonflikt – dieser Zeitraum ist bereits belegt.\n'+calendarConflictDetails(conflicts,e=>getDisplayName(getEventOwnerRole(e))+': '+e.title+' · '+formatDateDE(e.date)+' '+(e.time||'')+' – '+formatDateDE(e.endDate||e.date)+' '+(e.endTime||'Tagesende'))+'\nBitte Start- oder Endzeit anpassen.');
       return false;
     }
     function refreshCalendarConflictWarning() {
@@ -5985,7 +5989,7 @@
           const roles=original?targets.map(getEventOwnerRole):owners;
           const span=calendarInterval(data);
           const conflicts=span?events.filter(e=>!targets.some(t=>t.id===e.id)&&roles.includes(getEventOwnerRole(e))&&(()=>{const x=calendarInterval(e);return x&&span[0]<x[1]&&x[0]<span[1];})()):[];
-          if(conflicts.length){reason='Terminkonflikt auf dem Server: '+conflicts.map(e=>e.title+' · '+e.date+' '+(e.time||'')+' – '+(e.endTime||'Tagesende')).join('; ');return;}
+          if(conflicts.length){reason='Terminkonflikt auf dem Server: '+calendarConflictDetails(conflicts,e=>e.title+' · '+e.date+' '+(e.time||'')+' – '+(e.endTime||'Tagesende'));return;}
           if(original){
             targets.forEach(x=>{Object.assign(x,{title:data.title,date:data.date,time:data.time,endDate:data.endDate,endTime:data.endTime,reminderMinutes:data.reminderMinutes,reminders:data.reminders,location:data.location,notes:data.notes,lastEditedBy:role});if(x.owner==='Daisy'&&role==='Master'&&!x.confirmed&&x.id===original.id){x.pointsPlus=data.pointsPlus;x.pointsMinus=data.pointsMinus;delete x.points;}});
           }else{
@@ -5996,7 +6000,7 @@
           next.activityFeed=[...targets.map((e,i)=>({id:groupId+'-act-'+i,actorRole:role,actorName,action:(original?'hat Termin geändert: „':'hat Termin angelegt: „')+data.title+'“',targetTab:'kalender',permissionKey:'kalender',targetItemId:e.id,timestamp})),...(next.activityFeed||[])].slice(0,100);
           return next;
         },(error,ok)=>error?reject(error):resolve(ok),false));
-        if(!committed){calendarConflictMessage(reason);return false;}
+        if(!committed){calendarConflictMessage(discretionEnabled()?'Speichern nicht möglich. Bitte Zeitraum und Synchronisation prüfen.':reason);return false;}
         return true;
       }catch(e){calendarConflictMessage('Speichern nicht bestätigt: '+e.message);return false;}
       finally{calendarWritePending=false;button.disabled=false;}
