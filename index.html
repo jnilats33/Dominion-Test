@@ -778,7 +778,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <label class="text-xs text-slate-300">Für wen?
-                <select id="task-assignee" onchange="updateTaskForm()" class="w-full mt-1 px-2 py-2"><option value="Daisy">Person 2</option><option value="Master">Master</option></select>
+                <select id="task-assignee" onchange="updateTaskForm()" class="w-full mt-1 px-2 py-2"><option value="role2">Person 2</option><option value="role1">Person 1</option></select>
               </label>
               <label class="text-xs text-slate-300">Deadline (Datum und Uhrzeit)
                 <input id="task-deadline" type="datetime-local" class="w-full mt-1 px-2 py-2"/>
@@ -6855,7 +6855,7 @@
       }
     }
     function updateTaskForm() {
-      const assignee = document.getElementById('task-assignee').value;
+      const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       const kind = document.getElementById('task-kind');
       if (currentRole === 'Daisy') { kind.value = 'personal'; kind.disabled = true; } else kind.disabled = assignee !== 'Daisy';
       document.getElementById('task-kind-wrap').classList.toggle('hidden', assignee !== 'Daisy');
@@ -6864,7 +6864,7 @@
     function openTaskDialog() {
       if (currentRole !== 'Master' && !hasPermission('aufgaben', 'add')) return;
       resetTaskForm();
-      document.getElementById('task-assignee').value = 'Daisy';
+      document.getElementById('task-assignee').value = 'role2';
       updateTaskForm();
       document.getElementById('task-dialog-title').textContent = 'Neue Aufgabe anlegen';
       document.getElementById('task-save-btn').textContent = 'Aufgabe anlegen';
@@ -6892,7 +6892,7 @@
       renderTaskClassificationDraft();
       editingTaskId = null;
       ['task-title', 'task-desc', 'task-deadline'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('task-assignee').value = 'Daisy';
+      document.getElementById('task-assignee').value = 'role2';
       renderReminderEditor('task');
       document.getElementById('task-kind').value = currentRole === 'Daisy' ? 'personal' : 'reward';
       document.getElementById('task-plus').value = 0;
@@ -6956,7 +6956,7 @@
       if (ruleMovePending || taskCreationPending) return;
       const title = document.getElementById('task-title').value.trim();
       const desc = document.getElementById('task-desc').value.trim();
-      const assignee = document.getElementById('task-assignee').value;
+      const assignee = window.DominionRoleIdentity.legacyRole(document.getElementById('task-assignee').value);
       const kind = currentRole === 'Daisy' || assignee === 'Master' ? 'personal' : document.getElementById('task-kind').value;
       const deadline = document.getElementById('task-deadline').value;
       const reminders = readReminderEditor('task'); const reminderMinutes = reminders.enabled ? reminders.offsets[0] : null;
@@ -7114,7 +7114,7 @@
       renderTaskClassificationDraft();
       document.getElementById('task-title').value = t.title;
       document.getElementById('task-desc').value = t.desc || '';
-      document.getElementById('task-assignee').value = t.assignee;
+      document.getElementById('task-assignee').value = window.DominionRoleIdentity.normalizeRole(t.assignee)||'';
       document.getElementById('task-deadline').value = t.deadline || '';
       renderReminderEditor('task',t);
       document.getElementById('task-kind').value = t.taskKind || (t.assignee === 'Daisy' ? 'reward' : 'personal');
