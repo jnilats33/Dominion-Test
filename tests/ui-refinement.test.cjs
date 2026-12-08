@@ -40,3 +40,12 @@ test('header avatar DOM identifiers use normalized roles',()=>{
     assert.ok(render.includes("getElementById('"+prefix+"'+domRole)"));
   }
 });
+
+test('activity stream role filter DOM identifiers are neutral',()=>{
+  for(const [legacy,role] of [['master','role1'],['daisy','role2']]){
+    assert.ok(!html.includes('activity-role-'+legacy));
+    assert.equal(html.split('id="activity-role-'+role+'"').length-1,1);
+    assert.ok(html.includes("toggleActivityStreamRole('"+role+"')"));
+  }
+  assert.ok(html.includes("getElementById('activity-role-' + window.DominionRoleIdentity.normalizeRole(role))"));
+});
