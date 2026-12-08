@@ -5672,13 +5672,14 @@
 
       // Filter events according to role toggle
       const roleFilteredEvents = appState.kalender.filter(ev => {
+        if(discretionEnabled() && ev.discreet!==false)return false;
         if (calFilterRole === 'all') return true;
         return getEventOwnerRole(ev) === calFilterRole;
       });
 
       const localToday = new Date();
       const today = `${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,'0')}-${String(localToday.getDate()).padStart(2,'0')}`;
-      const calendarTasks = (currentRole === 'Master' || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || t.assignee === calFilterRole)) : [];
+      const calendarTasks = (currentRole === 'Master' || hasPermission('aufgaben','visible')) ? (appState.mgmt.aufgaben || []).filter(t => (!discretionEnabled() || t.discreet===false) && t.deadline && Number.isFinite(Date.parse(t.deadline)) && !['done','rejected'].includes(taskStatus(t)) && (calFilterRole === 'all' || t.assignee === calFilterRole)) : [];
       // Render Visual Month Grid
       const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
       const monthLabelEl = document.getElementById('cal-month-label');
