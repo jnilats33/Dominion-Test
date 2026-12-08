@@ -1058,3 +1058,28 @@ test('discretion controller reuses the same instance for aliases and rejects unk
  assert.equal(get(null),null);
  assert.equal(created.length,2);
 });
+
+
+test('backend role identity preserves strict claim and account boundaries',()=>{
+ const backendSource=require('node:fs').readFileSync(require('node:path').join(__dirname,'../functions/index.js'),'utf8');
+ const start=backendSource.indexOf('const ROLE_ONE =');
+ const end=backendSource.indexOf('exports.registerTestPushDevice',start);
+ const otherStart=backendSource.indexOf('function otherRole(sender)');
+ const otherEnd=backendSource.indexOf('function newEntries',otherStart);
+ assert.ok(start>=0 && end>start && otherStart>=0 && otherEnd>otherStart);
+ const context=require('node:vm').createContext({HttpsError:class extends Error{constructor(code,message){super(message);this.code=code;}}});
+ require('node:vm').runInContext(backendSource.slice(start,end)+backendSource.slice(otherStart,otherEnd)+';globalThis.identity={ROLE_ONE,ROLE_TWO,ROLE_UIDS,verifiedRole,otherRole};',context);
+ const {ROLE_ONE,ROLE_TWO,ROLE_UIDS,verifiedRole,otherRole}=context.identity;
+ assert.notEqual(ROLE_UIDS[ROLE_ONE],ROLE_UIDS[ROLE_TWO]);
+ const roles=[ROLE_ONE,ROLE_TWO,'role1','role2','unknown','',null,undefined,'__proto__'];
+ const uids=[ROLE_UIDS[ROLE_ONE],ROLE_UIDS[ROLE_TWO],'wrong-account','',null,undefined];
+ for(const role of roles){
+  for(const uid of uids){
+   const request={auth:{uid,token:{dominionTestRole:role}}};
+   if((role===ROLE_ONE||role===ROLE_TWO)&&uid===ROLE_UIDS[role])assert.equal(verifiedRole(request),role);
+   else assert.throws(()=>verifiedRole(request),{code:'permission-denied'});
+  }
+  assert.equal(otherRole(role),role===ROLE_ONE?ROLE_TWO:role===ROLE_TWO?ROLE_ONE:null);
+ }
+ for(const request of [{},{auth:null},{auth:{}},{auth:{token:{}}}])assert.throws(()=>verifiedRole(request),{code:'permission-denied'});
+});
