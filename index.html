@@ -679,6 +679,7 @@
           </div>
 
           <div id="einkauf-add-box" class="flex flex-col sm:flex-row gap-2.5 mb-5">
+            <button id="shop-classification-toggle" hidden disabled type="button" aria-pressed="true" class="text-xs text-slate-300" onclick="toggleShoppingClassificationDraft()"><span id="shop-classification-icon" aria-hidden="true"></span> <span id="shop-classification-label">Diskreter Artikel</span></button>
             <input id="shop-name" type="text" placeholder="Artikel hinzufügen..." onkeydown="if(event.key==='Enter') addShoppingItem()" class="flex-1 px-3.5 py-2.5 text-sm" />
             <input id="shop-note" type="text" placeholder="Menge / Notiz (optional)" onkeydown="if(event.key==='Enter') addShoppingItem()" class="sm:w-48 px-3.5 py-2.5 text-sm" />
             <button onclick="addShoppingItem()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-sm shrink-0">Hinzufügen</button>
@@ -4583,7 +4584,7 @@
       const role=currentRole;
       if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
         storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
-        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+        onChange:()=>{if(currentRole===role){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();shoppingClassificationDraft='discreet';for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
       }));
       return discretionControllers.get(role);
     }
@@ -6166,7 +6167,24 @@
       persistState(); refreshAllUI();
     }
 
+    let shoppingClassificationDraft='discreet';
+    function renderShoppingClassificationDraft() {
+      const button=document.getElementById('shop-classification-toggle');
+      if(!button)return;
+      button.hidden=!DISCRETION_UI_READY || !window.DominionDiscretion || discretionEnabled();
+      button.disabled=button.hidden || !hasPermission('einkauf','add');
+      const discreet=shoppingClassificationDraft==='discreet';
+      button.setAttribute('aria-pressed',String(discreet));
+      document.getElementById('shop-classification-icon').innerHTML=taskClassificationIcon(discreet);
+      document.getElementById('shop-classification-label').textContent=discreet?'Diskreter Artikel':'Neutraler Artikel';
+    }
+    function toggleShoppingClassificationDraft() {
+      if(!DISCRETION_UI_READY || discretionEnabled() || !hasPermission('einkauf','add') || document.getElementById('shop-classification-toggle').disabled)return;
+      shoppingClassificationDraft=shoppingClassificationDraft==='discreet'?'neutral':'discreet';
+      renderShoppingClassificationDraft();
+    }
     function renderEinkauf() {
+      renderShoppingClassificationDraft();
       const canAdd = hasPermission('einkauf', 'add');
       const canEdit = hasPermission('einkauf', 'edit');
       const canDelete = hasPermission('einkauf', 'delete');
@@ -6202,7 +6220,9 @@
       const note = document.getElementById('shop-note').value.trim();
       if (!name) return;
 
-      const item = { id: 'shop-' + Date.now(), name, note, done: false, createdBy: currentRole };
+      const classification=DISCRETION_UI_READY && window.DominionDiscretion ? window.DominionDiscretion.taskClassificationValues(discretionEnabled()?'neutral':shoppingClassificationDraft) : {};
+      const item = { ...classification,id: 'shop-' + Date.now(), name, note, done: false, createdBy: currentRole };
+      shoppingClassificationDraft='discreet';
       appState.einkauf.unshift(item);
       logActivity(`hat Einkaufsartikel hinzugefügt: „${name}“`, 'einkauf', null, item.id);
 
