@@ -49,3 +49,14 @@ test('activity stream role filter DOM identifiers are neutral',()=>{
   }
   assert.ok(html.includes("getElementById('activity-role-' + window.DominionRoleIdentity.normalizeRole(role))"));
 });
+
+test('calendar filter and legend DOM identifiers are neutral',()=>{
+  const pairs=[['cal-filter-Master','cal-filter-role1'],['cal-filter-Daisy','cal-filter-role2'],['cal-filter-master-name','cal-filter-role1-name'],['cal-filter-daisy-name','cal-filter-role2-name'],['cal-legend-master','cal-legend-role1'],['cal-legend-daisy','cal-legend-role2']];
+  for(const [legacy,id] of pairs){
+    assert.ok(!html.includes(legacy));
+    assert.equal(html.split('id="'+id+'"').length-1,1);
+  }
+  assert.equal(html.split('id="cal-filter-all"').length-1,1);
+  assert.ok(html.includes("getElementById('cal-filter-' + (key === 'all' ? key : window.DominionRoleIdentity.normalizeRole(key)))"));
+  for(const key of ['all','role1','role2'])assert.ok(html.includes("setCalendarFilter('"+key+"')"));
+});
