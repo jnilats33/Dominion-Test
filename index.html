@@ -3940,7 +3940,7 @@
     function activityVisibleInDiscretion(item) {
       if (!discretionEnabled()) return true;
       if (item?.discreet !== false || !item.targetItemId ||
-          !['Master','Daisy'].includes(item.actorRole)) return false;
+          !window.DominionRoleIdentity.normalizeRole(item.actorRole)) return false;
       const entries = item.targetTab === 'aufgaben' ? appState.mgmt?.aufgaben :
         item.targetTab === 'kalender' ? appState.kalender :
         item.targetTab === 'einkauf' ? appState.einkauf : null;
