@@ -579,7 +579,7 @@ test('confidential dashboard metrics and action badges clear and restore',()=>{
 test('activity discretion requires explicit historical and current neutrality',()=>{
  const appState={mgmt:{aufgaben:[{id:'a',discreet:false},{id:'b',discreet:true},{id:'c'}]},kalender:[{id:'k',discreet:false}],einkauf:[{id:'e',discreet:false}]};
  let enabled=true;const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},appState,discretionEnabled:()=>enabled};vm.createContext(ctx);
- const a=source.indexOf('function activityVisibleInDiscretion('),b=source.indexOf('function isActivityVisibleForDaisy(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ const a=source.indexOf('function activityVisibleInDiscretion('),b=source.indexOf('function isActivityVisibleForRole2(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const event=(targetTab,targetItemId,extra={})=>({targetTab,targetItemId,actorRole:'Master',discreet:false,...extra});
  const check=ctx.activityVisibleInDiscretion,before=JSON.stringify(appState);
  for(const actorRole of ['Master','Daisy','role1','role2'])assert.equal(check(event('aufgaben','a',{actorRole})),true);
@@ -608,8 +608,11 @@ test('activity dashboard applies discretion before limiting and counting',()=>{
  const a=source.indexOf('const visibleFeed = rawFeed.filter'),b=source.indexOf('const feedContainer',a);assert.ok(a>=0&&b>a);
  const rawFeed=[{actorRole:'Master',discreet:true},{actorRole:'Master',discreet:true},{actorRole:'Daisy',discreet:false},{actorRole:'Master',discreet:false}];
  const before=JSON.stringify(rawFeed),badge={};let enabled=true;
- const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},rawFeed,currentRole:'Master',limit:2,selectedActors:{Master:true,Daisy:true},activityVisibleInDiscretion:i=>!enabled||i.discreet===false,isActivityVisibleForDaisy:()=>true,isActivityStreamEventEnabled:()=>true,document:{getElementById:()=>badge}};
- vm.createContext(ctx);const run=()=>vm.runInContext('{'+source.slice(a,b)+';feedItems.map(i=>i.discreet)}',ctx);
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},rawFeed,currentRole:'Master',limit:2,selectedActors:{Master:true,Daisy:true},activityVisibleInDiscretion:i=>!enabled||i.discreet===false,isActivityVisibleForRole2:()=>true,isActivityStreamEventEnabled:()=>true,document:{getElementById:()=>badge}};
+ vm.createContext(ctx);
+ const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
+ assert.ok(c>=0&&d>c);vm.runInContext(source.slice(c,d),ctx);
+ const run=()=>vm.runInContext('{'+source.slice(a,b)+';feedItems.map(i=>i.discreet)}',ctx);
  assert.equal(JSON.stringify(run()),'[false,false]');assert.equal(badge.textContent,'2 Einträge');
  ctx.selectedActors.Daisy=false;assert.equal(JSON.stringify(run()),'[false]');assert.equal(badge.textContent,'1 Einträge');
  enabled=false;assert.equal(JSON.stringify(run()),'[true,true]');assert.equal(JSON.stringify(rawFeed),before);
