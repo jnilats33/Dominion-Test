@@ -3847,7 +3847,7 @@
     function activityEventCategory(item) {
       return item.targetTab === 'verwaltung' ? item.targetSubCategory : item.targetTab;
     }
-    function activityFilterKey(cat,type,actor) { return cat + ':' + type + ':' + actor; }
+    function activityFilterKey(cat,type,actor) { return cat + ':' + type + ':' + window.DominionRoleIdentity.legacyRole(actor); }
     function getActivityLocalPrefs() {
       try { return JSON.parse(localStorage.getItem(ACTIVITY_FILTER_KEY + ':' + window.DominionRoleIdentity.legacyRole(currentRole)) || '{}') || {}; }
       catch (_) { return {}; }
@@ -3864,7 +3864,7 @@
       return appState.activityStreamAllowed?.[activityFilterKey(cat,type,actor)] !== false;
     }
     function setActivityMasterAllowed(cat,type,actor,enabled) {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       if (!appState.activityStreamAllowed) appState.activityStreamAllowed = {};
       appState.activityStreamAllowed[activityFilterKey(cat,type,actor)] = enabled;
       persistState();
@@ -3873,9 +3873,9 @@
     }
     function isActivityStreamEventEnabled(item) {
       const cat = activityEventCategory(item),type = activityEventType(item),actor = item.actorRole;
-      if (!cat || !['Master','Daisy'].includes(actor)) return true;
+      if (!cat || !window.DominionRoleIdentity.normalizeRole(actor)) return true;
       const key = activityFilterKey(cat,type,actor);
-      if (currentRole === 'Daisy' && !activityMasterAllowed(cat,type,actor)) return false;
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !activityMasterAllowed(cat,type,actor)) return false;
       return getActivityLocalPrefs()[key] !== false;
     }
     function renderActivityStreamFilterSettings() {
@@ -3883,13 +3883,13 @@
       if (!box || !currentRole) return;
       const prefs = getActivityLocalPrefs();
       const categories = ACTIVITY_FILTER_CATEGORIES.filter(c =>
-        currentRole === 'Master' || (c.id !== 'einstellungen' && hasPermission(c.id,'visible')));
+        sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || (c.id !== 'einstellungen' && hasPermission(c.id,'visible')));
       box.innerHTML = categories.map(cat => {
         const types = ACTIVITY_EVENT_TYPES.filter(type =>
           !['submitted','revision','approved','rejected'].includes(type.id) ||
           ['kleidung','toys','strafen','belohnungen','regeln'].includes(cat.id));
         const rows = types.flatMap(type => type.actors.map(actor => ({type,actor})))
-          .filter(row => currentRole === 'Master' || activityMasterAllowed(cat.id,row.type.id,row.actor));
+          .filter(row => sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || activityMasterAllowed(cat.id,row.type.id,row.actor));
         if (!rows.length) return '';
         return `<details class="rounded-xl border border-slate-800 bg-white/[0.03] p-3">
           <summary class="cursor-pointer text-sm font-semibold text-amber-200">${cat.label}</summary>
@@ -3898,7 +3898,7 @@
             return `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2 text-xs">
               <span>${row.type.label} · von ${escapeHtml(getDisplayName(row.actor))}</span>
               <div class="flex items-center gap-3">
-                ${currentRole === 'Master' ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
+                ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? `<label class="flex items-center gap-1 text-slate-400">${escapeHtml(getDisplayName('Daisy'))} erlaubt <input type="checkbox" class="accent-amber-500" onchange="setActivityMasterAllowed('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${activityMasterAllowed(cat.id,row.type.id,row.actor) ? 'checked' : ''}></label>` : ''}
                 <label class="flex items-center gap-1">Anzeigen <input type="checkbox" class="accent-amber-500" onchange="setActivityLocalPref('${cat.id}','${row.type.id}','${row.actor}',this.checked)" ${prefs[key] !== false ? 'checked' : ''}></label>
               </div>
             </div>`;
