@@ -5643,6 +5643,12 @@
     }
 
     // Resolve task recipients without changing persisted records or assigning unknown roles.
+    function sameKnownRole(left,right) {
+      const identity=window.DominionRoleIdentity;
+      const role=identity.normalizeRole(left);
+      return role!==null && role===identity.normalizeRole(right);
+    }
+
     function getTaskAssigneeRole(task) {
       return window.DominionRoleIdentity.legacyRole(task?.assignee);
     }
