@@ -3509,14 +3509,14 @@
       const role = currentRole;
       const app = activeAuthApp;
       const run = pushRegistrationQueue.catch(()=>{}).then(()=> {
-        if (role !== currentRole || app !== activeAuthApp) return;
+        if (!sameKnownRole(role,currentRole) || app !== activeAuthApp) return;
         return registerActivePushToken();
       });
       pushRegistrationQueue = run;
       return run;
     }
     async function registerActivePushToken() {
-      if (!testAuthUser || testAuthRole !== currentRole || !currentRole ||
+      if (!testAuthUser || !sameKnownRole(testAuthRole,currentRole) || !currentRole ||
           !('Notification' in window) || Notification.permission !== 'granted') return;
       const registrationRole = currentRole;
       const prefs = getDevicePrefs();
@@ -3529,7 +3529,7 @@
         token:prefs.fcmToken,deviceId:prefs.pushDeviceId
       });
       if (result.data?.registered !== true) throw new Error('Test-Geräteregistrierung nicht bestätigt.');
-      if (currentRole === registrationRole && testAuthRole === registrationRole && testAuthUser) {
+      if (sameKnownRole(currentRole,registrationRole) && sameKnownRole(testAuthRole,registrationRole) && testAuthUser) {
         setPushPermissionStatus('TEST Push registriert',true);
       }
     }
