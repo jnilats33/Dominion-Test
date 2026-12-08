@@ -195,7 +195,7 @@
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-xl font-bold shadow">♛</div>
             <div class="text-left">
-              <div id="login-master-label" class="font-semibold text-base text-white group-hover:text-[#e5b55c] transition">Person 1</div>
+              <div id="login-role1-label" class="font-semibold text-base text-white group-hover:text-[#e5b55c] transition">Person 1</div>
               <div class="text-xs text-slate-400">Voller Zugriff & Steuerung (PIN)</div>
             </div>
           </div>
@@ -206,7 +206,7 @@
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl crimson-gradient flex items-center justify-center text-xl font-bold shadow">🌸</div>
             <div class="text-left">
-              <div id="login-daisy-label" class="font-semibold text-base text-white group-hover:text-rose-300 transition">Person 2</div>
+              <div id="login-role2-label" class="font-semibold text-base text-white group-hover:text-rose-300 transition">Person 2</div>
               <div class="text-xs text-slate-400">Direkter Zugang</div>
             </div>
           </div>
@@ -214,18 +214,18 @@
         </button>
       </div>
 
-      <div id="daisy-pin-box" class="hidden mt-2 space-y-4 animate-fade">
-        <div class="text-sm text-slate-300"><span id="daisy-pin-prompt-label">Bitte PIN eingeben</span></div>
-        <input id="daisy-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyDaisyPin()" class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
+      <div id="role2-pin-box" class="hidden mt-2 space-y-4 animate-fade">
+        <div class="text-sm text-slate-300"><span id="role2-pin-prompt-label">Bitte PIN eingeben</span></div>
+        <input id="role2-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyDaisyPin()" class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
         <div class="flex gap-3">
           <button onclick="cancelPinPrompt()" class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-sm">Zurück</button>
           <button onclick="verifyDaisyPin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm">Entsperren</button>
         </div>
       </div>
       <!-- Master PIN Prompt -->
-      <div id="master-pin-box" class="hidden mt-2 space-y-4 animate-fade">
+      <div id="role1-pin-box" class="hidden mt-2 space-y-4 animate-fade">
         <div class="text-sm text-slate-300">Bitte PIN eingeben</div>
-        <input id="master-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+        <input id="role1-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
                onkeydown="if(event.key==='Enter') verifyMasterPin()"
                class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
         <div class="flex gap-3">
@@ -4058,8 +4058,8 @@
       clearDevicePanel();
       if (role === 'Master') {
         document.getElementById('role-select-buttons').classList.add('hidden');
-        document.getElementById('master-pin-box').classList.remove('hidden');
-        const pinInput = document.getElementById('master-pin-input');
+        document.getElementById('role1-pin-box').classList.remove('hidden');
+        const pinInput = document.getElementById('role1-pin-input');
         pinInput.value = '';
         setTimeout(() => pinInput.focus(), 80);
       } else {
@@ -4067,8 +4067,8 @@
           enterApp('role2');
         } else {
           document.getElementById('role-select-buttons').classList.add('hidden');
-          document.getElementById('daisy-pin-box').classList.remove('hidden');
-          const pinInput = document.getElementById('daisy-pin-input');
+          document.getElementById('role2-pin-box').classList.remove('hidden');
+          const pinInput = document.getElementById('role2-pin-input');
           pinInput.value = '';
           setTimeout(() => pinInput.focus(), 80);
         }
@@ -4076,27 +4076,27 @@
     }
 
     function verifyDaisyPin() {
-      const entered = document.getElementById('daisy-pin-input').value.trim();
+      const entered = document.getElementById('role2-pin-input').value.trim();
       if (appState.daisyPin && entered === appState.daisyPin) enterApp('role2');
       else {
         showToast('Falscher PIN für ' + getDisplayName('Daisy') + '!', 'error');
-        document.getElementById('daisy-pin-input').value = '';
+        document.getElementById('role2-pin-input').value = '';
       }
     }
 
     function cancelPinPrompt() {
-      document.getElementById('master-pin-box').classList.add('hidden');
-      document.getElementById('daisy-pin-box').classList.add('hidden');
+      document.getElementById('role1-pin-box').classList.add('hidden');
+      document.getElementById('role2-pin-box').classList.add('hidden');
       document.getElementById('role-select-buttons').classList.remove('hidden');
     }
 
     function verifyMasterPin() {
-      const entered = document.getElementById('master-pin-input').value.trim();
+      const entered = document.getElementById('role1-pin-input').value.trim();
       if (entered === String(appState.pin || '1234')) {
         enterApp('role1');
       } else {
         showToast('Falscher PIN!', 'error');
-        document.getElementById('master-pin-input').value = '';
+        document.getElementById('role1-pin-input').value = '';
       }
     }
 
@@ -4730,9 +4730,9 @@
       if (versionNews) versionNews.textContent = 'v' + APP_VERSION;
       document.getElementById('login-app-title').textContent = appState.basics.appTitle || 'DOMINION';
       document.getElementById('login-app-subtitle').textContent = (appState.basics.appSubtitle || 'D+W Connection') + ' • v' + APP_VERSION;
-      document.getElementById('login-master-label').textContent = getDisplayName('Master');
-      document.getElementById('login-daisy-label').textContent = getDisplayName('Daisy');
-      document.getElementById('daisy-pin-prompt-label').textContent = 'Bitte PIN eingeben';
+      document.getElementById('login-role1-label').textContent = getDisplayName('Master');
+      document.getElementById('login-role2-label').textContent = getDisplayName('Daisy');
+      document.getElementById('role2-pin-prompt-label').textContent = 'Bitte PIN eingeben';
     }
 
     function refreshAllUI() {
