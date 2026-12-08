@@ -4264,6 +4264,13 @@
       ).length;
     }
     function updateMgmtNavigationBadges() {
+      if(discretionEnabled()){
+        document.querySelectorAll('#verwaltung-subtabs .dominion-mgmt-count, .nav-btn[data-tab="verwaltung"] .dominion-menu-count').forEach(badge=>{
+          badge.textContent='';
+          badge.classList.add('hidden');
+        });
+        return;
+      }
       const categories = MGMT_CATEGORIES.filter(cat => cat.id !== 'aufgaben' &&
         (currentRole === 'Master' || hasPermission(cat.id,'visible')));
       let total = 0;
