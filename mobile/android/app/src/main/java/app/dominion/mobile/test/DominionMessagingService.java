@@ -30,7 +30,7 @@ public class DominionMessagingService extends FirebaseMessagingService {
     private void displayMessage(RemoteMessage message) {
         if (!getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("registered", false)) return;
         String role = getSharedPreferences(PREFS, MODE_PRIVATE).getString("role", "");
-        if (!("Master".equals(role) || "Daisy".equals(role)) || !role.equals(message.getData().get("recipient"))) return;
+        if (!DominionRoleIdentity.isLegacyRole(role) || !role.equals(message.getData().get("recipient"))) return;
         if (MainActivity.foreground) return;
         boolean discretion = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("discretion", true);
         String kind = message.getData().get("kind");
