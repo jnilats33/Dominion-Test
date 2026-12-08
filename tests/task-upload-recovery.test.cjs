@@ -542,12 +542,12 @@ test('upcoming dashboard filters before limiting and restores normal entries',()
  const tasks=[{title:'LegacyTask',deadline:date+'T07:00'},{title:'NeutralTask',deadline:date+'T11:00',discreet:false}];
  const appState={kalender:events,mgmt:{aufgaben:tasks}},before=JSON.stringify(appState);let enabled=true,filter='both';
  const fields={'dash-role-filter':{options:[{},{},{}]},'dash-upcoming-events':{}};
- const ctx={appState,currentRole:'Master',UPCOMING_FILTER_KEY:'test',localStorage:{getItem:()=>filter},document:{getElementById:id=>fields[id]},getDisplayName:String,escapeHtml:String,getEventOwnerRole:()=> 'Master',calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,discretionEnabled:()=>enabled,calendarHasEnded:()=>false,taskStatus:()=> 'open'};
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},appState,currentRole:'Master',UPCOMING_FILTER_KEY:'test',localStorage:{getItem:()=>filter},document:{getElementById:id=>fields[id]},getDisplayName:String,escapeHtml:String,getEventOwnerRole:()=> 'Master',calendarVisibleForDirectAccess:e=>!enabled||e.discreet===false,discretionEnabled:()=>enabled,calendarHasEnded:()=>false,taskStatus:()=> 'open'};
  vm.createContext(ctx);const a=source.indexOf('function renderUpcomingDashboard()'),b=source.indexOf('function renderDashboardToday()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const render=()=>{ctx.renderUpcomingDashboard();return fields['dash-upcoming-events'].innerHTML;};
  let html=render();assert.match(html,/NeutralEvent/);assert.match(html,/NeutralTask/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask/);
  enabled=false;html=render();assert.match(html,/LegacyTask/);assert.match(html,/PrivateEvent0/);assert.doesNotMatch(html,/NeutralEvent|NeutralTask/);assert.equal((html.match(/<button /g)||[]).length,5);
- enabled=true;filter='Daisy';assert.match(render(),/Keine bevorstehenden/);assert.equal(JSON.stringify(appState),before);
+ enabled=true;filter='Daisy';assert.match(render(),/Keine bevorstehenden/);assert.equal(fields['dash-role-filter'].value,'role2');filter='Master';render();assert.equal(fields['dash-role-filter'].value,'role1');filter='both';render();assert.equal(fields['dash-role-filter'].value,'both');assert.equal(JSON.stringify(appState),before);
 });
 
 test('confidential dashboard metrics and action badges clear and restore',()=>{
