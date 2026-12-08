@@ -5098,14 +5098,14 @@
     }
     let mgmtReadReceiptPending = false;
     async function acknowledgeMgmtDecision(id) {
-      if (discretionEnabled() || currentRole !== 'Daisy' || mgmtReadReceiptPending) return;
+      if (discretionEnabled() || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || mgmtReadReceiptPending) return;
       const a = (appState.mgmtApplications || []).find(x => x.id === id);
       if (!a || !isMgmtDecisionUnread(a)) return;
       if (location.hostname !== 'jnilats33.github.io' ||
           !location.pathname.startsWith('/Dominion-Test/') ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
-          !testAuthUser || testAuthRole !== 'Daisy' || isApplyingRemoteUpdate) {
+          !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_TWO) || isApplyingRemoteUpdate) {
         showToast('Lesebestätigung nicht gespeichert: TEST-Synchronisation prüfen.', 'error');
         return;
       }
@@ -7964,7 +7964,7 @@
     }
     let mgmtDecisionPending = false;
     async function decideMgmtApplication(id, decision) {
-      if (currentRole !== 'Master' || !['approved','revision','rejected'].includes(decision) || mgmtDecisionPending || ruleMovePending) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !['approved','revision','rejected'].includes(decision) || mgmtDecisionPending || ruleMovePending) return;
       const application = (appState.mgmtApplications || []).find(x => x.id === id);
       if (!application || application.status !== 'pending') return;
       // Route comments through Dominion's own dialog, not browser prompts.
@@ -7989,7 +7989,7 @@
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
           isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
           taskCreationPending || pendingCollectionWrites.size ||
-          !lastRemoteState || !testAuthUser || testAuthRole !== 'Master' ||
+          !lastRemoteState || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
           !sameRemoteValue(appState.mgmtApplications,lastRemoteState.mgmtApplications) ||
           !sameRemoteValue(appState.mgmt,lastRemoteState.mgmt) ||
           !sameRemoteValue(appState.rewardLedger,lastRemoteState.rewardLedger)) {
