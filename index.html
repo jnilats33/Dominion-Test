@@ -216,21 +216,21 @@
 
       <div id="role2-pin-box" class="hidden mt-2 space-y-4 animate-fade">
         <div class="text-sm text-slate-300"><span id="role2-pin-prompt-label">Bitte PIN eingeben</span></div>
-        <input id="role2-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyDaisyPin()" class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
+        <input id="role2-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyRole2Pin()" class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
         <div class="flex gap-3">
           <button onclick="cancelPinPrompt()" class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-sm">Zurück</button>
-          <button onclick="verifyDaisyPin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm">Entsperren</button>
+          <button onclick="verifyRole2Pin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm">Entsperren</button>
         </div>
       </div>
       <!-- Role 1 PIN Prompt -->
       <div id="role1-pin-box" class="hidden mt-2 space-y-4 animate-fade">
         <div class="text-sm text-slate-300">Bitte PIN eingeben</div>
         <input id="role1-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
-               onkeydown="if(event.key==='Enter') verifyMasterPin()"
+               onkeydown="if(event.key==='Enter') verifyRole1Pin()"
                class="w-full px-4 py-3.5 text-center text-2xl tracking-[0.4em] font-bold" />
         <div class="flex gap-3">
           <button onclick="cancelPinPrompt()" class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium">Zurück</button>
-          <button onclick="verifyMasterPin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm shadow-lg">Entsperren</button>
+          <button onclick="verifyRole1Pin()" class="flex-1 py-3 rounded-xl gold-gradient font-semibold text-sm shadow-lg">Entsperren</button>
         </div>
       </div>
 
@@ -900,7 +900,7 @@
               <label class="block text-xs text-slate-400">Bisherige PIN (nur bei Änderung)<input id="role2-old-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="w-full px-3.5 py-2.5 mt-1" /></label>
               <label class="block text-xs text-slate-400">Neue PIN (4–8 Ziffern)<input id="role2-new-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 mt-1" /></label>
               <label class="block text-xs text-slate-400">Neue PIN bestätigen<input id="role2-confirm-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 mt-1" /></label>
-              <button onclick="changeDaisyPin()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs">PIN speichern</button>
+              <button onclick="changeRole2Pin()" class="px-5 py-2.5 rounded-xl gold-gradient font-semibold text-xs">PIN speichern</button>
             </div>
           </div>
           <!-- SUB-TAB A: BASICS (Visible to both roles) -->
@@ -1107,7 +1107,7 @@
               <h3 class="font-semibold text-sm text-white flex items-center gap-2">🔑 PIN für Rolle 1 ändern</h3>
               <div class="flex flex-col sm:flex-row gap-2.5">
                 <input id="sec-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Neuer PIN (min. 4 Ziffern)" class="flex-1 px-3.5 py-2.5 text-sm" />
-                <button onclick="changeMasterPin()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition">
+                <button onclick="changeRole1Pin()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition">
                   PIN aktualisieren
                 </button>
               </div>
@@ -4075,7 +4075,7 @@
       }
     }
 
-    function verifyDaisyPin() {
+    function verifyRole2Pin() {
       const entered = document.getElementById('role2-pin-input').value.trim();
       if (appState.daisyPin && entered === appState.daisyPin) enterApp('role2');
       else {
@@ -4090,7 +4090,7 @@
       document.getElementById('role-select-buttons').classList.remove('hidden');
     }
 
-    function verifyMasterPin() {
+    function verifyRole1Pin() {
       const entered = document.getElementById('role1-pin-input').value.trim();
       if (entered === String(appState.pin || '1234')) {
         enterApp('role1');
@@ -9291,7 +9291,7 @@
       showToast('TEST: Firebase-Raum bleibt fest isoliert.');
     }
 
-    function changeDaisyPin() {
+    function changeRole2Pin() {
       if (currentRole !== 'Daisy') return;
       const oldPin = document.getElementById('role2-old-pin').value.trim();
       const newPin = document.getElementById('role2-new-pin').value.trim();
@@ -9306,7 +9306,7 @@
       showToast('PIN für ' + getDisplayName('Daisy') + ' gespeichert.');
     }
 
-    function changeMasterPin() {
+    function changeRole1Pin() {
       if (currentRole !== 'Master') return;
       const newPin = document.getElementById('sec-new-pin').value.trim();
       if (newPin.length < 4) {
