@@ -265,8 +265,8 @@
 
         <div class="flex items-center gap-2 shrink-0">
           <span class="hidden" id="active-role-icon"></span><span class="hidden" id="active-role-name"></span>
-          <button type="button" id="header-person-Master" onclick="openHeaderProfile('Master')" class="flex flex-col items-center gap-0.5 min-w-0 w-12"><img id="header-avatar-Master" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#c9973e]"><span id="header-name-Master" class="text-[10px] text-slate-300 truncate w-full text-center"></span></button>
-          <button type="button" id="header-person-Daisy" onclick="openHeaderProfile('Daisy')" class="flex flex-col items-center gap-0.5 min-w-0 w-12"><img id="header-avatar-Daisy" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#c9973e]"><span id="header-name-Daisy" class="text-[10px] text-slate-300 truncate w-full text-center"></span></button>
+          <button type="button" id="header-person-Master" onclick="openHeaderProfile('role1')" class="flex flex-col items-center gap-0.5 min-w-0 w-12"><img id="header-avatar-Master" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#c9973e]"><span id="header-name-Master" class="text-[10px] text-slate-300 truncate w-full text-center"></span></button>
+          <button type="button" id="header-person-Daisy" onclick="openHeaderProfile('role2')" class="flex flex-col items-center gap-0.5 min-w-0 w-12"><img id="header-avatar-Daisy" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#c9973e]"><span id="header-name-Daisy" class="text-[10px] text-slate-300 truncate w-full text-center"></span></button>
           <button type="button" onclick="logoutRole()" title="Rolle wechseln" aria-label="Rolle wechseln" class="p-2 rounded-lg border border-slate-800 text-slate-300 text-xs">🔒</button>
         </div>
       </div>
@@ -4410,6 +4410,7 @@
     }
     function profileAvatarSrc(data) {if(discretionEnabled())return avatarGraphic('n0');const v=data?.avatar?.value||'';return v.startsWith('data:image/jpeg;base64,')?v:avatarGraphic(v||avatarGroup(data)+'0');}
     function openHeaderProfile(role) {
+      role=window.DominionRoleIdentity.legacyRole(role);
       if(!currentRole || !['Master','Daisy'].includes(role))return;
       if(activeTab==='profil' && (profilePerson!==role || document.getElementById('profile-panel-basis').classList.contains('hidden')) && !profileCanLeave())return;
       switchTab('profil'); if(activeTab!=='profil')return;
