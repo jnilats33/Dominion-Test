@@ -5998,7 +5998,7 @@
       const root=document.getElementById(kind+'-reminder-editor');
       const legacy=item?.reminderMinutes;
       const data=item?(item.reminders||{enabled:legacy!=null,offsets:legacy!=null?[Number(legacy)]:[],recipient:'assignee'}):reminderDefaults(kind);
-      root._reminder={enabled:!!data.enabled,offsets:[...new Set((Array.isArray(data.offsets)?data.offsets:Object.values(data.offsets||{})).map(Number).filter(n=>REMINDER_OPTIONS.includes(n)))],recipient:['Master','Daisy','both','assignee'].includes(data.recipient)?data.recipient:'assignee'};
+      root._reminder={enabled:!!data.enabled,offsets:[...new Set((Array.isArray(data.offsets)?data.offsets:Object.values(data.offsets||{})).map(Number).filter(n=>REMINDER_OPTIONS.includes(n)))],recipient:window.DominionRoleIdentity.legacyRole(data.recipient)||(data.recipient==='both'?'both':'assignee')};
       drawReminderEditor(kind);
     }
     function drawReminderEditor(kind){
@@ -6008,7 +6008,7 @@
       if(!d.enabled)return;
       d.offsets.forEach((n,i)=>{const row=document.createElement('div');row.className='flex gap-2 mt-1';const select=document.createElement('select');select.className='flex-1 min-w-0';REMINDER_OPTIONS.filter(v=>v===n||!d.offsets.includes(v)).forEach(v=>select.add(new Option(reminderLabel(v),String(v))));select.value=String(n);select.onchange=()=>{d.offsets[i]=Number(select.value);drawReminderEditor(kind);};const del=document.createElement('button');del.type='button';del.textContent='✕';del.onclick=()=>{d.offsets.splice(i,1);drawReminderEditor(kind);};row.append(select,del);root.append(row);});
       const add=document.createElement('button');add.type='button';add.className='text-xs text-amber-300 mt-2';add.textContent='+ Weitere Erinnerung';add.disabled=d.offsets.length>=REMINDER_OPTIONS.length;add.onclick=()=>{d.offsets.push(REMINDER_OPTIONS.find(n=>!d.offsets.includes(n)));drawReminderEditor(kind);};root.append(add);
-      const recipient=document.createElement('select');recipient.className='w-full mt-2';[['assignee',kind==='cal'?'Teilnehmende Rolle(n)':'Zuständige Rolle'],['Master','Master'],['Daisy','Daisy'],['both','Beide']].forEach(([v,l])=>recipient.add(new Option(l,v)));recipient.value=d.recipient;recipient.onchange=()=>d.recipient=recipient.value;root.append(recipient);
+      const recipient=document.createElement('select');recipient.className='w-full mt-2';[['assignee',kind==='cal'?'Teilnehmende Rolle(n)':'Zuständige Rolle'],['role1',getDisplayName('role1')],['role2',getDisplayName('role2')],['both','Beide']].forEach(([v,l])=>recipient.add(new Option(l,v)));recipient.value=window.DominionRoleIdentity.normalizeRole(d.recipient)||d.recipient;recipient.onchange=()=>d.recipient=window.DominionRoleIdentity.legacyRole(recipient.value)||recipient.value;root.append(recipient);
     }
     function readReminderEditor(kind){const d=document.getElementById(kind+'-reminder-editor')._reminder||reminderDefaults(kind);return {enabled:d.enabled&&d.offsets.length>0,offsets:[...d.offsets].sort((a,b)=>b-a),recipient:d.recipient,configuredAt:Date.now()};}
     let calendarClassificationDraft='discreet', calendarClassificationChanged=false;
