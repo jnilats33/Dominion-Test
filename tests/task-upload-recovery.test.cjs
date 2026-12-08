@@ -308,3 +308,24 @@ test('guarded edit without new attachments preserves complete attachment map',()
  assert.equal(JSON.stringify(next.mgmt.aufgaben[0].attachments),before);
  assert.equal(JSON.stringify(task.attachments),before);
 });
+
+test('dialog close and discretion change discard drafts without modifying saved attachments',()=>{
+ for(const method of ['closeTaskDialog','closeTaskDialogsForDiscretionChange']){
+  const {task,room}=editFixture(),before=JSON.stringify(room);
+  const fields=new Map();
+  const document={getElementById(id){if(!fields.has(id))fields.set(id,{value:'secret',textContent:'secret',classList:{add(){}},remove(){}});return fields.get(id);}};
+  const ctx={document,appState:room,taskAttachmentDraft:[{metadata:{name:'draft.pdf'}}],editingTaskId:task.id,
+   taskClassificationDraft:'neutral',currentRole:'Master',renderTaskAttachmentDraft(){},renderTaskClassificationDraft(){},renderReminderEditor(){},updateTaskForm(){}};
+  vm.createContext(ctx);
+  const a=source.indexOf('function resetTaskAttachmentDraft()'),b=source.indexOf('function renderTaskAttachmentDraft()',a);
+  const c=source.indexOf('function closeTaskDialogsForDiscretionChange()'),d=source.indexOf('// New tasks must be committed',c);
+  assert.ok(a>=0&&b>a&&c>=0&&d>c);
+  vm.runInContext(source.slice(a,b)+source.slice(c,d),ctx);
+  ctx[method]();
+  assert.equal(ctx.taskAttachmentDraft.length,0);
+  assert.equal(ctx.editingTaskId,null);
+  assert.equal(ctx.taskClassificationDraft,'discreet');
+  assert.equal(document.getElementById('task-title').value,'');
+  assert.equal(JSON.stringify(room),before);
+ }
+});
