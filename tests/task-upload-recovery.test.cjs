@@ -522,3 +522,17 @@ test('dashboard today renders only visible titles times and counts',()=>{
  enabled=false;html=render();assert.match(html,/PrivateEvent/);assert.match(html,/LegacyTask/);assert.equal(fields['dash-today-count'].textContent,'4 Einträge');assert.equal(JSON.stringify(appState),before);
  enabled=true;appState.kalender=[events[1]];appState.mgmt.aufgaben=[tasks[1]];html=render();assert.match(html,/keine Termine/);assert.doesNotMatch(html,/PrivateEvent|LegacyTask/);assert.equal(fields['dash-today-count'].textContent,'0 Einträge');
 });
+
+test('dashboard rewards clear sensitive content and restore normal preferences',()=>{
+ const fields={},prefs={rewards:true,today:true};let enabled=true,allowed=true,reads=0;
+ const ctx={currentRole:'Daisy',discretionEnabled:()=>enabled,hasPermission:()=>allowed,getDashboardVisibility:()=>prefs,DASHBOARD_VISIBLE_SECTIONS:[{id:'rewards'},{id:'today'}],rewardBalance:()=>{reads++;return 10;},rewardAmount:Number,escapeHtml:String,appState:{mgmt:{belohnungen:[{title:'PrivateReward',rewardPoints:5}]}},document:{getElementById:id=>fields[id]||(fields[id]={textContent:'',innerHTML:'',hidden:false,classList:{add(){fields[id].hidden=true;},toggle(k,v){fields[id].hidden=v;}}})}};
+ vm.createContext(ctx);
+ for(const [name,end] of [['updateDashboardVisibilityUI','const DASHBOARD_ORDER_KEY'],['renderDashboardRewards','setInterval(() =>']]){
+ const a=source.indexOf('function '+name+'('),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ }
+ ctx.updateDashboardVisibilityUI();ctx.renderDashboardRewards();
+ assert.equal(reads,0);assert.equal(fields['dashboard-section-rewards'].hidden,true);assert.equal(fields['dashboard-reward-balance'].textContent,'');assert.equal(fields['dashboard-reward-hint'].textContent,'');
+ enabled=false;ctx.updateDashboardVisibilityUI();ctx.renderDashboardRewards();assert.equal(fields['dashboard-section-rewards'].hidden,false);assert.equal(fields['dashboard-reward-balance'].textContent,'+10');assert.match(fields['dashboard-reward-hint'].innerHTML,/PrivateReward/);
+ enabled=true;ctx.updateDashboardVisibilityUI();ctx.renderDashboardRewards();assert.equal(fields['dashboard-reward-balance'].textContent,'');assert.equal(fields['dashboard-reward-hint'].textContent,'');assert.equal(fields['dashboard-section-rewards'].hidden,true);
+ enabled=false;allowed=false;ctx.updateDashboardVisibilityUI();assert.equal(fields['dashboard-section-rewards'].hidden,true);assert.equal(fields['dashboard-section-today'].hidden,false);assert.deepEqual(prefs,{rewards:true,today:true});
+});
