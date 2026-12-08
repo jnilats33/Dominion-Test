@@ -409,3 +409,18 @@ test('calendar mode change clears dialog without mutating stored events',()=>{
  assert.equal(fields.get('cal-edit-pair').checked,false);
  assert.equal(ctx.remindersReset,true);assert.equal(ctx.classificationReset,true);assert.equal(JSON.stringify(events),before);
 });
+
+test('calendar render projections exclude hidden events and task deadlines before counting',()=>{
+ const entries=[{id:'neutral',discreet:false,owner:'Master',assignee:'Master'},{id:'private',discreet:true,owner:'Master',assignee:'Master'},{id:'legacy',owner:'Daisy',assignee:'Daisy'}].map(e=>({...e,deadline:'2026-12-09T12:00:00Z'}));
+ const appState={kalender:entries,mgmt:{aufgaben:entries}},before=JSON.stringify(appState);
+ const ctx={appState,calFilterRole:'all',currentRole:'Master',discretionEnabled:()=>true,getEventOwnerRole:e=>e.owner,taskStatus:()=> 'open',hasPermission:()=>true};
+ vm.createContext(ctx);
+ const a=source.indexOf('const roleFilteredEvents ='),b=source.indexOf('// Render Visual Month Grid',a);
+ assert.ok(a>=0&&b>a);
+ const project=()=>vm.runInContext('(()=>{'+source.slice(a,b)+';return [roleFilteredEvents.map(e=>e.id),calendarTasks.map(e=>e.id)];})()',ctx);
+ assert.equal(JSON.stringify(project()),JSON.stringify([['neutral'],['neutral']]));
+ ctx.calFilterRole='Daisy';assert.equal(JSON.stringify(project()),'[[],[]]');
+ ctx.discretionEnabled=()=>false;assert.equal(JSON.stringify(project()),'[["legacy"],["legacy"]]');
+ ctx.calFilterRole='all';assert.equal(JSON.stringify(project()),'[["neutral","private","legacy"],["neutral","private","legacy"]]');
+ assert.equal(JSON.stringify(appState),before);
+});
