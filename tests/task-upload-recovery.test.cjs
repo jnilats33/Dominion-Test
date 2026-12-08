@@ -1141,3 +1141,29 @@ test('mobile legacy role boundaries reject invalid roles including null', async(
   }
  }
 });
+
+
+test('display names resolve legacy and neutral roles without mixing discretion modes',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ const vm=require('node:vm');
+ const a=source.indexOf('function getDisplayName(roleKey)');
+ const b=source.indexOf('// Quick role toggles',a);
+ assert.ok(a>=0&&b>a);
+ const ctx=vm.createContext({window:{DominionRoleIdentity:require('../role-identity.js')},appState:{basics:{}},enabled:false});
+ vm.runInContext('function discretionEnabled(){return enabled;}\n'+source.slice(a,b),ctx);
+ for(const basics of [{},{masterName:'',daisyName:'',neutralMasterName:'',neutralDaisyName:''},{masterName:'Alpha',daisyName:'Beta',neutralMasterName:'Gamma',neutralDaisyName:'Delta'},{masterName:'Alpha',neutralDaisyName:'Delta'}]){
+  ctx.appState.basics=basics;
+  for(const enabled of [false,true]){
+   ctx.enabled=enabled;
+   for(const role of ['Master','Daisy','role1','role2','unknown',null,undefined]){
+    ctx.role=role;
+    const one=role==='Master'||role==='role1',two=role==='Daisy'||role==='role2';
+    const stored=one?(basics.masterName||'Person 1'):two?(basics.daisyName||'Person 2'):role;
+    const neutral=one?(basics.neutralMasterName||'Person 1'):two?(basics.neutralDaisyName||'Person 2'):'';
+    assert.equal(vm.runInContext('storedRoleName(role)',ctx),stored);
+    assert.equal(vm.runInContext('neutralRoleName(role)',ctx),neutral);
+    assert.equal(vm.runInContext('getDisplayName(role)',ctx),enabled&&(one||two)?neutral:stored);
+   }
+  }
+ }
+});
