@@ -8403,7 +8403,7 @@
           const live=DominionRuleTree.normalize(current.mgmt?.regeln);
           if(role==='Master'){current.mgmt.regeln=DominionRuleTree.remove(live,item.id,mode,role);recordRuleChange(current,live,current.mgmt.regeln,role,'Regel gelöscht',at,item.id);return current;}
           const p=current.permissions?.regeln;if(role!=='Daisy'||!p?.visible)return;
-          const canDelete=x=>!!(p[x.createdBy===role?'deleteOwn':'deleteOthers']??p.delete);
+          const canDelete=x=>!!(p[sameKnownRole(x.createdBy,role)?'deleteOwn':'deleteOthers']??p.delete);
           const canEdit=x=>!!(p[sameKnownRole(x.createdBy,role)?'editOwn':'editOthers']??p.edit);
           if(!DominionRuleTree.deletionAllowed(live,item.id,mode,canDelete,canEdit))return;
           if(!p.reviewRequired){
@@ -8548,7 +8548,7 @@
           else {const p=appState.permissions?.regeln||{};if(p[sameKnownRole(item.createdBy,'Daisy')?'editOwn':'editOthers']??p.edit)controls.append(button((p.reviewRequired||DominionRuleTree.locked(rows,item.id))?'✏️ Vorschlag':'✏️','Regel bearbeiten oder Änderung vorschlagen',()=>proposeRuleEdit(item)));}
           if(currentRole==='Master'||(appState.permissions?.regeln?.[sameKnownRole(item.createdBy,'Daisy')?'editOwn':'editOthers']??appState.permissions?.regeln?.edit))for(const [direction,label,title] of [['up','↑','Nach oben'],['down','↓','Nach unten'],['left','←','Höhere Ebene'],['right','→','Unterordnen']]){const b=button(label,title,()=>currentRole==='Master'?commitRuleMove(item.id,direction):proposeRuleMove(item,direction));b.disabled=ruleMovePending||!ruleMovePlan(rows,item.id,direction);if(b.disabled)b.classList.add('opacity-30');controls.append(b);}
           if(currentRole==='Master'){controls.append(button(item.masterLocked?'🔒':'🔓','Einzelsperre umschalten',()=>toggleRuleLock(item.id,false)));controls.append(button(item.branchLocked?'🔒 Zweig':'🔓 Zweig','Zweigsperre umschalten',()=>toggleRuleLock(item.id,true)));}
-          if(currentRole==='Master'||(appState.permissions?.regeln?.[item.createdBy==='Daisy'?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
+          if(currentRole==='Master'||(appState.permissions?.regeln?.[sameKnownRole(item.createdBy,'Daisy')?'deleteOwn':'deleteOthers']??appState.permissions?.regeln?.delete))controls.append(button('🗑️','Regel löschen oder Löschung vorschlagen',()=>requestRuleDelete(item)));
           if(hasPermission('regeln','add'))controls.append(button('+ Unterregel','Unterregel anlegen oder vorschlagen',()=>addRuleChild(item)));
           if(currentRole==='Master'){const grip=button('⠿','Ziehen: oben/unten neben Regel, Mitte als Unterregel',()=>{});grip.style.cursor='grab';attachRuleDrag(grip,item,rows,listEl);controls.prepend(grip);}
           card.append(controls);
