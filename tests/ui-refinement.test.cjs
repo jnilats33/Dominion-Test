@@ -69,3 +69,13 @@ test('profile person selector uses neutral DOM identifiers',()=>{
   }
   assert.ok(html.includes("getElementById('profile-person-'+window.DominionRoleIdentity.normalizeRole(role))"));
 });
+
+test('security settings DOM identifiers are neutral',()=>{
+  for(const legacy of ["settings-panel-daisy-security","daisy-security-pin-label","daisy-pin-status","daisy-old-pin","daisy-new-pin","daisy-confirm-pin","daisy-username-perm-badge"]){
+    const id=legacy.replace('daisy','role2');
+    assert.ok(!html.includes(legacy));
+    assert.equal(html.split('id="'+id+'"').length-1,1);
+    assert.ok(html.includes("getElementById('"+id+"')"));
+  }
+  assert.ok(html.includes("['role2-old-pin', 'role2-new-pin', 'role2-confirm-pin'].forEach(id => document.getElementById(id).value = '')"));
+});
