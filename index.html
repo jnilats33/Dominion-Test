@@ -3758,7 +3758,7 @@
 
     function getDisplayName(roleKey) {
       const role=window.DominionRoleIdentity.normalizeRole(roleKey);
-      if(discretionEnabled()&&role)return neutralRoleName(role);
+      if(discretionEnabled())return role?neutralRoleName(role):'Unbekannte Person';
       return storedRoleName(roleKey);
     }
     function neutralRoleName(roleKey){
