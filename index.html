@@ -5222,11 +5222,13 @@
       select.value = filter;
       const now = Date.now(), entries = [];
       if (currentRole === 'Master' || hasPermission('kalender','visible')) for (const ev of appState.kalender || []) {
+        if (!calendarVisibleForDirectAccess(ev)) continue;
         const role = getEventOwnerRole(ev);
         const when = new Date(ev.date + 'T' + (ev.time || '00:00')).getTime();
         if (Number.isFinite(when) && (when >= now || !calendarHasEnded(ev)) && (filter === 'both' || filter === role)) entries.push({type:'kalender', title:ev.title, role, when:Math.max(when,now)});
       }
       if (currentRole === 'Master' || hasPermission('aufgaben','visible')) for (const task of appState.mgmt.aufgaben || []) {
+        if (discretionEnabled() && task.discreet!==false) continue;
         const role = task.assignee || 'Master';
         const when = new Date(task.deadline || '').getTime();
         if (Number.isFinite(when) && when >= now && !['done','rejected','review'].includes(taskStatus(task)) && (filter === 'both' || filter === role)) entries.push({type:'aufgaben', title:task.title, role, when});
