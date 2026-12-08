@@ -7587,6 +7587,12 @@
       showToast('Punktevergabe aktualisiert.');
     }
     function renderDashboardRewards() {
+      if(discretionEnabled()){
+        document.getElementById('dashboard-section-rewards').classList.add('hidden');
+        document.getElementById('dashboard-reward-balance').textContent='';
+        document.getElementById('dashboard-reward-hint').textContent='';
+        return;
+      }
       const bal = rewardBalance();
       document.getElementById('dashboard-reward-balance').textContent = (bal > 0 ? '+' : '') + bal;
       const candidates = (appState.mgmt[bal >= 0 ? 'belohnungen' : 'strafen'] || []).filter(x => rewardAmount(x.rewardPoints) > 0 && rewardAmount(x.rewardPoints) <= Math.abs(bal)).sort((a,b) => rewardAmount(b.rewardPoints) - rewardAmount(a.rewardPoints));
