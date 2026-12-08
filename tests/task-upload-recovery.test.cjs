@@ -387,3 +387,25 @@ test('calendar transaction preserves classification unless explicitly supplied',
   assert.equal(created.length,2);assert.ok(created.every(x=>x.discreet===choice));
  }
 });
+
+test('calendar direct access respects discretion and legacy defaults',()=>{
+ const ctx={discretionEnabled:()=>true};vm.createContext(ctx);
+ const a=source.indexOf('function calendarVisibleForDirectAccess('),b=source.indexOf('function editCalendarEvent(',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ assert.equal(ctx.calendarVisibleForDirectAccess({discreet:false}),true);
+ for(const e of [null,{},{discreet:true}])assert.equal(ctx.calendarVisibleForDirectAccess(e),false);
+ ctx.discretionEnabled=()=>false;
+ assert.equal(ctx.calendarVisibleForDirectAccess({}),true);
+});
+test('calendar mode change clears dialog without mutating stored events',()=>{
+ const fields=new Map(),events=[{id:'a',title:'private',discreet:true}],before=JSON.stringify(events);
+ const ctx={calendarEditingId:'a',appState:{kalender:events},calendarConflictMessage:v=>{ctx.conflict=v;},renderReminderEditor:()=>{ctx.remindersReset=true;},renderCalendarClassificationDraft:()=>{ctx.classificationReset=true;},document:{getElementById:id=>{if(!fields.has(id))fields.set(id,{value:'private',checked:true,classList:{add(v){ctx.hidden=v;}}});return fields.get(id);}}};
+ vm.createContext(ctx);
+ const a=source.indexOf('function closeCalendarDialogForDiscretionChange('),b=source.indexOf('function closeCalendarDialog()',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ ctx.closeCalendarDialogForDiscretionChange();
+ assert.equal(ctx.calendarEditingId,null);assert.equal(ctx.hidden,'hidden');assert.equal(ctx.conflict,'');
+ for(const id of ['cal-title','cal-location','cal-notes','cal-date','cal-time','cal-end-date','cal-end-time','cal-points-plus','cal-points-minus'])assert.equal(fields.get(id).value,'');
+ assert.equal(fields.get('cal-edit-pair').checked,false);
+ assert.equal(ctx.remindersReset,true);assert.equal(ctx.classificationReset,true);assert.equal(JSON.stringify(events),before);
+});
