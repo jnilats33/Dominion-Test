@@ -5097,7 +5097,7 @@
       return 'dominion-test-decision-read:Daisy:' + a.id + ':' + String(a.decidedAt || 0);
     }
     function isMgmtDecisionUnread(a) {
-      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || applicationAuthor(a) !== 'Daisy' ||
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || !sameKnownRole(applicationAuthor(a),window.DominionRoleIdentity.ROLE_TWO) ||
           !['approved','rejected'].includes(a.status)) return false;
       if (a.readByDaisyAt && Number(a.readByDaisyAt) >= Number(a.decidedAt || 0)) return false;
       try { return localStorage.getItem(mgmtDecisionReadKey(a)) !== '1'; }
@@ -5123,7 +5123,7 @@
           firebaseDbRef.child('mgmtApplications').transaction(current => {
             if (discretionEnabled() || !Array.isArray(current)) return;
             const entry = current.find(x => x && x.id === id);
-            if (!entry || applicationAuthor(entry) !== 'Daisy' ||
+            if (!entry || !sameKnownRole(applicationAuthor(entry),window.DominionRoleIdentity.ROLE_TWO) ||
                 !['approved','rejected'].includes(entry.status) ||
                 Number(entry.decidedAt || 0) !== decidedAt) return;
             if (Number(entry.readByDaisyAt || 0) >= decidedAt && decidedAt > 0) return;
@@ -5175,7 +5175,7 @@
         const count = discretionEnabled() ? 0 : (appState.mgmtApplications || []).filter(a =>
           a.category === cat && a.item &&
           ((sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && a.status === 'pending') ||
-           (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && a.status === 'revision' && applicationAuthor(a) === 'Daisy'))
+           (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && a.status === 'revision' && sameKnownRole(applicationAuthor(a),window.DominionRoleIdentity.ROLE_TWO)))
         ).length;
         const badge = document.getElementById('stat-' + cat + '-action');
         if (badge) {
