@@ -1,11 +1,12 @@
 (function(root){
 'use strict';
 const journalQueues=new Map();
+const identity=typeof module==='object'&&module.exports?require('../role-identity.js'):root.DominionRoleIdentity;
 function createPrivateFiles({storage,policy,channel,session,readBlob}){
  if(!['test','production'].includes(channel))throw Error('Ungültiger Kanal.');
  function current(){
   const s=session();
-  if(!s?.uid||!['Master','Daisy'].includes(s.role))throw Error('Anmeldung erforderlich.');
+  if(!s?.uid||(!identity || identity.legacyRole(s.role)!==s.role))throw Error('Anmeldung erforderlich.');
   return s;
  }
  function check(s){const next=current();if(next.uid!==s.uid||next.role!==s.role)throw Error('Anmeldung geändert.');}
