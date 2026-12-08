@@ -24,3 +24,19 @@ test('login and PIN DOM identifiers are neutral and unique',()=>{
     assert.ok(html.includes("getElementById('"+id+"')"),id+' must be referenced');
   }
 });
+
+test('header avatar DOM identifiers use normalized roles',()=>{
+  const identity=require('../role-identity.js');
+  for(const [legacy,role] of [['Master','role1'],['Daisy','role2']]){
+    assert.equal(identity.normalizeRole(legacy),role);
+    for(const prefix of ['header-person-','header-avatar-','header-name-']){
+      assert.ok(!html.includes(prefix+legacy));
+      assert.equal(html.split('id="'+prefix+role+'"').length-1,1);
+    }
+  }
+  const render=html.slice(html.indexOf('    function renderHeaderAvatars(){'),html.indexOf('    function refreshProfileAvatar()'));
+  assert.ok(render.includes('const domRole=window.DominionRoleIdentity.normalizeRole(role)'));
+  for(const prefix of ['header-person-','header-avatar-','header-name-']){
+    assert.ok(render.includes("getElementById('"+prefix+"'+domRole)"));
+  }
+});
