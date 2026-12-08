@@ -60,3 +60,12 @@ test('calendar filter and legend DOM identifiers are neutral',()=>{
   assert.ok(html.includes("getElementById('cal-filter-' + (key === 'all' ? key : window.DominionRoleIdentity.normalizeRole(key)))"));
   for(const key of ['all','role1','role2'])assert.ok(html.includes("setCalendarFilter('"+key+"')"));
 });
+
+test('profile person selector uses neutral DOM identifiers',()=>{
+  for(const [legacy,role] of [['Master','role1'],['Daisy','role2']]){
+    assert.ok(!html.includes('profile-person-'+legacy));
+    assert.equal(html.split('id="profile-person-'+role+'"').length-1,1);
+    assert.ok(html.includes("selectProfilePerson('"+role+"')"));
+  }
+  assert.ok(html.includes("getElementById('profile-person-'+window.DominionRoleIdentity.normalizeRole(role))"));
+});
