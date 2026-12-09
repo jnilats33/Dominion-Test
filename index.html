@@ -7399,10 +7399,10 @@
     let redemptionSelectionMode = null;
     let redemptionPending = false;
     function redemptionMode() {
-      if (currentRole === 'Daisy' && !hasPermission('rewards','visible')) return null;
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && !hasPermission('rewards','visible')) return null;
       const balance = rewardBalance();
-      if (balance > 0 && currentRole === 'Daisy') return 'belohnungen';
-      if (balance < 0 && currentRole === 'Master') return 'strafen';
+      if (balance > 0 && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) return 'belohnungen';
+      if (balance < 0 && sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return 'strafen';
       return null;
     }
     function redemptionCatalog(mode) {
@@ -7490,7 +7490,7 @@
         blockers.push('Lokale Verwaltung weicht vom Server ab');
       if (!testAuthUser) blockers.push('Firebase-Anmeldung fehlt');
       else if (testAuthRole !== currentRole)
-        blockers.push('Firebase-Rolle ' + (testAuthRole || 'unbekannt') + ' statt ' + currentRole);
+        blockers.push('Firebase-Rolle passt nicht zur aktiven Rolle');
       if (blockers.length) {
         const message = 'Einlösung gesperrt: ' + blockers.join('; ') + '.';
         console.warn('Einlösungsdiagnose:', blockers);
@@ -7639,7 +7639,7 @@
             '<div class="text-xs text-slate-400">Gebucht: ' +
               new Date(row.timestamp).toLocaleString('de-DE') + ' · ' +
               Math.abs(Number(row.amount)) + ' Punkte</div>' +
-            (currentRole === 'Master' ?
+            (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ?
               '<button type="button" class="px-3 py-2 rounded-lg gold-gradient text-xs font-semibold disabled:opacity-40" ' +
               (redemptionClosing ? 'disabled' : '') + ' onclick="closeRedemption(' +
               JSON.stringify(String(row.id)).replace(/"/g,'&quot;') + ')">' + label + '</button>' : '') +
@@ -7648,17 +7648,17 @@
         '</div>';
     }
     function renderRewards() {
-      const allowed = currentRole === 'Master' || hasPermission('rewards','visible');
+      const allowed = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('rewards','visible');
       document.getElementById('rewards-balance').textContent = allowed ? rewardBalance() + ' Punkte' : '';
       renderRedemptionPanel();
       renderPendingRedemptions();
       document.getElementById('reward-rule-editor').innerHTML = '';
       document.getElementById('rewards-ledger').innerHTML = allowed
-        ? (appState.rewardLedger || []).slice().reverse().map(row => '<div class="flex justify-between gap-3 border-b border-slate-800 py-2 text-xs"><span>' + escapeHtml(row.description || '') + '<br><span class="text-slate-500">' + new Date(row.timestamp).toLocaleString('de-DE') + '</span></span><strong class="' + (row.amount >= 0 ? 'text-emerald-300' : 'text-rose-300') + '">' + (row.amount > 0 ? '+' : '') + row.amount + '</strong>' + (currentRole === 'Master' ? '<button class="ml-2 text-rose-300" title="Buchung löschen" onclick="deleteRewardBooking(' + JSON.stringify(String(row.id)).replace(/\"/g, '&quot;') + ',' + JSON.stringify(String(row.timestamp)).replace(/\"/g, '&quot;') + ')">🗑️</button>' : '') + '</div>').join('') || '<p class="text-xs text-slate-500">Noch keine Buchungen.</p>'
+        ? (appState.rewardLedger || []).slice().reverse().map(row => '<div class="flex justify-between gap-3 border-b border-slate-800 py-2 text-xs"><span>' + escapeHtml(row.description || '') + '<br><span class="text-slate-500">' + new Date(row.timestamp).toLocaleString('de-DE') + '</span></span><strong class="' + (row.amount >= 0 ? 'text-emerald-300' : 'text-rose-300') + '">' + (row.amount > 0 ? '+' : '') + row.amount + '</strong>' + (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? '<button class="ml-2 text-rose-300" title="Buchung löschen" onclick="deleteRewardBooking(' + JSON.stringify(String(row.id)).replace(/\"/g, '&quot;') + ',' + JSON.stringify(String(row.timestamp)).replace(/\"/g, '&quot;') + ')">🗑️</button>' : '') + '</div>').join('') || '<p class="text-xs text-slate-500">Noch keine Buchungen.</p>'
         : '';
     }
     function deleteRewardBooking(id, timestamp) {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       const index = (appState.rewardLedger || []).findIndex(row => String(row.id) === id && String(row.timestamp) === timestamp);
       if (index < 0) return;
       const row = appState.rewardLedger[index];
@@ -7668,7 +7668,7 @@
       persistState(); refreshAllUI(); showToast('Buchung gelöscht.');
     }
     function saveRewardRule(cat, value) {
-      if (currentRole !== 'Master' || !['kleidung','toys','belohnungen','strafen','regeln'].includes(cat)) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !['kleidung','toys','belohnungen','strafen','regeln'].includes(cat)) return;
       appState.rewardRules[cat] = rewardAmount(value);
       persistState(); refreshAllUI();
       showToast('Punktevergabe aktualisiert.');
@@ -7684,7 +7684,7 @@
       document.getElementById('dashboard-reward-balance').textContent = (bal > 0 ? '+' : '') + bal;
       const candidates = (appState.mgmt[bal >= 0 ? 'belohnungen' : 'strafen'] || []).filter(x => rewardAmount(x.rewardPoints) > 0 && rewardAmount(x.rewardPoints) <= Math.abs(bal)).sort((a,b) => rewardAmount(b.rewardPoints) - rewardAmount(a.rewardPoints));
       const hint = document.getElementById('dashboard-reward-hint');
-      if (currentRole === 'Daisy' && bal > 0 && candidates.length &&
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && bal > 0 && candidates.length &&
           hasPermission('rewards','visible')) {
         hint.innerHTML = '<button type="button" onclick="switchTab(\'rewards\')" class="w-full text-left rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-amber-100 font-semibold">🎁 Belohnung verfügbar · ' +
           escapeHtml(candidates[0].title) + ' (' +

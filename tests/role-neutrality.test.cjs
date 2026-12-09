@@ -128,3 +128,24 @@ test('shopping cleanup enforces ownership, locks, known roles and discretion tog
   assert.equal(ctx.appState.einkauf.length, 1);
   assert.equal(ctx.appState.einkauf[0], entries[3]);
 });
+
+test('redemption eligibility preserves signed balances and role boundaries', () => {
+  let visible = true, balance = 10;
+  const ctx = vm.createContext({
+    window: {DominionRoleIdentity: identity},
+    hasPermission: () => visible,
+    rewardBalance: () => balance
+  });
+  loadFunctions(ctx, 'sameKnownRole', 'getTaskAssigneeRole');
+  loadFunctions(ctx, 'redemptionMode', 'redemptionCatalog');
+  for (const role of ['Daisy', 'role2', 'Master', 'role1', 'all', 'both', 'unknown']) {
+    ctx.currentRole = role;
+    for (balance of [10, 0, -10]) {
+      visible = true;
+      assert.equal(ctx.redemptionMode(), balance > 0 && ['Daisy', 'role2'].includes(role) ? 'belohnungen'
+        : balance < 0 && ['Master', 'role1'].includes(role) ? 'strafen' : null);
+      visible = false;
+      if (['Daisy', 'role2'].includes(role)) assert.equal(ctx.redemptionMode(), null);
+    }
+  }
+});
