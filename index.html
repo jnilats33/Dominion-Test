@@ -4190,13 +4190,14 @@
       finally { pushSaving=false; renderPushPrefs(); }
     }
     function canChangeEntry(category, action, entry) {
-      if(!currentRole||!entry)return false;
+      const role = window.DominionRoleIdentity.normalizeRole(currentRole);
+      if(!role||!entry)return false;
       if(discretionEnabled()&&(!['aufgaben','kalender','einkauf'].includes(category)||entry.discreet!==false))return false;
-      if (category === 'aufgaben' && currentRole === 'Master') return true;
-      if(category==='regeln'&&currentRole==='Master')return true;
+      if (category === 'aufgaben' && role === window.DominionRoleIdentity.ROLE_ONE) return true;
+      if(category==='regeln'&&role===window.DominionRoleIdentity.ROLE_ONE)return true;
       if(category==='regeln'&&entry){try{const rows=DominionRuleTree.normalize(appState.mgmt.regeln);if(DominionRuleTree.locked(rows,entry.id))return false;if(action==='delete'&&[...DominionRuleTree.descendants(rows,entry.id)].some(id=>DominionRuleTree.locked(rows,id)))return false;}catch(e){return false;}}
       if (entry?.masterLocked === true) return false;
-      if (currentRole === 'Master') return true;
+      if (role === window.DominionRoleIdentity.ROLE_ONE) return true;
       if (!entry || !['edit','delete'].includes(action)) return false;
       if (entry.masterLocked === true) return false;
       const permissions = appState.permissions?.[category];
@@ -4691,7 +4692,7 @@
       if(tabId !== 'einstellungen') clearDevicePanel();
       if (activeTab === 'profil' && tabId !== 'profil' && !profileCanLeave()) return;
       if(tabId==='aufgaben'&&!hasPermission('aufgaben','visible')) tabId='dashboard';
-      if (currentRole === 'Daisy' && ['kalender', 'einkauf', 'strafbuch'].includes(tabId)) {
+      if (['kalender', 'einkauf', 'strafbuch'].includes(tabId)) {
         if (!hasPermission(tabId, 'visible')) {
           showToast('Dieser Tab ist für dich nicht freigeschaltet.', 'error');
           tabId = 'dashboard';
@@ -4738,7 +4739,7 @@
 
     function refreshAllUI() {
       updateLoginLabels();
-      if (!currentRole) return;
+      if (!window.DominionRoleIdentity.normalizeRole(currentRole)) return;
 
       document.getElementById('header-title').textContent = appState.basics.appTitle || 'DOMINION';
       document.getElementById('header-subtitle').textContent = appState.basics.appSubtitle || 'D+W Connection';
@@ -4747,7 +4748,7 @@
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const tab = btn.getAttribute('data-tab');
-        if (currentRole === 'Daisy' && ['kalender', 'einkauf', 'strafbuch', 'aufgaben', 'rewards'].includes(tab)) {
+        if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && ['kalender', 'einkauf', 'strafbuch', 'aufgaben', 'rewards'].includes(tab)) {
           btn.classList.toggle('hidden', !hasPermission(tab, 'visible'));
         } else {
           btn.classList.remove('hidden');
@@ -6358,7 +6359,8 @@
     }
 
     function clearCompletedShopping() {
-      if (currentRole !== 'Master' && !(appState.permissions?.einkauf?.deleteOwn || appState.permissions?.einkauf?.deleteOthers || appState.permissions?.einkauf?.delete)) {
+      if (!window.DominionRoleIdentity.normalizeRole(currentRole) ||
+          (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !(appState.permissions?.einkauf?.deleteOwn || appState.permissions?.einkauf?.deleteOthers || appState.permissions?.einkauf?.delete))) {
         showToast('Keine Löschberechtigung.', 'error');
         return;
       }

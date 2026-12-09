@@ -93,3 +93,38 @@ test('calendar day headings show configured names as escaped text in both modes'
   assert.match(element.innerHTML, /&lt;i&gt;Neutral 2&lt;\/i&gt;/);
   assert.doesNotMatch(element.innerHTML, /Alpha|Custom|<i>Neutral/);
 });
+
+test('shopping cleanup enforces ownership, locks, known roles and discretion together', () => {
+  const entries = [
+    {id: 'own', createdBy: 'Daisy', discreet: false, done: true},
+    {id: 'other', createdBy: 'role1', discreet: false, done: true},
+    {id: 'locked', createdBy: 'role2', discreet: false, done: true, masterLocked: true},
+    {id: 'private', createdBy: 'role2', discreet: true, done: true}
+  ];
+  let saves = 0;
+  const ctx = vm.createContext({
+    window: {DominionRoleIdentity: identity}, discretionEnabled: () => true,
+    currentRole: 'role2',
+    appState: {einkauf: entries.slice(), permissions: {einkauf: {visible: true, deleteOwn: true, deleteOthers: false}}},
+    persistState: () => saves++, refreshAllUI() {}, logActivity() {}, showToast() {}
+  });
+  loadFunctions(ctx, 'sameKnownRole', 'getTaskAssigneeRole');
+  loadFunctions(ctx, 'canChangeEntry', 'hasPermission');
+  loadFunctions(ctx, 'shoppingItemVisible', 'renderEinkauf');
+  loadFunctions(ctx, 'clearCompletedShopping', 'renderStrafbuch');
+  for (const role of ['role2', 'Daisy', 'unknown', 'all', 'both']) {
+    ctx.currentRole = role;
+    ctx.clearCompletedShopping();
+    assert.equal(saves, 0);
+    assert.equal(ctx.appState.einkauf.length, 4);
+  }
+  ctx.currentRole = 'role1';
+  ctx.clearCompletedShopping();
+  assert.equal(saves, 0);
+  ctx.appState.einkauf = [entries[0], entries[3]];
+  ctx.currentRole = 'role2';
+  ctx.clearCompletedShopping();
+  assert.equal(saves, 1);
+  assert.equal(ctx.appState.einkauf.length, 1);
+  assert.equal(ctx.appState.einkauf[0], entries[3]);
+});

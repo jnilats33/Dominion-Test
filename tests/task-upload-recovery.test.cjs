@@ -481,8 +481,9 @@ test('shopping creation persists selected classification and resets draft',()=>{
 test('shopping cleanup and direct actions preserve hidden articles in discretion mode',()=>{
  const entries=[{id:'n',discreet:false,done:true},{id:'o',discreet:false,done:false},{id:'d',discreet:true,done:true,note:'private'},{id:'l',done:true,note:'legacy'}];
  const hidden=JSON.stringify(entries.slice(2));let enabled=true,saves=0,logs=0,allowed=true;
- const ctx={appState:{einkauf:entries.slice()},currentRole:'Master',discretionEnabled:()=>enabled,canChangeEntry:()=>allowed,persistState:()=>saves++,refreshAllUI:()=>{},logActivity:()=>logs++,showToast:()=>{}};
+ const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},appState:{einkauf:entries.slice()},currentRole:'Master',discretionEnabled:()=>enabled,canChangeEntry:()=>allowed,persistState:()=>saves++,refreshAllUI:()=>{},logActivity:()=>logs++,showToast:()=>{}};
  vm.createContext(ctx);
+ {const start=source.indexOf('function sameKnownRole('),end=source.indexOf('function getTaskAssigneeRole(',start);assert.ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),ctx);}
  const a=source.indexOf('function shoppingItemVisible('),b=source.indexOf('function renderEinkauf()',a),c=source.indexOf('function toggleShoppingItem(id)'),d=source.indexOf('function renderStrafbuch()',c);
  assert.ok(a>=0&&b>a&&c>=0&&d>c);
  vm.runInContext(source.slice(a,b)+source.slice(c,d),ctx);
