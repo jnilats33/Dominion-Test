@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 9. Dezember 2026 · Arbeitspaket C0.5
+Stand 9. Dezember 2026 · Arbeitspaket C0.7
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -10,7 +10,7 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 |---|---|
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
 | Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
-| Bestätigt | C0.5 unter Windows mit Node.js **26.13.1** geprüft. **218 von 218** Regressionen bestanden, davon 194 im Hauptlauf und 24 in den Reminder- und Native-Push-Tests. Der Branch-CI-Node-Befehl bestand separat mit 93 Tests. Fünf Dateien bestanden `node --check`, das Inline-Skript in `index.html` bestand die separate JavaScript-Syntaxprüfung. |
+| Bestätigt | C0.7 unter Windows mit Node.js **26.13.1** geprüft. **218 von 218** Anwendungsregressionen bestanden, davon 194 im Hauptlauf und 24 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
 | Bestätigt | GitHub meldet für den Ausgangscommit erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
 | Offen | Praktische Abnahme auf Android-Geräten und die Release-Arbeitspakete unten. |
@@ -47,7 +47,7 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Nach Freigabe die praktische Android-Abnahme für Kalendernavigation, Rollenanzeigen und wechselnden Diskretionsmodus durchführen. Dabei auch Aufgabenanhänge, Profile und Push anhand der offenen Release-Arbeitspakete prüfen. Die Zielversion 2.22.4 bleibt ein eigener Release-Schritt.
+Nach Freigabe die in C0.6 identifizierten nativen TEST-Schreibpfade und die Callable-Freigabeliste in einem Integrationspaket prüfen. Kalender und weitere Schreibpfade verlangen derzeit teilweise die Web-Herkunft. Profilpersistenz, App Check für Storage und Push-Zustellung sind auf dem Gerät offen. Danach einen separat freigegebenen 2.22.3-Debug-Build für den Geräte-Smoke-Test erstellen. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
 
 ## Technische Architektur
 
@@ -68,15 +68,23 @@ node --test tests/*.test.cjs
 node --test functions/test/reminders.test.js mobile/test/native-push.test.js
 node --test tests/task-upload-recovery.test.cjs
 node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs
+node --test mobile/test/android-assets.test.js
 node --check functions/index.js
 node --check mobile/native-push.js
 node --check mobile/native-version.js
 node --check rule-tree.js
 ```
 
-Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten. **Task upload recovery tests** führt beide in der CI separat aus. **Native role regression** kompiliert und prüft `DominionRoleIdentity` mit Temurin 21, JUnit 4.13.2 und Hamcrest. Beide Branch-Workflows laufen auf Ubuntu. Die Node-Workflows nutzen Node.js 22. Der lokale Node-Regressionslauf mit 26.13.1 benötigt keine installierten Projektpakete. `node_modules` fehlt in `mobile/` und `functions/`.
+Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten. **Task upload recovery tests** führt beide und den Android-Asset-Test in der CI aus. **Native role regression** kompiliert und prüft `DominionRoleIdentity` mit Temurin 21, JUnit 4.13.2 und Hamcrest. Beide Branch-Workflows laufen auf Ubuntu. Die Node-Workflows nutzen Node.js 22. Die Node-Anwendungsregressionen benötigen keine installierten Projektpakete.
 
-Die Android-Konfiguration verwendet Gradle **9.8.2**, Android Gradle Plugin **9.4.1**, Mindest-API **26** und Compile-/Target-API **37**. In C0.1 wurden Java 21, eine zwischengespeicherte Gradle-Distribution und ein lokales Android-SDK festgestellt. In jener Prüfsitzung fehlten `ANDROID_HOME`, `ANDROID_SDK_ROOT` und `mobile/android/local.properties`. Der Build-Einstieg leitet den SDK-Pfad aus `LOCALAPPDATA` ab, das in der Sandbox auf einen anderen Pfad zeigte. Android-Build, Gerätestests und Emulator-Integration wurden in C0.4 nicht ausgeführt.
+### Android-Buildgrundlage C0.7
+
+- Die passende TEST-`google-services.json` wurde aus dem älteren lokalen TEST-Checkout übernommen und bleibt Git-ignoriert. Gradle prüft weiterhin TEST-Firebase-Projekt und Paketkennung.
+- `npm ci` in `mobile/` installiert die im Lockfile festgelegte Capacitor-CLI **9.1.0** und die Projektabhängigkeiten. Die CLI benötigt Node.js **24 oder neuer**. Das Buildskript verwendet direkt die lokale CLI.
+- Das Skript berücksichtigt `JAVA_HOME`, `ANDROID_HOME` und `ANDROID_SDK_ROOT`. Es prüft ein zur Toolchain passendes JDK, die konfigurierte Android-Plattform und Build Tools **36.0.0**. Die Android-Konfiguration verwendet Gradle **9.8.2**, AGP **9.4.1**, Mindest-API **26** und explizit angebundene Compile-/Target-API **37**. Lokal geprüft mit Temurin **21.0.13.1** und SDK **37.0**.
+- `-PrepareAssetsOnly` erzeugt ausschließlich `mobile/www` aus dem aktuellen Quellstand. Der Asset-Test prüft die Entfernung alter generierter Dateien, die kopierten Module, die Versionsanzeige, alle nativen HTML-Hooks und beide Aktivierungssperren.
+- `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\mobile\build-android.ps1 -CheckOnly` synchronisiert die Web-Assets und prüft den Gradle-Wrapper sowie die Offline-Verarbeitung des Debug-Manifests. Die Richtlinie gilt für den gestarteten Prozess. Die Prüfung umfasst keine APK-Erzeugung, vollständige Kompilierung, Signierung oder Geräteabnahme.
+- Lokal bestätigt: Gradle-Wrapper und Google-Services-Verarbeitung erfolgreich, zusammengeführtes Debug-Manifest mit Paket `app.dominion.mobile.test`, Mindest-API 26 und Ziel-API 37. Alle 13 projektspezifischen Web-Assets stimmen nach dem Sync bytegenau mit `mobile/www` überein. Gradle meldet veraltete Funktionen mit Blick auf Gradle 10.
 
 ## Offene Release-Arbeitspakete
 

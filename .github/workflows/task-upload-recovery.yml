@@ -15,3 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs
+      - run: node --test mobile/test/android-assets.test.js

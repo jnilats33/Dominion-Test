@@ -818,11 +818,13 @@ test('Android build copies every local script referenced by the application',()=
  const fs=require('node:fs'),path=require('node:path');
  const root=path.resolve(__dirname,'..');
  const build=fs.readFileSync(path.join(root,'mobile','build-android.ps1'),'utf8');
- const scripts=new Set([...source.matchAll(/<script\b[^>]*\bsrc="(?:\.\/)?([^":/]+\.js)"/g),...build.matchAll(/<script\b[^>]*\bsrc="([^":/]+\.js)"/g)].map(m=>m[1]));
+ const inventory=[...build.matchAll(/\$(?:rootScripts|nativeScripts) = @\(([^)]*)\)/g)]
+   .flatMap(([,list])=>[...list.matchAll(/'([^']+\.js)'/g)].map(match=>match[1]));
+ const scripts=new Set([...inventory,...[...source.matchAll(/<script\b[^>]*\bsrc="(?:\.\/)?([^":/]+\.js)"/g)].map(m=>m[1])]);
  assert.ok(scripts.has('role-identity.js'));
  for(const name of scripts){
    assert.ok(fs.existsSync(path.join(root,name))||fs.existsSync(path.join(root,'mobile',name)),name+' missing from repository');
-   assert.ok(build.includes('"'+name+'"'),name+' missing from Android copy configuration');
+   assert.ok(inventory.includes(name),name+' missing from Android copy configuration');
  }
 });
 
