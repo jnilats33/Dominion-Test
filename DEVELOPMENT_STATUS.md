@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 9. Dezember 2026 · Arbeitspaket C0.4
+Stand 9. Dezember 2026 · Arbeitspaket C0.5
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -10,12 +10,12 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 |---|---|
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
 | Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
-| Bestätigt | Lokale Regression unter Windows mit Node.js **26.13.1** in C0.4 erneut ausgeführt. **211 von 211** bestanden, davon 187 im Hauptlauf und 24 in den Reminder- und Native-Push-Tests. **4 von 4** Syntaxprüfungen bestanden. |
+| Bestätigt | C0.5 unter Windows mit Node.js **26.13.1** geprüft. **218 von 218** Regressionen bestanden, davon 194 im Hauptlauf und 24 in den Reminder- und Native-Push-Tests. Der Branch-CI-Node-Befehl bestand separat mit 93 Tests. Fünf Dateien bestanden `node --check`, das Inline-Skript in `index.html` bestand die separate JavaScript-Syntaxprüfung. |
 | Bestätigt | GitHub meldet für den Ausgangscommit erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
 | Offen | Praktische Abnahme auf Android-Geräten und die Release-Arbeitspakete unten. |
 
-Bestehende Aktivierungssperren bleiben bestehen. PROD bleibt unangetastet. C0.4 umfasst ausschließlich die technische Dokumentation.
+Bestehende Aktivierungssperren bleiben bestehen. PROD bleibt unangetastet.
 
 ## Entwicklungsschwerpunkt J.1.5c.56
 
@@ -25,13 +25,29 @@ Die Git-Historie belegt Änderungen an HTML-IDs, Kommentaren, sichtbaren Rollenb
 
 **Bestätigt:** `84d782f` ergänzt in `tests/task-upload-recovery.test.cjs` 32 Kalender-Prüfkonstellationen aus vier Betrachterkennungen, zwei Rollen, jeweils zwei Filterkennungen und zwei Diskretionszuständen sowie einen Fall für eine unbekannte Filterkennung. Die **33 zusätzlichen Konstellationen** sind Bestandteil der lokal erfolgreichen Suite und des erfolgreichen GitHub-Workflows **Task upload recovery tests**.
 
-### Wiedereinstieg J.1.5c.56.12k
+### Entwicklungspilot C0.5
 
-1. Regressionstests zur Kalendernavigation ergänzen.
-2. Individuell konfigurierte Anzeigenamen und neutrale Anzeigenamen im Diskretionsmodus prüfen.
-3. Kalender-Rollenreferenzen abschließend prüfen und notwendige historische Kompatibilitätskennungen von vermeidbaren Referenzen unterscheiden.
+Die folgende Zählung misst die Nettoabnahme der stringliteralen Vorkommen von `Master`, `Daisy` und `Sub` in `index.html`. Sie erfasst weder Bezeichner noch alle Änderungen an rollenabhängigen Verhaltenspfaden.
 
-Danach folgen insbesondere Einkauf, Belohnungen, Verwaltung und Einstellungen.
+| Paket | Umgesetzt | Entfernte Stringliterale |
+|---|---|---:|
+| J.1.5c.56.12k | Kalenderfilter, Sprungnavigation und Planungsansicht auf neutrale interne Rollen ausgerichtet. Monatswechsel, Rollenaliase, Namenswechsel im Diskretionsmodus und HTML-Escaping geprüft. | 10 |
+| J.1.5c.56.13 | Einkaufsberechtigungen und Sammelbereinigung auf bekannte Rollen gestützt. Eigene und fremde Artikel, Sperren sowie diskrete Artikel gemeinsam geprüft. | 6 |
+| J.1.5c.56.14 | Einlösungsberechtigung, Punkteanzeige und Buchungsaktionen neutralisiert. Punktesaldo, Sichtbarkeit und Rollengrenzen geprüft. | 9 |
+| J.1.5c.56.15 | Kataloge, Antragsansicht, Prüfung, Regelaktionen und Sperrbedienung auf zentrale Rollenvergleiche umgestellt. Katalogantrag und direkte Punktebuchung für beide Rollenalias-Formen geprüft. | 53 |
+| J.1.5c.56.16 | Einstellungsnavigation, neutrale Namensfelder, Berechtigungsanzeige, PIN-Zuständigkeit und Profileigentümerschaft neutralisiert. Einstellungszugriff und bestehende Profiltests geprüft. | 34 |
+| J.1.5c.56.17 | Modulübergreifendes Audit mit Korrekturen an Navigation, Abzeichen, Anzeigenamen und Autorenzuordnung. Neue Rollenregressionen in den Branch-Workflow aufgenommen. | 15 |
+
+Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web-App nutzt `DominionRoleIdentity` für Rollenvergleiche und Anzeige. Folgende Grenzen sind weiterhin relevant:
+
+- **Persistenz und Synchronisierung:** Historische Rollenschlüssel in Kalenderformular und paarweiser Speicherung, Firebase-Feldern und -Historien, Präsenz und Aktivitätsfiltern, lokalen Filterpräferenzen sowie älteren PIN-, Namens- und Aufgabenfeldern bleiben kompatibel. `all` und `both` bezeichnen Filterzustände.
+- **Wire-Format und Authentifizierung:** Functions, TEST-Rollenzuordnung und Android verwenden historische Kennungen am bestehenden Schnittstellenvertrag. Androids `DominionRoleIdentity.isLegacyRole` verlangt sie beim Push-Empfang bzw. bei der Registrierung. Die JavaScript-Schicht akzeptiert beide Aliasformen bei der internen Zuordnung. Eine gemeinsame Migration dieser Schnittstellen benötigt eine gesonderte Freigabe und Geräteabnahme.
+- **Interne und sichtbare Referenzen:** Berechtigungsentscheidungen und sichtbare Rollennamen wurden in den bearbeiteten Stellen auf zentrale Rollenwerte bzw. konfigurierte Namen umgestellt. Restliche historisch benannte Variablen und Felder wie `masterLocked` hängen teils an Datenverträgen. Rein interne Namen können bei einer späteren Bereinigung separat geprüft werden.
+- **Fixtures und Altbestand:** Test- und Importfixtures sowie die lokale Aufgabennormalisierung enthalten historische Ausgangswerte für Kompatibilitätsprüfungen. Diese Pfade wurden nicht auf Live-Daten ausgeführt.
+
+### Empfohlener Wiedereinstieg
+
+Nach Freigabe die praktische Android-Abnahme für Kalendernavigation, Rollenanzeigen und wechselnden Diskretionsmodus durchführen. Dabei auch Aufgabenanhänge, Profile und Push anhand der offenen Release-Arbeitspakete prüfen. Die Zielversion 2.22.4 bleibt ein eigener Release-Schritt.
 
 ## Technische Architektur
 
@@ -51,13 +67,14 @@ Vom Repository-Wurzelverzeichnis aus:
 node --test tests/*.test.cjs
 node --test functions/test/reminders.test.js mobile/test/native-push.test.js
 node --test tests/task-upload-recovery.test.cjs
+node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs
 node --check functions/index.js
 node --check mobile/native-push.js
 node --check mobile/native-version.js
 node --check rule-tree.js
 ```
 
-Der gezielte Upload-Testlauf ist bereits im Hauptlauf enthalten. **Task upload recovery tests** führt ihn in der CI separat aus. **Native role regression** kompiliert und prüft `DominionRoleIdentity` mit Temurin 21, JUnit 4.13.2 und Hamcrest. Beide Branch-Workflows laufen auf Ubuntu. Die Node-Workflows nutzen Node.js 22. Der lokale Node-Regressionslauf mit 26.13.1 benötigt keine installierten Projektpakete. `node_modules` fehlt in `mobile/` und `functions/`.
+Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten. **Task upload recovery tests** führt beide in der CI separat aus. **Native role regression** kompiliert und prüft `DominionRoleIdentity` mit Temurin 21, JUnit 4.13.2 und Hamcrest. Beide Branch-Workflows laufen auf Ubuntu. Die Node-Workflows nutzen Node.js 22. Der lokale Node-Regressionslauf mit 26.13.1 benötigt keine installierten Projektpakete. `node_modules` fehlt in `mobile/` und `functions/`.
 
 Die Android-Konfiguration verwendet Gradle **9.8.2**, Android Gradle Plugin **9.4.1**, Mindest-API **26** und Compile-/Target-API **37**. In C0.1 wurden Java 21, eine zwischengespeicherte Gradle-Distribution und ein lokales Android-SDK festgestellt. In jener Prüfsitzung fehlten `ANDROID_HOME`, `ANDROID_SDK_ROOT` und `mobile/android/local.properties`. Der Build-Einstieg leitet den SDK-Pfad aus `LOCALAPPDATA` ab, das in der Sandbox auf einen anderen Pfad zeigte. Android-Build, Gerätestests und Emulator-Integration wurden in C0.4 nicht ausgeführt.
 

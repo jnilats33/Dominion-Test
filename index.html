@@ -3996,7 +3996,7 @@
       const targetAllowed=()=>!discretionEnabled() || (window.DominionDiscretion.visibleArea(tabId,true) && (!itemId || activityVisibleInDiscretion({targetTab:tabId,targetItemId:itemId,actorRole:currentRole,discreet:false})));
       if(!targetAllowed())return;
       const jumpEpoch=discretionSessionEpoch;
-      if (currentRole === 'Daisy') {
+      if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) {
         if (tabId === 'verwaltung' && subCategory) {
           const perm = appState.permissions[subCategory];
           if (perm && !perm.visible) {
@@ -4056,7 +4056,7 @@
       role=window.DominionRoleIdentity.legacyRole(role);
       if(!role)return;
       clearDevicePanel();
-      if (role === 'Master') {
+      if (sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)) {
         document.getElementById('role-select-buttons').classList.add('hidden');
         document.getElementById('role1-pin-box').classList.remove('hidden');
         const pinInput = document.getElementById('role1-pin-input');
@@ -4079,7 +4079,7 @@
       const entered = document.getElementById('role2-pin-input').value.trim();
       if (appState.daisyPin && entered === appState.daisyPin) enterApp('role2');
       else {
-        showToast('Falscher PIN für ' + getDisplayName('Daisy') + '!', 'error');
+        showToast('Falscher PIN für ' + getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + '!', 'error');
         document.getElementById('role2-pin-input').value = '';
       }
     }
@@ -4127,7 +4127,7 @@
       if (!profileCanLeave()) return;
       stopPresence();
       clearProfilePreview();
-      masterToDaisyBypass = currentRole === 'Master';
+      masterToDaisyBypass = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
       currentRole = null;
       activateRoleSession();
       setPushPermissionStatus('Nicht geprüft', false);
@@ -4289,8 +4289,8 @@
     function mgmtAttentionCount(cat) {
       return (cat==='regeln'?ruleUnreadEvents().length:0)+ (appState.mgmtApplications || []).filter(a =>
         a.category === cat && a.item &&
-        ((currentRole === 'Master' && a.status === 'pending') ||
-         (currentRole === 'Daisy' && a.status === 'revision' && applicationAuthor(a) === 'Daisy') ||
+        ((sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && a.status === 'pending') ||
+         (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) && a.status === 'revision' && sameKnownRole(applicationAuthor(a),window.DominionRoleIdentity.ROLE_TWO)) ||
          isMgmtDecisionUnread(a))
       ).length;
     }
@@ -4303,7 +4303,7 @@
         return;
       }
       const categories = MGMT_CATEGORIES.filter(cat => cat.id !== 'aufgaben' &&
-        (currentRole === 'Master' || hasPermission(cat.id,'visible')));
+        (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission(cat.id,'visible')));
       let total = 0;
       for (const cat of categories) {
         const count = mgmtAttentionCount(cat.id);
@@ -4743,7 +4743,7 @@
 
       document.getElementById('header-title').textContent = appState.basics.appTitle || 'DOMINION';
       document.getElementById('header-subtitle').textContent = appState.basics.appSubtitle || 'D+W Connection';
-      document.getElementById('active-role-icon').textContent = discretionEnabled()?'●':currentRole === 'Master' ? '♛' : '🌸';
+      document.getElementById('active-role-icon').textContent = discretionEnabled()?'●':sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? '♛' : '🌸';
       document.getElementById('active-role-name').textContent = getDisplayName(currentRole);
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -5286,21 +5286,21 @@
       try { filter = localStorage.getItem(UPCOMING_FILTER_KEY + window.DominionRoleIdentity.legacyRole(currentRole)) || 'both'; } catch (_) {}
       if (!['Master','Daisy','both'].includes(filter)) filter = 'both';
       const select = document.getElementById('dash-role-filter');
-      select.options[0].textContent = getDisplayName('Master');
-      select.options[2].textContent = getDisplayName('Daisy');
+      select.options[0].textContent = getDisplayName(window.DominionRoleIdentity.ROLE_ONE);
+      select.options[2].textContent = getDisplayName(window.DominionRoleIdentity.ROLE_TWO);
       select.value = filter==='both'?'both':window.DominionRoleIdentity.normalizeRole(filter);
       const now = Date.now(), entries = [];
       if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('kalender','visible')) for (const ev of appState.kalender || []) {
         if (!calendarVisibleForDirectAccess(ev)) continue;
         const role = getEventOwnerRole(ev);
         const when = new Date(ev.date + 'T' + (ev.time || '00:00')).getTime();
-        if (Number.isFinite(when) && (when >= now || !calendarHasEnded(ev)) && (filter === 'both' || filter === role)) entries.push({type:'kalender', title:ev.title, role, when:Math.max(when,now)});
+        if (Number.isFinite(when) && (when >= now || !calendarHasEnded(ev)) && (filter === 'both' || sameKnownRole(filter,role))) entries.push({type:'kalender', title:ev.title, role, when:Math.max(when,now)});
       }
       if (sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || hasPermission('aufgaben','visible')) for (const task of appState.mgmt.aufgaben || []) {
         if (discretionEnabled() && task.discreet!==false) continue;
         const role = getTaskAssigneeRole(task) || 'Master';
         const when = new Date(task.deadline || '').getTime();
-        if (Number.isFinite(when) && when >= now && !['done','rejected','review'].includes(taskStatus(task)) && (filter === 'both' || filter === role)) entries.push({type:'aufgaben', title:task.title, role, when});
+        if (Number.isFinite(when) && when >= now && !['done','rejected','review'].includes(taskStatus(task)) && (filter === 'both' || sameKnownRole(filter,role))) entries.push({type:'aufgaben', title:task.title, role, when});
       }
       entries.sort((a,b) => a.when-b.when);
       document.getElementById('dash-upcoming-events').innerHTML = entries.length ? entries.slice(0,5).map(entry =>
@@ -5368,8 +5368,8 @@
     }
 
     function renderChat() {
-      const mName = getDisplayName('Master');
-      const dName = getDisplayName('Daisy');
+      const mName = getDisplayName(window.DominionRoleIdentity.ROLE_ONE);
+      const dName = getDisplayName(window.DominionRoleIdentity.ROLE_TWO);
       document.getElementById('chat-participants-label').textContent = `${mName} & ${dName} • Live-Kanal`;
 
       const messages = appState.chat || [];
@@ -7328,7 +7328,7 @@
       const date = taskCreationDate(task);
       const yesterday = new Date(now); yesterday.setDate(yesterday.getDate()-1);
       const day = date ? (date.toDateString()===now.toDateString()?'Heute':date.toDateString()===yesterday.toDateString()?'Gestern':date.toLocaleDateString('de-DE')) : '';
-      const author = ['Master','Daisy'].includes(task.createdBy) ? getDisplayName(task.createdBy) : '';
+      const author = window.DominionRoleIdentity.normalizeRole(task.createdBy) ? getDisplayName(task.createdBy) : '';
       return [author,day].filter(Boolean).join(' · ');
     }
     const taskGroupOpen = {};

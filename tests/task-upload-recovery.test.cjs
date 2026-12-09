@@ -627,7 +627,7 @@ test('activity discretion requires explicit historical and current neutrality',(
 test('neutral navigation rechecks target and session before delayed scroll',()=>{
  let enabled=true,allowed=true,scrolls=0,switched=0;const queue=[];
  const ctx={discretionEnabled:()=>enabled,window:{DominionDiscretion:{visibleArea:t=>t==='aufgaben'}},activityVisibleInDiscretion:()=>allowed,currentRole:'Master',discretionSessionEpoch:0,activeTab:'dashboard',switchTab:t=>{ctx.activeTab=t;switched++;},setTimeout:f=>queue.push(f),document:{getElementById:()=>({closest:()=>null,scrollIntoView:()=>scrolls++,classList:{add(){},remove(){}}})}};
- vm.createContext(ctx);const a=source.indexOf('function jumpToTarget('),b=source.indexOf('function formatRelativeTime(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ createRoleContext(ctx);const a=source.indexOf('function jumpToTarget('),b=source.indexOf('function formatRelativeTime(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.jumpToTarget('verwaltung',null,'x');assert.equal(switched,0);
  allowed=false;ctx.jumpToTarget('aufgaben',null,'x');assert.equal(switched,0);
  allowed=true;ctx.jumpToTarget('aufgaben',null,'x');assert.equal(switched,1);allowed=false;queue.shift()();assert.equal(scrolls,0);
@@ -677,7 +677,7 @@ test('management badges clear without computing confidential attention counts',(
  let enabled=true,calls=0;const badge={textContent:'7',classList:{add(k){this.hidden=k==='hidden';},toggle(k,v){this.hidden=v;}}};
  const button={classList:{add(){}},querySelector:()=>badge};
  const ctx={discretionEnabled:()=>enabled,MGMT_CATEGORIES:[{id:'regeln'}],currentRole:'Master',mgmtAttentionCount:()=>{calls++;return 7;},document:{querySelectorAll:()=>[badge],querySelector:()=>button}};
- vm.createContext(ctx);const a=source.indexOf('function updateMgmtNavigationBadges('),b=source.indexOf('function badgeRefresh(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ createRoleContext(ctx);const a=source.indexOf('function updateMgmtNavigationBadges('),b=source.indexOf('function badgeRefresh(',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'');assert.equal(badge.classList.hidden,true);assert.equal(calls,0);
  enabled=false;ctx.updateMgmtNavigationBadges();assert.equal(badge.textContent,'7');assert.equal(badge.classList.hidden,false);assert.equal(calls,1);
 });
@@ -690,8 +690,8 @@ test('confidential management receipt exits before accessing data in discretion 
 });
 
 
-function createProfileRoleContext(ctx) {
- ctx.window={DominionRoleIdentity:require('../role-identity.js')};
+function createRoleContext(ctx) {
+ ctx.window={...ctx.window,DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
  const start=source.indexOf('function sameKnownRole('),end=source.indexOf('function getTaskAssigneeRole(',start);
  assert.ok(start>=0&&end>start);
@@ -702,7 +702,7 @@ test('profile avatar picker and mutations are blocked during discretion',async()
  let enabled=true,choices=0;const fields={};const field=id=>fields[id]||(fields[id]={classList:{add(){this.hidden=true;},remove(){this.hidden=false;},toggle(k,v){this.hidden=v;}}});
  const draft={avatar:{value:'original'}};
  const ctx={profileDraft:draft,profilePreview:{},profilePerson:'Master',currentRole:'Master',discretionEnabled:()=>enabled,profileAvatarSrc:()=>enabled?'neutral':'original',avatarGroup:()=> 'a',document:{getElementById:field},URL:{createObjectURL(){throw Error('unexpected upload');}}};
- createProfileRoleContext(ctx);const a=source.indexOf('function refreshProfileAvatar()'),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);ctx.renderAvatarChoices=()=>choices++;
+ createRoleContext(ctx);const a=source.indexOf('function refreshProfileAvatar()'),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);ctx.renderAvatarChoices=()=>choices++;
  ctx.refreshProfileAvatar();assert.equal(field('profile-avatar-edit').classList.hidden,true);assert.equal(field('profile-avatar-picker').classList.hidden,true);
  ctx.openAvatarPicker();ctx.chooseProfileAvatar('changed');ctx.chooseProfileAvatar(null);
  const input={files:[{type:'image/png',size:10}],value:'selected'};await ctx.uploadProfileAvatar(input);assert.equal(input.value,'');assert.equal(choices,0);assert.equal(draft.avatar.value,'original');
@@ -711,7 +711,7 @@ test('profile avatar picker and mutations are blocked during discretion',async()
 test('profile avatar upload discards decoded image after discretion activation',async()=>{
  let enabled=false,revoked=0;const draft={avatar:{value:'original'}};
  const ctx={profileDraft:draft,profilePerson:'Master',currentRole:'Master',discretionEnabled:()=>enabled,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>revoked++},Image:class{async decode(){enabled=true;}},showToast:()=>{throw Error('unexpected toast');}};
- createProfileRoleContext(ctx);const a=source.indexOf('async function uploadProfileAvatar('),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ createRoleContext(ctx);const a=source.indexOf('async function uploadProfileAvatar('),b=source.indexOf('function profileCanLeave()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  await ctx.uploadProfileAvatar({files:[{type:'image/png',size:10}],value:'selected'});assert.equal(draft.avatar.value,'original');assert.equal(revoked,1);
 });
 
@@ -719,7 +719,7 @@ test('profile avatar upload discards decoded image after discretion activation',
 test('saving other profile fields preserves original avatar in session preview',()=>{
  const original={value:'original-avatar'},preview={avatar:original,note:'before'};
  const ctx={profilePreview:preview,profileDraft:null,profilePerson:'Master',currentRole:'role1',profileRenderKey:'',discretionEnabled:()=>true,renderProfileStructure:()=>{},showToast:()=>{},document:{getElementById:()=>({querySelectorAll:()=>[{reportValidity:()=>true}]})}};
- createProfileRoleContext(ctx);const a=source.indexOf('function startProfileEdit()'),b=source.indexOf("window.addEventListener('beforeunload'",a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
+ createRoleContext(ctx);const a=source.indexOf('function startProfileEdit()'),b=source.indexOf("window.addEventListener('beforeunload'",a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.startProfileEdit();assert.notEqual(ctx.profileDraft,preview);ctx.profileDraft.note='after';ctx.finishProfileEdit(true);
  assert.equal(ctx.profilePreview.avatar.value,'original-avatar');assert.equal(ctx.profilePreview.note,'after');assert.equal(ctx.profileDraft,null);assert.equal(preview.note,'before');
 });
