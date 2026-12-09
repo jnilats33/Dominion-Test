@@ -149,3 +149,33 @@ test('redemption eligibility preserves signed balances and role boundaries', () 
     }
   }
 });
+
+test('catalog creation routes role 2 through review and credits points only for direct acceptance', () => {
+  for (const role of ['Daisy', 'role2', 'Master', 'role1', 'unknown', 'both']) {
+    for (const reviewRequired of [false, true]) {
+      const fields = {'mgmt-title': {value: 'Test'}, 'mgmt-desc': {value: 'Description'}, 'mgmt-points': {value: '0'}};
+      const points = [];
+      const ctx = vm.createContext({
+        window: {DominionRoleIdentity: identity}, discretionEnabled: () => false,
+        currentRole: role, activeMgmtCategory: 'kleidung', mgmtEditingItemId: null,
+        mgmtDraftImage: null, REWARD_GALLERY: {}, MGMT_CATEGORIES: [{id: 'kleidung'}],
+        MGMT_NUMBER_PREFIXES: {kleidung: 'KL'},
+        appState: {mgmt: {kleidung: []}, mgmtCounters: {}, mgmtApplications: [],
+          permissions: {kleidung: {add: true, reviewRequired}}, rewardRules: {kleidung: 3}},
+        document: {getElementById: id => fields[id]}, numberMgmtItems() {},
+        bookReward: (id, amount) => points.push(amount), rewardAmount: Number,
+        persistState() {}, refreshAllUI() {}, logActivity() {}, showToast() {}, clearMgmtDraftImage() {}
+      });
+      loadFunctions(ctx, 'sameKnownRole', 'getTaskAssigneeRole');
+      loadFunctions(ctx, 'hasPermission', 'badgeItems');
+      loadFunctions(ctx, 'addMgmtItem', 'toggleMgmtDone');
+      ctx.addMgmtItem();
+      const normalized = identity.normalizeRole(role);
+      const needsReview = normalized === 'role2' && reviewRequired;
+      assert.equal(ctx.appState.mgmtApplications.length, needsReview ? 1 : 0);
+      assert.equal(ctx.appState.mgmt.kleidung.length, normalized && !needsReview ? 1 : 0);
+      assert.deepEqual(points, normalized === 'role2' && !needsReview ? [3] : []);
+      if (needsReview) assert.equal(ctx.appState.mgmtApplications[0].history[0].role, role);
+    }
+  }
+});
