@@ -64,6 +64,12 @@ test('Android assets are regenerated from the current sources and contain all na
   assert.match(html, /const DISCRETION_UI_READY = false;/);
   assert.match(html, /const attachmentReleaseEnabled = false;/);
   assert.match(html, /await nativeTestRuntime\.initialize\(\);/);
+  assert.match(html, /\? \{getToken: getNativeTestAppCheckToken\}/);
+  assert.match(html, /if \(isTestWebOrigin\(\)\) initFCM\(fbUrl\);/);
+  assert.match(html, /return window\.DominionNativePush\.prepareCallable\(app\);\s+if \(!isTestWebOrigin\(\)\) throw/);
+  assert.match(html, /return window\.DominionNativePush\.register\(false\);\s+if \(!isTestWebOrigin\(\)\) return Promise\.resolve\(\);/);
+  const config = JSON.parse(fs.readFileSync(path.join(mobile, 'capacitor.config.json'), 'utf8'));
+  assert.equal(config.android.loggingBehavior, 'none');
   assert.match(html, /firebaseRoomPathPending!==DEFAULT_ROOM_CODE\|\|!isRegularTestWriteEnvironment\(\)\)return;/);
   assert.doesNotMatch(html, /!window\.DominionNativePush&&\(location\.hostname/);
   for (const [, body] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {

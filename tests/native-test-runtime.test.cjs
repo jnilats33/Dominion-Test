@@ -32,6 +32,7 @@ function harness(url = 'https://localhost/') {
   };
   const ctx = vm.createContext({
     window: {Capacitor: bridge, DominionRoleIdentity: identity},
+    nativeAppCheckIsCurrent: () => vm.runInContext('nativeTestRuntime.isVerified()', ctx),
     location: new URL(url),
     currentRole: 'role1', testAuthRole: 'Master', testAuthUser: user,
     activeAuthApp: app, roleApps: new Map([['Master', app]]), verifiedSessions: new Map([[app, user]]),

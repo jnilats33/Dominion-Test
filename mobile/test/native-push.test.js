@@ -22,7 +22,8 @@ async function harness({saved, pending, fail=false, failDiscretion=false, device
  if(name==='registerTestPushDevice'&&fail)throw Error('network');
  return {status:200,data:{result:name==='registerTestPushDevice'?{registered:true}:{unregistered:true}}};
  }}}}};
- vm.runInNewContext(source,{window,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},roleApps:new Map(oldSession?[['Master',app],['Daisy',app]]:[['Daisy',app]]),nativeTestRuntime:{isVerified:()=>state.runtime},nativeTestSessionApp:()=>state.runtime&&state.session?app:null,currentRole:'Daisy',getDevicePrefs:()=>({nativePushDeviceId:deviceId}),saveDevicePrefs:()=>{},setPushPermissionStatus:()=>{},document:{addEventListener:()=>{}},console:{warn:()=>{}}});
+ const getNativeTestAppCheckToken=()=>window.Capacitor.Plugins.DominionAppCheck.getToken();
+ vm.runInNewContext(source,{window,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},roleApps:new Map(oldSession?[['Master',app],['Daisy',app]]:[['Daisy',app]]),getNativeTestAppCheckToken,nativeTestRuntime:{isVerified:()=>state.runtime},nativeTestSessionApp:()=>state.runtime&&state.session?app:null,currentRole:'Daisy',getDevicePrefs:()=>({nativePushDeviceId:deviceId}),saveDevicePrefs:()=>{},setPushPermissionStatus:()=>{},document:{addEventListener:()=>{}},console:{warn:()=>{}}});
  api=window.DominionNativePush;
  await new Promise(resolve=>setImmediate(resolve));
  return {store,calls,requests,app,state,api:window.DominionNativePush};

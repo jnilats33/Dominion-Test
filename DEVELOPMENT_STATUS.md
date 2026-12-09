@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 9. Dezember 2026 · Arbeitspaket C0.8
+Stand 9. Dezember 2026 · Arbeitspaket C0.14
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -10,7 +10,7 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 |---|---|
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
 | Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
-| Bestätigt | C0.8 unter Windows mit Node.js **26.13.1** geprüft. **226 von 226** Anwendungsregressionen bestanden, davon 200 im Hauptlauf und 26 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
+| Bestätigt | C0.14 unter Windows mit Node.js **26.13.1** geprüft. **231 von 231** Anwendungsregressionen bestanden, davon 205 im Hauptlauf und 26 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
 | Bestätigt | GitHub meldet für den Ausgangscommit erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
 | Offen | Praktische Abnahme auf Android-Geräten und die Release-Arbeitspakete unten. |
@@ -47,7 +47,14 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Nach gesonderter Freigabe einen 2.22.3-Debug-Build erstellen und auf einem Android-Gerät im isolierten TEST-Raum abnehmen. Die Abnahme sollte Anmeldung für beide Rollen, Rollenwechsel, reguläre Transaktionen, Push und die geschützten Callables umfassen. Profilpersistenz, Storage-App-Check und tatsächliche Push-Zustellung bleiben offen. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+Nach gesonderter Freigabe den C0.14-Stand als 2.22.3-Debug-Build erstellen und in einer separaten Datei über den bestätigten TEST-Signierweg signieren. Beide APKs vor Verwendung auf Hash, Inhalt, Signatur und Paketdaten prüfen. Nach Installationsfreigabe die neue TEST-APK als datenerhaltendes manuelles Update abnehmen. Zuerst Start, App-Check-Provider, Anmeldung beider Rollen, Rollenwechsel, lesende RTDB-Synchronisierung und einen vorhandenen lesenden Callable getrennt prüfen. Storage und Push-Zustellung bleiben praktische Prüfpunkte. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+
+## C0.14 – Native App-Check-Integration
+
+- Die bereits installierte, mit dem ursprünglichen TEST-Zertifikat signierte APK aus C0.12 lieferte ein gültiges natives App-Check-Token. Signatur gegen öffentliche Firebase-Schlüssel, Android-App-ID, TEST-Projekt, Ablauf und Ausstellung nach dem Update wurden im Speicher verifiziert. Die Firebase-Registrierung bestätigt Paketkennung und TEST-Zertifikat.
+- Lesender Stand der bestehenden TEST-Richtlinie. Nicht aus Google Play erkannte Versionen sind zulässig, das Feld für eine verpflichtende Play-Lizenz ist nicht gesetzt, die Mindestgeräteerkennung lautet `NO_INTEGRITY` und die Token-Laufzeit beträgt 3600 Sekunden. App Check meldet `UNENFORCED` für Authentication, Realtime Database und Cloud Storage. Die neun freigegebenen TEST-Callables verlangen im Quellcode weiterhin `enforceAppCheck: true`. Die Richtlinie wurde unverändert übernommen.
+- GitHub Pages nutzt weiter reCAPTCHA Enterprise und Web-FCM. Die bestätigte native TEST-WebView nutzt für die Standard-App und beide Rollen-Apps den Web-SDK-CustomProvider mit nativen Play-Integrity-Tokens. Ein abgelehntes oder abgelaufenes Token sperrt die nativen Sitzungspfade und trennt den Raum-Listener. Die Java-Bridge prüft vor Anfrage und Rückgabe die lokale TEST-WebView. Die native Callable-Liste bleibt erhalten. Der Build deaktiviert die Capacitor-Bridge-Protokollierung, um Tokenantworten aus Logs herauszuhalten.
+- Der Web-reCAPTCHA-Provider war die wahrscheinliche Ursache der `cancelled`-Folgemeldung auf Android. Der native Pfad aktiviert ihn nicht mehr. Die Bestätigung am Gerät steht aus. Der Projektleiter bestätigte für den installierten C0.12-Stand Sichtprüfung 5/5 und Rollenprüfung R1–R9 9/9. In C0.14 wurden keine neue APK gebaut, installiert oder veröffentlicht.
 
 ## C0.8 – Herkunfts- und Schreibpfad-Audit
 
@@ -85,7 +92,7 @@ Vom Repository-Wurzelverzeichnis aus:
 node --test tests/*.test.cjs
 node --test functions/test/reminders.test.js mobile/test/native-push.test.js
 node --test tests/task-upload-recovery.test.cjs
-node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs tests/native-test-runtime.test.cjs mobile/test/native-push.test.js
+node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs tests/native-test-runtime.test.cjs tests/native-app-check.test.cjs mobile/test/native-push.test.js
 node --test mobile/test/android-assets.test.js
 node --check functions/index.js
 node --check mobile/native-push.js

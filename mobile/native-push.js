@@ -13,7 +13,7 @@
     const user = app.auth().currentUser;
     if (!user) throw new Error('No session');
     const auth = await user.getIdToken();
-    check = check || await cap.Plugins.DominionAppCheck.getToken();
+    check = check || await getNativeTestAppCheckToken();
     if (!check?.token || !nativeTestRuntime.isVerified() || user !== app.auth().currentUser ||
         (valid && !valid())) throw new Error('Session changed or AppCheck unavailable');
     const response = await cap.Plugins.CapacitorHttp.post({
@@ -110,7 +110,7 @@
           return;
         }
         step = 'N2: AppCheck';
-        const check = await cap.Plugins.DominionAppCheck.getToken();
+        const check = await getNativeTestAppCheckToken();
         if (!check?.token) throw new Error('AppCheck token unavailable');
         if (!valid()) return;
         step = 'N3: Serverregistrierung';
