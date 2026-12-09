@@ -430,6 +430,21 @@ test('calendar render projections exclude hidden events and task deadlines befor
  ctx.calFilterRole='Daisy';assert.equal(JSON.stringify(project()),'[[],[]]');
  ctx.discretionEnabled=()=>false;assert.equal(JSON.stringify(project()),'[["legacy"],["legacy"]]');
  ctx.calFilterRole='all';assert.equal(JSON.stringify(project()),'[["neutral","private","legacy"],["neutral","private","legacy"]]');
+ for(const viewer of ['Master','role1','Daisy','role2']){
+   ctx.currentRole=viewer;
+   for(const [legacy,neutral,expected] of [['Master','role1',['neutral','private']],['Daisy','role2',['legacy']]]){
+     for(const filter of [legacy,neutral]){
+       ctx.calFilterRole=filter;
+       ctx.discretionEnabled=()=>false;
+       assert.equal(JSON.stringify(project()),JSON.stringify([expected,expected]));
+       ctx.discretionEnabled=()=>true;
+       const visible=expected.filter(id=>id==='neutral');
+       assert.equal(JSON.stringify(project()),JSON.stringify([visible,visible]));
+     }
+   }
+ }
+ ctx.calFilterRole='unknown';assert.equal(JSON.stringify(project()),'[[],[]]');
+
  assert.equal(JSON.stringify(appState),before);
 });
 
