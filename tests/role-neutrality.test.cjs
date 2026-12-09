@@ -1,0 +1,95 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const identity = require('../role-identity.js');
+
+const source = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+
+function loadFunctions(context, first, next) {
+  const start = source.indexOf('function ' + first + '(');
+  const end = source.indexOf('function ' + next + '(', start + 1);
+  assert.ok(start >= 0 && end > start, first);
+  vm.runInContext(source.slice(start, end), context);
+}
+
+test('calendar navigation normalizes aliases and jumps only to the matching date, role and kind', () => {
+  const opened = [];
+  const entries = [
+    ['wrong kind', 'Daisy', 'event', '2027-01-01'],
+    ['wrong role', 'Master', 'task', '2027-01-01'],
+    ['wrong date', 'Daisy', 'task', '2027-01-02'],
+    ['match', 'Daisy', 'task', '2027-01-01']
+  ].map(([label, calRole, calEntry, date]) => {
+    const details = {};
+    return {
+      label, details, dataset: {calRole, calEntry, calStart: date, calEnd: date},
+      closest: () => details,
+      scrollIntoView: () => opened.push(label)
+    };
+  });
+  let renders = 0, syncs = 0;
+  const date = {};
+  const ctx = vm.createContext({
+    window: {DominionRoleIdentity: identity},
+    calViewMonth: 11, calViewYear: 2026, calFilterRole: 'all', planningView: 'day',
+    renderKalender: () => renders++, syncPlanningUI: () => syncs++,
+    document: {getElementById: id => id === 'cal-date' ? date : {querySelectorAll: () => entries}}
+  });
+  loadFunctions(ctx, 'sameKnownRole', 'calendarClassificationIcon');
+  ctx.changeCalendarMonth(1);
+  assert.deepEqual([ctx.calViewMonth, ctx.calViewYear], [0, 2027]);
+  ctx.changeCalendarMonth(-1);
+  assert.deepEqual([ctx.calViewMonth, ctx.calViewYear], [11, 2026]);
+  ctx.setCalendarFilter('Master');
+  assert.equal(ctx.calFilterRole, 'role1');
+  ctx.setCalendarFilter('both');
+  assert.equal(ctx.calFilterRole, 'role1');
+  ctx.selectCalendarDate('2027-01-01');
+  assert.equal(date.value, ctx.calSelectedDate);
+  ctx.jumpCalendarList(date.value, 'unknown', 'task');
+  assert.equal(ctx.planningView, 'day');
+  ctx.jumpCalendarList(date.value, 'role2', 'task');
+  assert.equal(ctx.calFilterRole, 'role2');
+  assert.equal(ctx.calSelectedDate, null);
+  assert.equal(ctx.planningView, 'overview');
+  assert.deepEqual(opened, ['match']);
+  assert.equal(entries[3].details.open, true);
+  ctx.setCalendarFilter('all');
+  ctx.jumpCalendarList(date.value, 'Daisy', 'task');
+  assert.equal(ctx.calFilterRole, 'all');
+  assert.deepEqual(opened, ['match', 'match']);
+  assert.equal(renders, 7);
+  assert.equal(syncs, 2);
+});
+
+test('calendar day headings show configured names as escaped text in both modes', () => {
+  let discreet = false;
+  const element = {querySelectorAll: () => []};
+  const ctx = vm.createContext({
+    window: {DominionRoleIdentity: identity},
+    calSelectedDate: '2027-01-01', calFilterRole: 'all',
+    appState: {basics: {
+      masterName: 'Alpha & Beta', daisyName: '<b>Custom</b>',
+      neutralMasterName: '"Neutral 1"', neutralDaisyName: '<i>Neutral 2</i>'
+    }},
+    document: {getElementById: () => element}, discretionEnabled: () => discreet
+  });
+  const namesStart = source.indexOf('function getDisplayName(');
+  const namesEnd = source.indexOf('\n    // Quick role toggles', namesStart);
+  assert.ok(namesStart >= 0 && namesEnd > namesStart);
+  vm.runInContext(source.slice(namesStart, namesEnd), ctx);
+  loadFunctions(ctx, 'sameKnownRole', 'getTaskAssigneeRole');
+  loadFunctions(ctx, 'escapeHtml', 'formatDateDE');
+  loadFunctions(ctx, 'renderPlanningDay', 'taskVisibleForDirectAccess');
+  ctx.renderPlanningDay([], [], '2027-01-01');
+  assert.match(element.innerHTML, /Alpha &amp; Beta/);
+  assert.match(element.innerHTML, /&lt;b&gt;Custom&lt;\/b&gt;/);
+  assert.doesNotMatch(element.innerHTML, /<b>Custom<\/b>/);
+  discreet = true;
+  ctx.renderPlanningDay([], [], '2027-01-01');
+  assert.match(element.innerHTML, /&quot;Neutral 1&quot;/);
+  assert.match(element.innerHTML, /&lt;i&gt;Neutral 2&lt;\/i&gt;/);
+  assert.doesNotMatch(element.innerHTML, /Alpha|Custom|<i>Neutral/);
+});

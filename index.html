@@ -1336,7 +1336,7 @@
     let activeMgmtCategory = 'kleidung';
     let editingTaskId = null;
     let activeSettingsSubTab = 'basics';
-    let calFilterRole = 'all'; // 'all' | 'Master' | 'Daisy'
+    let calFilterRole = 'all'; // 'all' | 'role1' | 'role2'
     let calViewYear = new Date().getFullYear();
     let calViewMonth = new Date().getMonth();
     let calSelectedDate = null;
@@ -5670,7 +5670,7 @@
     }
 
     function setCalendarFilter(role) {
-      role=role==='all'?'all':window.DominionRoleIdentity.legacyRole(role);
+      role=role==='all'?'all':window.DominionRoleIdentity.normalizeRole(role);
       if(!role)return;
       calFilterRole = role;
       renderKalender();
@@ -5703,15 +5703,17 @@
     }
 
     function jumpCalendarList(iso, role, kind) {
+      const targetRole = window.DominionRoleIdentity.normalizeRole(role);
+      if (role && !targetRole) return;
       planningView = "overview";
       calSelectedDate = null;
-      if (role && calFilterRole !== 'all' && !sameKnownRole(calFilterRole,role)) calFilterRole = role;
+      if (targetRole && calFilterRole !== 'all') calFilterRole = targetRole;
       renderKalender();
       syncPlanningUI();
       const list = document.getElementById('kalender-list');
       const target = [...list.querySelectorAll('[data-cal-entry]')].find(el =>
         el.dataset.calStart <= iso && el.dataset.calEnd >= iso &&
-        (!role || sameKnownRole(el.dataset.calRole,role)) && (!kind || el.dataset.calEntry === kind));
+        (!targetRole || sameKnownRole(el.dataset.calRole,targetRole)) && (!kind || el.dataset.calEntry === kind));
       if (!target) return;
       target.closest('details').open = true;
       target.scrollIntoView({behavior:'smooth',block:'center'});
@@ -5741,8 +5743,8 @@
       if (legDaisy) legDaisy.textContent = dName;
 
       // Update Filter Buttons Styling
-      ['all', 'Master', 'Daisy'].forEach(key => {
-        const btn = document.getElementById('cal-filter-' + (key === 'all' ? key : window.DominionRoleIdentity.normalizeRole(key)));
+      ['all', window.DominionRoleIdentity.ROLE_ONE, window.DominionRoleIdentity.ROLE_TWO].forEach(key => {
+        const btn = document.getElementById('cal-filter-' + key);
         if (!btn) return;
         if ((calFilterRole === 'all' && key === 'all') || sameKnownRole(calFilterRole,key)) {
           btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-gradient shadow';
@@ -5811,7 +5813,7 @@
           }
 
           const marker = (role,kind,count) => count ? `<button type="button" onclick="event.stopPropagation();jumpCalendarList(\'${iso}\',\'${role}\',\'${kind}\')" class="flex items-center gap-0.5 min-w-0 leading-none ${sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'text-[#e5b55c]':'text-rose-300'}" title="${escapeHtml(getDisplayName(role))} · ${kind==='task'?'Aufgaben':'Termine'}: ${count}"><svg viewBox="0 0 16 16" width="11" height="11" class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="2"/>${kind==='task'?'<path d="m5 8 2 2 4-4"/>':'<path d="M5 1v4M11 1v4M2 7h12"/>'}</svg><span class="truncate">${count}</span></button>` : '<span></span>';
-          const markersHtml = '<div class="grid grid-cols-2 gap-x-1 gap-y-1 w-full text-[10px]">'+['Master','Daisy'].map(role=>marker(role,'event',sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?masterEvents.length:daisyEvents.length)+marker(role,'task',calendarTasks.filter(t=>sameKnownRole(getTaskAssigneeRole(t),role)&&t.deadline.slice(0,10)===iso).length)).join('')+'</div>';
+          const markersHtml = '<div class="grid grid-cols-2 gap-x-1 gap-y-1 w-full text-[10px]">'+[window.DominionRoleIdentity.ROLE_ONE,window.DominionRoleIdentity.ROLE_TWO].map(role=>marker(role,'event',sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?masterEvents.length:daisyEvents.length)+marker(role,'task',calendarTasks.filter(t=>sameKnownRole(getTaskAssigneeRole(t),role)&&t.deadline.slice(0,10)===iso).length)).join('')+'</div>';
           cellsHtml += `
             <div role="group" onclick="selectCalendarDate('${iso}')"
                     class="h-14 sm:h-16 p-1 rounded-xl border ${cellBorder} ${cellBg} flex flex-col justify-between text-left transition overflow-hidden">
@@ -5907,7 +5909,7 @@
       const ts=tasks.filter(t=>t.deadline.slice(0,10)===day);
       const minutes=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
       const label=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-      const roles=calFilterRole==='all'?['Master','Daisy']:[calFilterRole];
+      const roles=calFilterRole==='all'?[window.DominionRoleIdentity.ROLE_ONE,window.DominionRoleIdentity.ROLE_TWO]:[calFilterRole];
       const columns=roles.map(role=>{
         const blocks=evs.filter(e=>sameKnownRole(getEventOwnerRole(e),role)).map(e=>({e,start:e.date<day?0:e.time?minutes(e.time):null,end:calendarEndDate(e)>day?1440:e.endTime?minutes(e.endTime):e.endDate&&e.time?1440:null}));
         const spans=blocks.filter(b=>b.start!==null&&b.end!==null&&b.end>b.start);
@@ -5975,7 +5977,7 @@
       const span=calendarInterval(data);
       if(!span) return true;
       const conflicts=appState.kalender.filter(e=>{
-        if(excluded.includes(e.id)||!owners.includes(getEventOwnerRole(e))) return false;
+        if(excluded.includes(e.id)||!owners.some(owner=>sameKnownRole(owner,getEventOwnerRole(e)))) return false;
         const other=calendarInterval(e);
         return other && span[0]<other[1] && other[0]<span[1];
       });
@@ -5989,7 +5991,7 @@
       const owner=document.getElementById('cal-owner').value;
       const ev=appState.kalender.find(x=>x.id===calendarEditingId);
       const targets=ev?(ev.groupId&&document.getElementById('cal-edit-pair').checked?appState.kalender.filter(x=>x.groupId===ev.groupId):[ev]):[];
-      calendarCheckConflict(data,ev?targets.map(getEventOwnerRole):owner==='both'?['Master','Daisy']:[owner],targets.map(x=>x.id));
+      calendarCheckConflict(data,ev?targets.map(getEventOwnerRole):owner==='both'?[window.DominionRoleIdentity.ROLE_ONE,window.DominionRoleIdentity.ROLE_TWO]:[owner],targets.map(x=>x.id));
     }
     function calendarDefaultEnd() {
       const date=document.getElementById('cal-date').value, time=document.getElementById('cal-time').value;

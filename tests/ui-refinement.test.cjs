@@ -57,7 +57,8 @@ test('calendar filter and legend DOM identifiers are neutral',()=>{
     assert.equal(html.split('id="'+id+'"').length-1,1);
   }
   assert.equal(html.split('id="cal-filter-all"').length-1,1);
-  assert.ok(html.includes("getElementById('cal-filter-' + (key === 'all' ? key : window.DominionRoleIdentity.normalizeRole(key)))"));
+  assert.ok(html.includes("['all', window.DominionRoleIdentity.ROLE_ONE, window.DominionRoleIdentity.ROLE_TWO].forEach(key =>"));
+  assert.ok(html.includes("getElementById('cal-filter-' + key)"));
   for(const key of ['all','role1','role2'])assert.ok(html.includes("setCalendarFilter('"+key+"')"));
 });
 
