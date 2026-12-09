@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 9. Dezember 2026 · Arbeitspaket C0.14
+Stand 9. Dezember 2026 · UI-224-01
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -11,9 +11,11 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
 | Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
 | Bestätigt | C0.14 unter Windows mit Node.js **26.13.1** geprüft. **231 von 231** Anwendungsregressionen bestanden, davon 205 im Hauptlauf und 26 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
-| Bestätigt | GitHub meldet für den Ausgangscommit erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
+| Bestätigt | GitHub meldet für `20ff7a4c8e9025b72c6c8aa9b7b8609ac992ec18` erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
-| Offen | Praktische Abnahme auf Android-Geräten und die Release-Arbeitspakete unten. |
+| Bestätigt | Die original signierte native TEST-APK 2.22.3 / 22203 wurde datenerhaltend installiert. Die sechs manuellen Prüfungen aus C0.17 sind bestanden. |
+| Bestätigt | C0.18 bestätigt nativen App Check, authentifizierten RTDB-Lesezugriff und den lesenden TEST-Callable für `role1` und `role2` auf der installierten C0.15-APK. |
+| Offen | Android-Geräteabnahme von UI-224-01 und die verbleibenden Release-Arbeitspakete unten. |
 
 Bestehende Aktivierungssperren bleiben bestehen. PROD bleibt unangetastet.
 
@@ -47,14 +49,27 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Nach gesonderter Freigabe den C0.14-Stand als 2.22.3-Debug-Build erstellen und in einer separaten Datei über den bestätigten TEST-Signierweg signieren. Beide APKs vor Verwendung auf Hash, Inhalt, Signatur und Paketdaten prüfen. Nach Installationsfreigabe die neue TEST-APK als datenerhaltendes manuelles Update abnehmen. Zuerst Start, App-Check-Provider, Anmeldung beider Rollen, Rollenwechsel, lesende RTDB-Synchronisierung und einen vorhandenen lesenden Callable getrennt prüfen. Storage und Push-Zustellung bleiben praktische Prüfpunkte. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+Für **UI-224-01** folgt nach gesonderter Freigabe die Sichtprüfung eines Builds mit der Layoutkorrektur auf einem schmalen Android-Gerät. Storage und tatsächliche Push-Zustellung bleiben praktische Prüfpunkte. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+
+## UI-224-01 – Kopfbereich des Aktivitätsstreams
+
+- **Umgesetzt.** Die bisherige einzeilige Flex-Anordnung kombinierte die Mindestbreite des Titels mit einer nicht schrumpfenden Bedienelementgruppe. Bei schmalen Fenstern reichte die Kartenbreite dafür nicht aus. Lange Rollenbezeichnungen ohne Trennstellen konnten zusätzlich aus dem Namensbadge im Eintrag herausragen.
+- Der Kopf lässt Titel und Bedienelemente bei Platzmangel in zwei Zeilen fließen. Auf schmalen Fenstern hält ein kleinerer horizontaler Abstand die vier Bedienelemente und den Zähler in einer gemeinsamen Zeile. Der Statuspunkt behält seine runde Form. Namen im Eintrag dürfen umbrechen. Filter, Rollenzuordnung und Aktionen nutzen die bestehenden Handler.
+- **Geprüft.** Microsoft Edge renderte das unveränderte und überarbeitete Markup mit den Originalstilen bei 320, 360, 390, 412, 768 und 1280 CSS-Pixeln. Maßgeblich waren ein Standardfall und ein Fall mit langen synthetischen Rollennamen, einem dreistelligen Zähler und allen Bedienelementen. Nach der Korrektur lagen Kopf und Namensbadges bei allen Breiten innerhalb der Karte. Die Browserprüfung lief mit einer isolierten Kartenansicht ohne Firebase-Verbindung. Zwei gezielte Regressionstests ergänzen die Browserprüfung. Die Geräteabnahme der Korrektur ist offen.
+
+## C0.15 bis C0.18 – Native TEST-APK und Geräteabnahme
+
+- **C0.15 · Build.** Der Debug-Build aus `20ff7a4c8e9025b72c6c8aa9b7b8609ac992ec18` verwendet Paket `app.dominion.mobile.test`, Version **2.22.3**, Buildcode **22203** und Mindest-/Ziel-API **26/37**. Die separat abgelegte Originalsignatur wurde mit `apksigner` für v2 und v3 bestätigt. Die APK-SHA-256 lautet `1CC263C49E9664703C4967165D5F2CD0082F97C4F2EAAC5C4EE5C147565900C5`. Die 13 Projekt-Web-Assets, die App-Check-Bridge und beide Aktivierungssperren wurden im Artefakt geprüft. Lokal bestanden 231 Node-Regressionen, acht Syntaxprüfungen, der Asset-Test und der Build-Preflight. Gradle meldete die Unit-Tests als aktuell mit drei bestandenen Tests in den vorhandenen Berichten.
+- **C0.16 · Update und Start.** Das datenerhaltende Update per `adb install -r` auf Android 17 (API 37) meldete Erfolg. Paketdaten, Originalzertifikat und SHA-256 der installierten Basis-APK wurden bestätigt. Der Kaltstart war im erfassten Prüfzeitraum frei von Abstürzen, JavaScript-, Bridge- und App-Check-Fehlern. Alle drei Firebase-Apps verwendeten den nativen Provider. Ein nach dem Update neu ausgestelltes TEST-Token wurde im Speicher verifiziert. RTDB-Lesezugriff und `getTestPushPreferences` waren mit einer aktiven Sitzung erfolgreich. C0.16 hält keine neutrale Rollenkennung für diese Sitzung fest. 23 gezielte lokale Regressionstests bestanden.
+- **C0.17 · Manuelle Abnahme, 6/6 bestanden.** Der Anwender bestätigte P1 App-Start, P2 Erhalt der lokalen Einstellungen, P3 erste Rolle, P4 Rollenwechsel, P5 zweite Rolle und P6 Push-Einstellungen.
+- **C0.18 · Technische Rollenabnahme.** Die installierte Basis-APK stimmt bytegenau mit C0.15 überein. Da C0.16 keine Rollenkennung festhielt, wurden zuerst `role2` und nach dem manuellen Wechsel `role1` geprüft. Für beide Rollen waren die lokale Android-TEST-Herkunft, der native App-Check-Provider in allen drei Firebase-Apps und die Signatur und Gültigkeit des TEST-Tokens bestätigt. Der authentifizierte RTDB-Lesezugriff auf den isolierten TEST-Raum und der lesende Callable `getTestPushPreferences` waren jeweils erfolgreich. Im Beobachtungsfenster der erfolgreichen Läufe traten keine Authentifizierungs-, Berechtigungs-, App-Check-, Bridge- oder ungefangenen JavaScript-Fehler auf. Der erste Versuch bei inaktivem Bildschirm zeigte eine getrennte RTDB-Verbindung bzw. ein RTDB-Timeout und einen DNS-Fehler beim Callable. Die Wiederholung in der sichtbaren App war erfolgreich. Es gab keine fachlichen Schreibtests.
 
 ## C0.14 – Native App-Check-Integration
 
 - Die bereits installierte, mit dem ursprünglichen TEST-Zertifikat signierte APK aus C0.12 lieferte ein gültiges natives App-Check-Token. Signatur gegen öffentliche Firebase-Schlüssel, Android-App-ID, TEST-Projekt, Ablauf und Ausstellung nach dem Update wurden im Speicher verifiziert. Die Firebase-Registrierung bestätigt Paketkennung und TEST-Zertifikat.
 - Lesender Stand der bestehenden TEST-Richtlinie. Nicht aus Google Play erkannte Versionen sind zulässig, das Feld für eine verpflichtende Play-Lizenz ist nicht gesetzt, die Mindestgeräteerkennung lautet `NO_INTEGRITY` und die Token-Laufzeit beträgt 3600 Sekunden. App Check meldet `UNENFORCED` für Authentication, Realtime Database und Cloud Storage. Die neun freigegebenen TEST-Callables verlangen im Quellcode weiterhin `enforceAppCheck: true`. Die Richtlinie wurde unverändert übernommen.
 - GitHub Pages nutzt weiter reCAPTCHA Enterprise und Web-FCM. Die bestätigte native TEST-WebView nutzt für die Standard-App und beide Rollen-Apps den Web-SDK-CustomProvider mit nativen Play-Integrity-Tokens. Ein abgelehntes oder abgelaufenes Token sperrt die nativen Sitzungspfade und trennt den Raum-Listener. Die Java-Bridge prüft vor Anfrage und Rückgabe die lokale TEST-WebView. Die native Callable-Liste bleibt erhalten. Der Build deaktiviert die Capacitor-Bridge-Protokollierung, um Tokenantworten aus Logs herauszuhalten.
-- Der Web-reCAPTCHA-Provider war die wahrscheinliche Ursache der `cancelled`-Folgemeldung auf Android. Der native Pfad aktiviert ihn nicht mehr. Die Bestätigung am Gerät steht aus. Der Projektleiter bestätigte für den installierten C0.12-Stand Sichtprüfung 5/5 und Rollenprüfung R1–R9 9/9. In C0.14 wurden keine neue APK gebaut, installiert oder veröffentlicht.
+- Der Web-reCAPTCHA-Provider war die wahrscheinliche Ursache der `cancelled`-Folgemeldung auf Android. Beim C0.16-Kaltstart wurde reCAPTCHA nicht geladen, und die frühere Folgemeldung trat im Prüfzeitraum nicht auf. Der Projektleiter bestätigte für den installierten C0.12-Stand Sichtprüfung 5/5 und Rollenprüfung R1–R9 9/9.
 
 ## C0.8 – Herkunfts- und Schreibpfad-Audit
 
@@ -113,6 +128,8 @@ Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten
 
 ## Offene Release-Arbeitspakete
 
+- **UI-224-01 · Geräteabnahme offen.** Layoutkorrektur implementiert und im Browser geprüft. Die installierte C0.15-APK enthält weiterhin den vorherigen Stand.
+
 1. Serverseitige Fristüberschreitungslogik abschließend prüfen.
 2. Fehler bei der Regelerstellung durch Rolle 2 praktisch verifizieren.
 3. Aufgabenanhänge auf Android praktisch abnehmen.
@@ -122,5 +139,5 @@ Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten
 7. Diskretionsmodus und Rollenneutralisierung abschließen.
 8. Profilfunktionen und deren Schutzmechanismen abnehmen.
 9. Vollständige Release-Regression durchführen.
-10. Native TEST-APK erstellen und praktisch abnehmen.
+10. Nativen Build der Zielversion 2.22.4 erstellen und praktisch abnehmen.
 11. Nach gesonderter Freigabe PROD-Übernahme und Release durchführen.

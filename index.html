@@ -54,11 +54,16 @@
     .task-card-title { min-width: 0; overflow-wrap: anywhere; }
     .task-card-lock { display: flex; justify-content: center; }
     .task-card-status { text-align: right; overflow-wrap: anywhere; }
+    .activity-feed-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .activity-feed-heading { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+    .activity-feed-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 0; max-width: 100%; margin-inline-start: auto; }
+    #feed-count-badge, .activity-feed-actor { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
     @media (max-width: 479px) { .task-card-header { grid-template-columns: minmax(0,1fr) 32px 76px; gap: 6px; } }
     #bottom-nav > div { grid-template-columns: repeat(8, minmax(0, 1fr)); }
     #bottom-nav .nav-btn { min-width: 0; position: relative; }
     body { padding-bottom: 96px; }
     @media (max-width: 479px) {
+      .activity-feed-controls { column-gap: 0.25rem; }
       #bottom-nav > div { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 4px; }
       body { padding-bottom: 144px; }
       #main-app > header > div { flex-wrap: nowrap; }
@@ -462,18 +467,18 @@
           <div id="dash-today-items" class="space-y-2"></div>
         </div>
         <div id="dashboard-section-feed" class="glass-card rounded-2xl p-5 border border-[#c9973e]/25">
-          <div class="flex items-center justify-between mb-4 gap-2">
-            <button type="button" id="dashboard-feed-toggle" onclick="toggleDashboardSection('feed')" aria-expanded="true" aria-controls="dashboard-feed-content" class="flex items-center gap-2.5 text-left hover:opacity-80 transition">
-              <span id="dashboard-feed-arrow" class="text-slate-300" aria-hidden="true">▾</span>
-              <span class="w-2.5 h-2.5 rounded-full bg-[#c9973e] animate-ping"></span>
+          <div class="activity-feed-header mb-4">
+            <button type="button" id="dashboard-feed-toggle" onclick="toggleDashboardSection('feed')" aria-expanded="true" aria-controls="dashboard-feed-content" class="activity-feed-heading flex items-center gap-2.5 text-left hover:opacity-80 transition">
+              <span id="dashboard-feed-arrow" class="shrink-0 text-slate-300" aria-hidden="true">▾</span>
+              <span class="w-2.5 h-2.5 shrink-0 rounded-full bg-[#c9973e] animate-ping"></span>
               <span>
                 <span class="block font-display text-base font-bold text-[#e5b55c]">Aktivitäts-Stream</span>
                 <span class="block text-xs text-slate-400">Live-Verlauf aller Änderungen & Aktionen</span>
               </span>
             </button>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="activity-feed-controls">
               <span id="feed-count-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-white/5 border border-slate-800 text-slate-300">0 Einträge</span>
-              <div class="flex items-center gap-1" role="group" aria-label="Activity Stream nach handelnder Rolle filtern">
+              <div class="flex shrink-0 items-center gap-1" role="group" aria-label="Activity Stream nach handelnder Rolle filtern">
                 <button type="button" id="activity-role-role1" onclick="toggleActivityStreamRole('role1')" aria-pressed="true" title="Ereignisse von Rolle 1 anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">♛</button>
                 <button type="button" id="activity-role-role2" onclick="toggleActivityStreamRole('role2')" aria-pressed="true" title="Ereignisse von Rolle 2 anzeigen oder ausblenden" class="px-2 py-1.5 rounded-lg text-xs font-bold transition">🌸</button>
               </div>
@@ -5372,7 +5377,7 @@
             <div class="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-slate-800 flex flex-col items-stretch lg:flex-row lg:items-center justify-between gap-3 transition">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeColor}">
+                  <span class="activity-feed-actor text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeColor}">
                     ${escapeHtml(liveActorName)}
                   </span>
                   <span class="text-[11px] text-slate-500">${formatRelativeTime(item.timestamp)}</span>

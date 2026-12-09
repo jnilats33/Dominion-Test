@@ -54,6 +54,24 @@ test('activity stream role filter DOM identifiers are neutral',()=>{
   assert.ok(html.includes("getElementById('activity-role-' + window.DominionRoleIdentity.normalizeRole(role))"));
 });
 
+test('activity stream header can reflow with all controls present and keeps their actions', () => {
+  const header = html.slice(html.indexOf('class="activity-feed-header'), html.indexOf('<div id="dashboard-feed-content">'));
+  assert.match(html, /\.activity-feed-header\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(html, /\.activity-feed-heading\s*\{[^}]*min-width:\s*0[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(html, /\.activity-feed-controls\s*\{[^}]*flex-wrap:\s*wrap[^}]*max-width:\s*100%/);
+  assert.match(header, /id="dashboard-feed-toggle"[^>]*onclick="toggleDashboardSection\('feed'\)"[^>]*aria-controls="dashboard-feed-content"/);
+  assert.match(header, /id="feed-count-badge"/);
+  assert.match(header, /role="group"[^>]*aria-label="[^"]+"[\s\S]*onclick="toggleActivityStreamRole\('role1'\)"[\s\S]*onclick="toggleActivityStreamRole\('role2'\)"/);
+  assert.match(header, /onclick="openActivityStreamSettings\(\)"/);
+  assert.match(header, /id="dashboard-feed-pin"[^>]*onclick="toggleDashboardSectionPin\('feed'\)"[^>]*aria-pressed=/);
+});
+
+test('activity stream wraps long configured actor labels and retains HTML escaping', () => {
+  assert.match(html, /\.activity-feed-actor\s*\{[^}]*max-width:\s*100%[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(html, /const liveActorName = getDisplayName\(item\.actorRole\) \|\| item\.actorName/);
+  assert.match(html, /<span class="activity-feed-actor [^"]*">\s*\$\{escapeHtml\(liveActorName\)\}/);
+});
+
 test('calendar filter and legend DOM identifiers are neutral',()=>{
   const pairs=[['cal-filter-Master','cal-filter-role1'],['cal-filter-Daisy','cal-filter-role2'],['cal-filter-master-name','cal-filter-role1-name'],['cal-filter-daisy-name','cal-filter-role2-name'],['cal-legend-master','cal-legend-role1'],['cal-legend-daisy','cal-legend-role2']];
   for(const [legacy,id] of pairs){
