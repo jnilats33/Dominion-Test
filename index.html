@@ -4499,7 +4499,7 @@
       if(!currentRole)return;
       for(const role of ['Master','Daisy']){
         const domRole=window.DominionRoleIdentity.normalizeRole(role);
-        const own=role===currentRole, name=getDisplayName(role), img=document.getElementById('header-avatar-'+domRole), btn=document.getElementById('header-person-'+domRole);
+        const own=sameKnownRole(role,currentRole), name=getDisplayName(role), img=document.getElementById('header-avatar-'+domRole), btn=document.getElementById('header-person-'+domRole);
         const src=profileAvatarSrc(own?profilePreview:{});
         if(img.getAttribute('src')!==src)img.src=src;
         const status=presenceStatus(role);
@@ -4512,15 +4512,15 @@
       }
     }
     function refreshProfileAvatar() {
-      const own=profilePerson===currentRole, data=own?(profileDraft||profilePreview):{};
+      const own=sameKnownRole(profilePerson,currentRole), data=own?(profileDraft||profilePreview):{};
       document.getElementById('profile-avatar').src=profileAvatarSrc(data);
       document.getElementById('profile-avatar-edit').classList.toggle('hidden',discretionEnabled()||!own||!profileDraft);
       if(discretionEnabled()||!own||!profileDraft)document.getElementById('profile-avatar-picker').classList.add('hidden');
     }
-    function openAvatarPicker(){if(discretionEnabled()||!profileDraft||profilePerson!==currentRole)return;document.getElementById('profile-avatar-group').value=avatarGroup(profileDraft);document.getElementById('profile-avatar-picker').classList.remove('hidden');renderAvatarChoices();}
+    function openAvatarPicker(){if(discretionEnabled()||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;document.getElementById('profile-avatar-group').value=avatarGroup(profileDraft);document.getElementById('profile-avatar-picker').classList.remove('hidden');renderAvatarChoices();}
     function renderAvatarChoices(){const root=document.getElementById('profile-avatar-choices'),g=document.getElementById('profile-avatar-group').value;root.replaceChildren();for(let i=0;i<6;i++){const b=document.createElement('button'),im=document.createElement('img');b.type='button';b.className='rounded-lg border border-slate-600 p-1';im.src=avatarGraphic(g+i);im.alt='Avatar '+(i+1);im.className='w-full rounded';b.append(im);b.onclick=()=>chooseProfileAvatar(g+i);root.append(b);}}
-    function chooseProfileAvatar(v){if(discretionEnabled()||!profileDraft||profilePerson!==currentRole)return;if(v)profileDraft.avatar={value:v};else delete profileDraft.avatar;refreshProfileAvatar();document.getElementById('profile-avatar-picker').classList.add('hidden');}
-    async function uploadProfileAvatar(input){const file=input.files?.[0],draft=profileDraft,role=currentRole;input.value='';if(discretionEnabled()||!file||!draft||profilePerson!==role)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10000000)return showToast('Bitte JPG, PNG oder WebP bis 10 MB wählen.','error');let url;try{url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();if(discretionEnabled()||profileDraft!==draft||currentRole!==role||profilePerson!==role)return;const side=Math.min(img.naturalWidth,img.naturalHeight);if(!side)throw Error('Leeres Bild');const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#252932';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);chooseProfileAvatar(c.toDataURL('image/jpeg',0.85));}catch(e){showToast('Bild konnte nicht verarbeitet werden.','error');}finally{if(url)URL.revokeObjectURL(url);}}
+    function chooseProfileAvatar(v){if(discretionEnabled()||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;if(v)profileDraft.avatar={value:v};else delete profileDraft.avatar;refreshProfileAvatar();document.getElementById('profile-avatar-picker').classList.add('hidden');}
+    async function uploadProfileAvatar(input){const file=input.files?.[0],draft=profileDraft,role=currentRole;input.value='';if(discretionEnabled()||!file||!draft||!sameKnownRole(profilePerson,role))return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10000000)return showToast('Bitte JPG, PNG oder WebP bis 10 MB wählen.','error');let url;try{url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();if(discretionEnabled()||profileDraft!==draft||currentRole!==role||!sameKnownRole(profilePerson,role))return;const side=Math.min(img.naturalWidth,img.naturalHeight);if(!side)throw Error('Leeres Bild');const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#252932';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);chooseProfileAvatar(c.toDataURL('image/jpeg',0.85));}catch(e){showToast('Bild konnte nicht verarbeitet werden.','error');}finally{if(url)URL.revokeObjectURL(url);}}
     function profileCanLeave() {
       if (!profileDraft) return true;
       if (JSON.stringify(profileDraft)!==JSON.stringify(profilePreview) && !confirm('Ungespeicherte Profiländerungen verwerfen?')) return false;
@@ -4531,11 +4531,11 @@
       document.getElementById('profile-topic-groups')?.replaceChildren();
     }
     function startProfileEdit() {
-      if (!currentRole || profilePerson!==currentRole || profileDraft) return;
+      if (!currentRole || !sameKnownRole(profilePerson,currentRole) || profileDraft) return;
       profileDraft=JSON.parse(JSON.stringify(profilePreview)); profileRenderKey=''; renderProfileStructure();
     }
     function finishProfileEdit(save) {
-      if (!profileDraft || profilePerson!==currentRole) return;
+      if (!profileDraft || !sameKnownRole(profilePerson,currentRole)) return;
       if (!save) { profileCanLeave(); return; }
       const root=document.getElementById('profile-topic-groups');
       for(const input of root.querySelectorAll('input,textarea,select')) if(!input.reportValidity()) return;
@@ -4545,7 +4545,7 @@
     window.addEventListener('beforeunload',e=>{if(profileDraft && JSON.stringify(profileDraft)!==JSON.stringify(profilePreview)){e.preventDefault();e.returnValue='';}});
     function selectProfilePerson(role) {
       role=window.DominionRoleIdentity.legacyRole(role);
-      if (!currentRole || !['Master','Daisy'].includes(role) || role===profilePerson || !profileCanLeave()) return;
+      if (!currentRole || !role || sameKnownRole(role,profilePerson) || !profileCanLeave()) return;
       profilePerson=role; renderProfileStructure();
     }
     function renderProfileStructure() {
@@ -4553,17 +4553,17 @@
       if (profileViewer!==currentRole) { clearProfilePreview(); profileViewer=currentRole; profilePerson=currentRole; }
       for(const role of ['Master','Daisy']){
         const btn=document.getElementById('profile-person-'+window.DominionRoleIdentity.normalizeRole(role));
-        btn.textContent=getDisplayName(role); btn.classList.toggle('gold-gradient',role===profilePerson); btn.setAttribute('aria-pressed',String(role===profilePerson));
+        btn.textContent=getDisplayName(role); btn.classList.toggle('gold-gradient',sameKnownRole(role,profilePerson)); btn.setAttribute('aria-pressed',String(sameKnownRole(role,profilePerson)));
       }
       document.getElementById('profile-display-name').textContent=getDisplayName(profilePerson);
-      document.getElementById('profile-display-role').textContent=discretionEnabled()?neutralRoleName(profilePerson):(profilePerson==='Master'?'Master':'Sub');
-      const own=profilePerson===currentRole, editing=own && !!profileDraft;
+      document.getElementById('profile-display-role').textContent=discretionEnabled()?neutralRoleName(profilePerson):(sameKnownRole(profilePerson,window.DominionRoleIdentity.ROLE_ONE)?'Rolle 1':'Rolle 2');
+      const own=sameKnownRole(profilePerson,currentRole), editing=own && !!profileDraft;
       document.getElementById('profile-edit-start').classList.toggle('hidden',!own||editing);
       document.getElementById('profile-edit-save').classList.toggle('hidden',!editing);
       document.getElementById('profile-edit-cancel').classList.toggle('hidden',!editing);
       refreshProfileAvatar(); renderHeaderAvatars();
       const root=document.getElementById('profile-topic-groups'), key=profilePerson+':'+editing;
-      const reference=k=>k==='displayName'?getDisplayName(profilePerson):discretionEnabled()?neutralRoleName(profilePerson):(profilePerson==='Master'?'Master':'Sub');
+      const reference=k=>k==='displayName'?getDisplayName(profilePerson):discretionEnabled()?neutralRoleName(profilePerson):(sameKnownRole(profilePerson,window.DominionRoleIdentity.ROLE_ONE)?'Rolle 1':'Rolle 2');
       if(profileRenderKey===key){root.querySelectorAll('[data-profile-reference]').forEach(el=>el.textContent=reference(el.dataset.profileReference));return;}
       profileRenderKey=key; root.replaceChildren(); root.className='space-y-2';
       const data=own?(editing?profileDraft:profilePreview):{};
@@ -8877,7 +8877,7 @@
       button('Status aktualisieren',()=>deviceCall(v,'GetStatus'));
     }
     function renderEinstellungen() {
-      const isMaster = currentRole === 'Master';
+      const isMaster = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
       const subTabsEl = document.getElementById('settings-subtabs');
 
       if (isMaster) {
@@ -8899,7 +8899,7 @@
           </button>
         `;
       } else {
-        if (!['basics', 'ansicht', 'benachrichtigungen', 'daisy-security', 'devices'].includes(activeSettingsSubTab)) activeSettingsSubTab = 'basics';
+        if (!['basics', 'ansicht', 'benachrichtigungen', 'role2-security', 'devices'].includes(activeSettingsSubTab)) activeSettingsSubTab = 'basics';
         subTabsEl.innerHTML = `
           <button onclick="selectSettingsSubTab('basics')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'basics' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
             🎛️ Basics
@@ -8907,7 +8907,7 @@
           <button onclick="selectSettingsSubTab('ansicht')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'ansicht' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
             👁️ Ansicht
           </button>
-          <button onclick="selectSettingsSubTab('daisy-security')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'daisy-security' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">🔐 Sicherheit</button>
+          <button onclick="selectSettingsSubTab('role2-security')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'role2-security' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">🔐 Sicherheit</button>
           <button onclick="selectSettingsSubTab('benachrichtigungen')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeSettingsSubTab === 'benachrichtigungen' ? 'gold-gradient shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
             🔔 Benachrichtigungen
           </button>
@@ -8915,9 +8915,9 @@
         `;
       }
 
-      document.getElementById('settings-panel-role2-security').classList.toggle('hidden', isMaster || activeSettingsSubTab !== 'daisy-security');
+      document.getElementById('settings-panel-role2-security').classList.toggle('hidden', isMaster || activeSettingsSubTab !== 'role2-security');
       document.getElementById('role2-pin-status').textContent = appState.daisyPin ? 'PIN eingerichtet' : 'Noch keine PIN eingerichtet';
-      document.getElementById('role2-security-pin-label').textContent = getDisplayName('Daisy') + '-PIN';
+      document.getElementById('role2-security-pin-label').textContent = getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + '-PIN';
       document.getElementById('settings-panel-ansicht').classList.toggle('hidden', activeSettingsSubTab !== 'ansicht');
       renderDashboardVisibilitySettings();
       renderDashboardMetricVisibilitySettings();
@@ -8951,13 +8951,13 @@
       const clearFeedBtn = document.getElementById('btn-clear-feed');
 
       const neutralMode=discretionEnabled();
-      for(const [role,input] of [['Master',masterNameInput],['Daisy',daisyNameInput]]){
+      for(const [role,input] of [[window.DominionRoleIdentity.ROLE_ONE,masterNameInput],[window.DominionRoleIdentity.ROLE_TWO,daisyNameInput]]){
         input.parentElement.classList.toggle('hidden',neutralMode);
         input.value=neutralMode?'':storedRoleName(role);
         const id='basic-neutral-'+role;
         let field=document.getElementById(id);
-        if(!field){const wrap=document.createElement('div'),label=document.createElement('label');label.className='block text-xs text-slate-400 mb-1.5';label.textContent='Neutraler Name – Person '+(role==='Master'?'1':'2');field=document.createElement('input');field.id=id;field.type='text';field.maxLength=60;field.className=input.className;wrap.append(label,field);input.parentElement.parentElement.append(wrap);}
-        field.value=neutralRoleName(role);field.disabled=!isMaster&&(role==='Master'||!hasPermission('username','edit'));
+        if(!field){const wrap=document.createElement('div'),label=document.createElement('label');label.className='block text-xs text-slate-400 mb-1.5';label.textContent='Neutraler Name – Person '+(sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'1':'2');field=document.createElement('input');field.id=id;field.type='text';field.maxLength=60;field.className=input.className;wrap.append(label,field);input.parentElement.parentElement.append(wrap);}
+        field.value=neutralRoleName(role);field.disabled=!isMaster&&(sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)||!hasPermission('username','edit'));
       }
       appTitleInput.value = appState.basics.appTitle || 'DOMINION';
       appSubInput.value = appState.basics.appSubtitle || 'D+W Connection';
@@ -9154,18 +9154,19 @@
       if (box) box.scrollIntoView({behavior:'smooth',block:'start'});
     }
     function selectSettingsSubTab(subTab) {
-      if (currentRole !== 'Master' && !['basics', 'ansicht', 'benachrichtigungen', 'daisy-security', 'devices'].includes(subTab)) return;
+      if (!window.DominionRoleIdentity.normalizeRole(currentRole)) return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !['basics', 'ansicht', 'benachrichtigungen', 'role2-security', 'devices'].includes(subTab)) return;
       activeSettingsSubTab = subTab;
       renderEinstellungen();
     }
 
     function saveBasicsSettings() {
-      const isMaster = currentRole === 'Master';
+      const isMaster = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
       const oldDaisyName = appState.basics.daisyName;
       const oldMasterName = appState.basics.masterName;
 
-      if(!currentRole)return;
-      for(const role of ['Master','Daisy']){const field=document.getElementById('basic-neutral-'+role);if(field&&(isMaster||(role==='Daisy'&&hasPermission('username','edit'))))appState.basics[role==='Master'?'neutralMasterName':'neutralDaisyName']=field.value.trim().slice(0,60)||(role==='Master'?'Person 1':'Person 2');}
+      if(!window.DominionRoleIdentity.normalizeRole(currentRole))return;
+      for(const role of [window.DominionRoleIdentity.ROLE_ONE,window.DominionRoleIdentity.ROLE_TWO]){const field=document.getElementById('basic-neutral-'+role);if(field&&(isMaster||(sameKnownRole(role,window.DominionRoleIdentity.ROLE_TWO)&&hasPermission('username','edit'))))appState.basics[sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'neutralMasterName':'neutralDaisyName']=field.value.trim().slice(0,60)||(sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)?'Person 1':'Person 2');}
       if (isMaster && !discretionEnabled()) {
         const newMaster = document.getElementById('basic-role1-name').value.trim() || 'Person 1';
         const newDaisy = document.getElementById('basic-role2-name').value.trim() || 'Person 2';
@@ -9201,7 +9202,7 @@
     }
 
     function clearActivityFeed() {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       appState.activityFeed = [];
       persistState();
       refreshAllUI();
@@ -9215,10 +9216,10 @@
       // Die Matrix konfiguriert die Rechte der zweiten Rolle; Beschriftungen
       // beziehen sich immer auf die unter Einstellungen hinterlegten Rollennamen.
       const roleLabels = [
-        ['editOwn', getDisplayName('Daisy') + ' bearbeiten'],
-        ['editOthers', getDisplayName('Master') + ' bearbeiten'],
-        ['deleteOwn', getDisplayName('Daisy') + ' löschen'],
-        ['deleteOthers', getDisplayName('Master') + ' löschen']
+        ['editOwn', getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + ' bearbeiten'],
+        ['editOthers', getDisplayName(window.DominionRoleIdentity.ROLE_ONE) + ' bearbeiten'],
+        ['deleteOwn', getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + ' löschen'],
+        ['deleteOthers', getDisplayName(window.DominionRoleIdentity.ROLE_ONE) + ' löschen']
       ];
       const headings = tbody.closest('table')?.querySelectorAll('thead th');
       if (headings && headings.length >= 7) {
@@ -9240,7 +9241,7 @@
         th.title = 'Freigabe vor Übernahme in den Bestand (wird in einem nächsten Schritt aktiviert)';
         header.insertBefore(th, pointsHeading || null);
       }
-      if (header && !header.querySelector('[data-points-heading]')) header.insertAdjacentHTML('beforeend', '<th data-points-heading class="p-2 text-center text-xs" title="Punkte je neuem Eintrag von Daisy">🎯 Punkte</th>');
+      if (header && !header.querySelector('[data-points-heading]')) header.insertAdjacentHTML('beforeend', '<th data-points-heading class="p-2 text-center text-xs" title="Punkte je neuem Eintrag durch Rolle 2">🎯 Punkte</th>');
       tbody.innerHTML = PERMISSION_CATEGORIES.map(cat => {
         const p = appState.permissions[cat.id] || { visible: true, add: false, edit: false, delete: false };
         return `
@@ -9254,14 +9255,14 @@
               </td>
             `).join('')}
             <td class="p-2 text-center"><input type="checkbox" ${p.reviewRequired ? 'checked' : ''} ${MGMT_CATEGORIES.some(c => c.id === cat.id && cat.id !== 'aufgaben') ? `onchange="updateCategoryPermission('${cat.id}', 'reviewRequired', this.checked)"` : 'disabled title="Für diese Kategorie noch nicht verfügbar"'} class="w-4 h-4 accent-[#c9973e]" /></td>
-            ${['kleidung', 'toys', 'belohnungen', 'strafen', 'regeln'].includes(cat.id) ? `<td class="p-2 text-center"><input aria-label="Punkte für ${cat.label}" title="Punkte pro neuem Eintrag durch ${escapeHtml(getDisplayName('Daisy'))}" type="number" min="0" step="1" value="${rewardAmount(appState.rewardRules?.[cat.id])}" onchange="saveRewardRule('${cat.id}',this.value)" class="w-16 max-w-full px-2 py-1.5 text-xs rounded-lg" /></td>` : '<td class="p-2 text-center text-slate-600">–</td>'}
+            ${['kleidung', 'toys', 'belohnungen', 'strafen', 'regeln'].includes(cat.id) ? `<td class="p-2 text-center"><input aria-label="Punkte für ${cat.label}" title="Punkte pro neuem Eintrag durch ${escapeHtml(getDisplayName(window.DominionRoleIdentity.ROLE_TWO))}" type="number" min="0" step="1" value="${rewardAmount(appState.rewardRules?.[cat.id])}" onchange="saveRewardRule('${cat.id}',this.value)" class="w-16 max-w-full px-2 py-1.5 text-xs rounded-lg" /></td>` : '<td class="p-2 text-center text-slate-600">–</td>'}
           </tr>
         `;
       }).join('');
     }
 
     function toggleUsernamePermission(allowed) {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       appState.permissions.username = !!allowed;
       logActivity(`hat die Berechtigung von Rolle 2 „Username ändern“ ${allowed ? 'aktiviert' : 'gesperrt'}`, 'einstellungen', 'berechtigungen');
       persistState();
@@ -9269,7 +9270,7 @@
     }
 
     function updateCategoryPermission(catId, action, value) {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       if (!appState.permissions[catId]) {
         appState.permissions[catId] = { visible: true, add: false, edit: false, delete: false };
       }
@@ -9285,7 +9286,7 @@
     }
 
     function saveFirebaseConfig() {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       const url = document.getElementById('sec-fb-url').value.trim() || DEFAULT_FB_URL;
       const room = DEFAULT_ROOM_CODE; // Production room cannot be changed through settings.
       appState.firebase.url = DEFAULT_FB_URL;
@@ -9296,22 +9297,22 @@
     }
 
     function changeRole2Pin() {
-      if (currentRole !== 'Daisy') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)) return;
       const oldPin = document.getElementById('role2-old-pin').value.trim();
       const newPin = document.getElementById('role2-new-pin').value.trim();
       const confirmation = document.getElementById('role2-confirm-pin').value.trim();
-      if (appState.daisyPin && oldPin !== appState.daisyPin) return showToast('Bisherige PIN für ' + getDisplayName('Daisy') + ' falsch.', 'error');
+      if (appState.daisyPin && oldPin !== appState.daisyPin) return showToast('Bisherige PIN für ' + getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + ' falsch.', 'error');
       if (!/^\d{4,8}$/.test(newPin)) return showToast('PIN: 4 bis 8 Ziffern erforderlich.', 'error');
       if (newPin !== confirmation) return showToast('Die neuen PINs stimmen nicht überein.', 'error');
       appState.daisyPin = newPin;
       ['role2-old-pin', 'role2-new-pin', 'role2-confirm-pin'].forEach(id => document.getElementById(id).value = '');
       persistState();
       renderEinstellungen();
-      showToast('PIN für ' + getDisplayName('Daisy') + ' gespeichert.');
+      showToast('PIN für ' + getDisplayName(window.DominionRoleIdentity.ROLE_TWO) + ' gespeichert.');
     }
 
     function changeRole1Pin() {
-      if (currentRole !== 'Master') return;
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)) return;
       const newPin = document.getElementById('sec-new-pin').value.trim();
       if (newPin.length < 4) {
         showToast('Der PIN muss mindestens 4 Zeichen lang sein.', 'error');

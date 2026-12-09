@@ -179,3 +179,23 @@ test('catalog creation routes role 2 through review and credits points only for 
     }
   }
 });
+
+test('settings navigation restricts privileged panels and rejects unknown roles', () => {
+  let renders = 0;
+  const ctx = vm.createContext({
+    window: {DominionRoleIdentity: identity},
+    renderEinstellungen: () => renders++
+  });
+  loadFunctions(ctx, 'sameKnownRole', 'getTaskAssigneeRole');
+  loadFunctions(ctx, 'selectSettingsSubTab', 'saveBasicsSettings');
+  for (const role of ['Master', 'role1', 'Daisy', 'role2', 'unknown', 'all', 'both']) {
+    ctx.currentRole = role;
+    ctx.activeSettingsSubTab = 'basics';
+    ctx.selectSettingsSubTab('role2-security');
+    assert.equal(ctx.activeSettingsSubTab, identity.normalizeRole(role) ? 'role2-security' : 'basics');
+    ctx.activeSettingsSubTab = 'basics';
+    ctx.selectSettingsSubTab('berechtigungen');
+    assert.equal(ctx.activeSettingsSubTab, identity.normalizeRole(role) === 'role1' ? 'berechtigungen' : 'basics');
+  }
+  assert.equal(renders, 6);
+});
