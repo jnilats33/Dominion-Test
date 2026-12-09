@@ -2,13 +2,20 @@
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const plugin = cap.Plugins.DominionPush;
+  const allowedCallables = new Set([
+    'registerTestPushDevice', 'unregisterTestPushDevice', 'getTestPushPreferences',
+    'setTestPushPreference', 'setTestReminderDefaults', 'setTestPushDeviceDiscretion',
+    'lovenseTestGetStatus', 'lovenseTestCreatePairing', 'lovenseTestDisconnect'
+  ]);
   async function nativeCallable(app, name, data, check = null, valid = null) {
-    if (!['registerTestPushDevice','unregisterTestPushDevice','getTestPushPreferences','setTestPushPreference','setTestReminderDefaults','setTestPushDeviceDiscretion'].includes(name)) throw new Error('Unsupported callable');
+    if (!allowedCallables.has(name)) throw new Error('Unsupported callable');
+    if (!nativeTestRuntime.isVerified()) throw new Error('Native TEST runtime not verified');
     const user = app.auth().currentUser;
     if (!user) throw new Error('No session');
     const auth = await user.getIdToken();
     check = check || await cap.Plugins.DominionAppCheck.getToken();
-    if (!check?.token || user !== app.auth().currentUser || (valid && !valid())) throw new Error('Session changed or AppCheck unavailable');
+    if (!check?.token || !nativeTestRuntime.isVerified() || user !== app.auth().currentUser ||
+        (valid && !valid())) throw new Error('Session changed or AppCheck unavailable');
     const response = await cap.Plugins.CapacitorHttp.post({
       url: 'https://europe-west1-dominionapp-45bfa.cloudfunctions.net/' + name,
       headers: {'Content-Type':'application/json', Authorization:'Bearer ' + auth, 'X-Firebase-AppCheck':check.token},
@@ -81,13 +88,12 @@
       const cleaned = uncertainCleaned && previousCleaned;
       if (!cleaned) console.warn('Previous native registration requires atomic replacement');
       if (epoch !== generation) return;
-      let app;
-      try { app = roleFirebaseApp(); } catch (_) { return; }
+      const app = nativeTestSessionApp();
+      if (!app) return;
       const user = app.auth().currentUser;
       const role = currentRole;
       const valid = () => {
-        try { return epoch === generation && app === roleFirebaseApp() && user === app.auth().currentUser; }
-        catch (_) { return false; }
+        return epoch === generation && app === nativeTestSessionApp() && user === app.auth().currentUser;
       };
       if (!user || !valid()) return;
       let step = 'N1: Android/FCM';
@@ -146,7 +152,8 @@
     const epoch=generation, expected=binding;
     return enqueue(async()=>{
       if(!expected||epoch!==generation||binding!==expected||currentRole!==expected.role)return;
-      const valid=()=>epoch===generation&&binding===expected&&currentRole===expected.role&&typeof discretionEnabled==='function'&&discretionEnabled()===enabled;
+      const valid=()=>epoch===generation&&binding===expected&&currentRole===expected.role&&
+        expected.app===nativeTestSessionApp()&&typeof discretionEnabled==='function'&&discretionEnabled()===enabled;
       if(!valid())return;
       const reply=await nativeCallable(expected.app,'setTestPushDeviceDiscretion',{token:expected.token,deviceId:expected.deviceId,enabled},null,valid);
       if(reply.data?.saved!==true)throw new Error('Device preference not confirmed');
@@ -155,7 +162,7 @@
   window.DominionNativePush = {invalidate, register, syncDiscretion, prepareCallable(app) {
     const user = app.auth().currentUser;
     const role = currentRole;
-    const valid = () => { try { return role === currentRole && app === roleFirebaseApp() && user === app.auth().currentUser; } catch (_) { return false; } };
+    const valid = () => role === currentRole && app === nativeTestSessionApp() && user === app.auth().currentUser;
     if (!user || !valid()) throw new Error('Session changed');
     return {httpsCallable: name => async data => {
       if (!valid()) throw new Error('Session changed');

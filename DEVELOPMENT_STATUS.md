@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 9. Dezember 2026 · Arbeitspaket C0.7
+Stand 9. Dezember 2026 · Arbeitspaket C0.8
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -10,7 +10,7 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 |---|---|
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
 | Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
-| Bestätigt | C0.7 unter Windows mit Node.js **26.13.1** geprüft. **218 von 218** Anwendungsregressionen bestanden, davon 194 im Hauptlauf und 24 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
+| Bestätigt | C0.8 unter Windows mit Node.js **26.13.1** geprüft. **226 von 226** Anwendungsregressionen bestanden, davon 200 im Hauptlauf und 26 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
 | Bestätigt | GitHub meldet für den Ausgangscommit erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
 | Offen | Praktische Abnahme auf Android-Geräten und die Release-Arbeitspakete unten. |
@@ -47,7 +47,25 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Nach Freigabe die in C0.6 identifizierten nativen TEST-Schreibpfade und die Callable-Freigabeliste in einem Integrationspaket prüfen. Kalender und weitere Schreibpfade verlangen derzeit teilweise die Web-Herkunft. Profilpersistenz, App Check für Storage und Push-Zustellung sind auf dem Gerät offen. Danach einen separat freigegebenen 2.22.3-Debug-Build für den Geräte-Smoke-Test erstellen. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+Nach gesonderter Freigabe einen 2.22.3-Debug-Build erstellen und auf einem Android-Gerät im isolierten TEST-Raum abnehmen. Die Abnahme sollte Anmeldung für beide Rollen, Rollenwechsel, reguläre Transaktionen, Push und die geschützten Callables umfassen. Profilpersistenz, Storage-App-Check und tatsächliche Push-Zustellung bleiben offen. Diskretionsmodus, Aufgabenanhänge und der Versionsschritt auf 2.22.4 benötigen die jeweilige Freigabe.
+
+## C0.8 – Herkunfts- und Schreibpfad-Audit
+
+Für reguläre TEST-Schreibvorgänge akzeptiert die Web-App weiterhin das HTTPS-TEST-Verzeichnis auf GitHub Pages. Der native Pfad verlangt die lokale HTTPS-Herkunft der Capacitor-WebView, Android und eine von `DominionUpdate.getVersion()` gemeldete TEST-Paketkennung. Der Aufruf benutzt die vorhandene native Brücke. Es wurde kein Java-Plugin erweitert.
+
+Zusätzlich müssen der isolierte Raum, die konfigurierte TEST-Firebase-App, die aktuelle Benutzeridentität und die bestätigte Rollenzuordnung übereinstimmen. Für Schreibvorgänge wird die aktuelle Datenbankreferenz mit der erwarteten Raumreferenz aus derselben App verglichen. Das Laufzeitsignal ist eine clientseitige Eingrenzung. Fachliche Berechtigungen, Firebase-Regeln, App Check, Konfliktsperren und Transaktionsbedingungen gelten weiterhin.
+
+| Gruppe | Geprüfte Pfade und Entscheidung |
+|---|---|
+| Reguläre Synchronisierung | `updateAuthenticatedFirebaseSync`, `persistState`, `persistChat`, `startPresence`. Gemeinsame TEST-Prüfung beim Anhängen des Raum-Listeners bzw. vor Schreibzugriffen. Der generische Collection-Pfad umfasst Einkauf, Kalenderstatus und Löschungen, Aufgabenbearbeitung, Kataloge und Antragsentwürfe, Strafbuch, Punkteverwaltung, berechtigte Einstellungen und den Aktivitätsstream. |
+| Fachliche Transaktionen | `commitCalendar`, `isTaskCreationTestEnvironment`, `closeTaskAtomically`, `processTaskDeadlines`, `confirmRedemption`, `closeRedemption`. Die vorhandenen Rollen-, Ausgangsdaten- und Konfliktbedingungen bleiben bestehen. |
+| Regeln und Antragsentscheidungen | `commitRuleMove`, `toggleRuleLock`, `proposeRuleEdit`, `proposeRuleMove`, `requestRuleDelete`, `addRuleChild`, `decideMgmtApplication`, `acknowledgeMgmtDecision`. Das native TEST-Fenster kann die regulären Pfade verwenden. Verlauf, Sperrvererbung und Punktebuchungen bleiben an die vorhandenen Transaktionen gebunden. |
+| Diagnose und Administration | Konfliktansicht und Serverdiagnose, Zählerprüfung, Präsenz-Sicherheitstest, Geräteeinstellungen und lokale Firebase-/Backup-Einstellungen geprüft. Die gemeinsamen nativen Schreibbedingungen ersetzen die spezielleren Diagnosebedingungen nicht. |
+| Datenreparatur und Wiederherstellung | Zähler- und Strafnummernreparatur, Konfliktwiederherstellung, Wiederherstellung zurückgezogener Aufgaben, Push-Test-Reparatur sowie das bereits native Anhangs-Recovery wurden geprüft. Bestehende Beschränkungen bleiben erhalten. |
+| Test und Entwicklung | Regel-Fixture-Import, Testdatenimport und Entwicklungspunktestand bleiben an die bestehende Entwicklungsfreigabe und die Web-Herkunft gebunden. |
+| Gesperrte bzw. lokale Funktionen | Diskretionsmodus und das Speichern von Aufgabenanhängen bleiben gesperrt. Die Profilbearbeitung bleibt Sitzungsvorschau. Das vorbereitete Profilbild-Speichermodul erhält keine neue Anbindung. |
+
+Die native Callable-Liste enthält zusätzlich genau `lovenseTestGetStatus`, `lovenseTestCreatePairing` und `lovenseTestDisconnect`. Sie nutzt die bereits vorhandenen Aufrufe des Gerätepanels. Die serverseitige Rolle-2-Prüfung und App-Check-Pflicht sowie die ausdrückliche Zustimmung zur Kopplung blieben bestehen. Der HTTP-Callback ist kein nativer Callable. Native Aufrufe und Push-Registrierung prüfen die bestätigte Laufzeit und aktive Rollensitzung. Die Bereinigung einer früheren Push-Bindung bleibt an das Benutzerkennzeichen der vorherigen App und die serverseitige Geräteprüfung gebunden.
 
 ## Technische Architektur
 
@@ -67,7 +85,7 @@ Vom Repository-Wurzelverzeichnis aus:
 node --test tests/*.test.cjs
 node --test functions/test/reminders.test.js mobile/test/native-push.test.js
 node --test tests/task-upload-recovery.test.cjs
-node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs
+node --test tests/task-upload-recovery.test.cjs tests/role-neutrality.test.cjs tests/native-test-runtime.test.cjs mobile/test/native-push.test.js
 node --test mobile/test/android-assets.test.js
 node --check functions/index.js
 node --check mobile/native-push.js

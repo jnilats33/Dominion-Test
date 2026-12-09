@@ -57,13 +57,15 @@ test('Android assets are regenerated from the current sources and contain all na
     'function registerTestPushToken() { if (window.DominionNativePush) return window.DominionNativePush.register(false);',
     'async function requestPushPermissions() { if (window.DominionNativePush) return window.DominionNativePush.register(true);',
     'async function prepareRoleCallable(app) { if (window.DominionNativePush) return window.DominionNativePush.prepareCallable(app);',
-    'if (window.DominionNativePush) await window.DominionNativePush.invalidate();\n        await app.auth().signOut();',
-    "firebaseRoomPathPending!==DEFAULT_ROOM_CODE||(!window.DominionNativePush&&(location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))))return;"
+    'if (window.DominionNativePush) await window.DominionNativePush.invalidate();\n        await app.auth().signOut();'
   ]) {
     assert.equal(html.split(hook).length - 1, 1, hook);
   }
   assert.match(html, /const DISCRETION_UI_READY = false;/);
   assert.match(html, /const attachmentReleaseEnabled = false;/);
+  assert.match(html, /await nativeTestRuntime\.initialize\(\);/);
+  assert.match(html, /firebaseRoomPathPending!==DEFAULT_ROOM_CODE\|\|!isRegularTestWriteEnvironment\(\)\)return;/);
+  assert.doesNotMatch(html, /!window\.DominionNativePush&&\(location\.hostname/);
   for (const [, body] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
     if (body.trim()) new vm.Script(body, {filename: generatedIndex});
   }

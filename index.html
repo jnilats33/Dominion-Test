@@ -3090,7 +3090,8 @@
     const pendingCollectionWrites = new Map();
     function persistState() {
       saveStateLocalOnly();
-      if (!firebaseDbRef || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate || !lastRemoteState) return;
+      if (!firebaseDbRef || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate ||
+          !lastRemoteState || !isRegularTestWriteEnvironment()) return;
       const stateWithoutChat = { ...appState };
       delete stateWithoutChat.chat;
       delete stateWithoutChat.chatV2;
@@ -3112,6 +3113,7 @@
         let observedMismatch = null;
         const failWrite = (error) => {
           pendingCollectionWrites.delete(key);
+          if (roomRef !== firebaseDbRef || !isRegularTestWriteEnvironment()) return;
           console.warn('Firebase Konflikt oder Speicherfehler in', key, error);
           const diagnostic = {
             at: new Date().toISOString(), collection: key, phase: writePhase,
@@ -3134,6 +3136,10 @@
         // null for an uncached location, even when that location exists remotely.
         // The transaction still compares the live value to prevent lost updates.
         roomRef.child(key).once('value').then(snapshot => {
+          if (roomRef !== firebaseDbRef || !isRegularTestWriteEnvironment()) {
+            pendingCollectionWrites.delete(key);
+            return;
+          }
           if (!sameRemoteValue(snapshot.val(), expected)) {
             observedMismatch = snapshot.val() === null ? 'null' : Array.isArray(snapshot.val()) ? 'array' : typeof snapshot.val();
             failWrite(new Error('Serverstand vor Transaktion geändert'));
@@ -3142,6 +3148,7 @@
           writePhase = 'transaktion';
           let transactionAttempts = 0;
           roomRef.child(key).transaction(current => {
+            if (roomRef !== firebaseDbRef || !isRegularTestWriteEnvironment()) return;
             transactionAttempts++;
             // The RTDB SDK can call the updater first with an empty local
             // cache. A pre-read has already confirmed the exact server value.
@@ -3181,7 +3188,8 @@
     // Production chat v2: write only the new message, never the whole history.
     function persistChat(message) {
       saveStateLocalOnly();
-      if (!message || !firebaseDbRef || !productionRoomLoaded || isApplyingRemoteUpdate) return;
+      if (!message || !firebaseDbRef || !productionRoomLoaded || isApplyingRemoteUpdate ||
+          !isRegularTestWriteEnvironment()) return;
       firebaseDbRef.child('chatV2').child(message.id).set(sanitizeForFirebase(message))
         .catch(error => {
           console.warn('Chat-v2 Sync Fehler:', error);
@@ -3286,6 +3294,57 @@
     const roleApps = new Map();
     const verifiedSessions = new Map();
     let activeAuthApp = null, authBusy = false, authReady = false;
+    const nativeTestRuntime = (() => {
+      let verified = false;
+      function isLocalAndroid() {
+        const cap = window.Capacitor;
+        try {
+          return location.origin === 'https://localhost' &&
+            ['/', '/index.html'].includes(location.pathname) &&
+            cap?.isNativePlatform?.() === true && cap.getPlatform?.() === 'android' &&
+            cap.isPluginAvailable?.('DominionUpdate') === true;
+        } catch (_) {
+          return false;
+        }
+      }
+      return {
+        async initialize() {
+          verified = false;
+          try {
+            if (!isLocalAndroid()) return;
+            const info = await window.Capacitor.Plugins.DominionUpdate.getVersion();
+            verified = isLocalAndroid() && info?.packageName === 'app.dominion.mobile.test' &&
+              Number.isSafeInteger(info.versionCode) && info.versionCode > 0;
+          } catch (_) {
+            verified = false;
+          }
+        },
+        isVerified() { return verified && isLocalAndroid(); }
+      };
+    })();
+
+    function isTestWebOrigin() {
+      return location.protocol === 'https:' && location.hostname === 'jnilats33.github.io' &&
+        !location.port && location.pathname.startsWith('/Dominion-Test/');
+    }
+
+    function nativeTestSessionApp() {
+      if (!nativeTestRuntime.isVerified() || firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
+          !testAuthUser || !sameKnownRole(testAuthRole,currentRole)) return null;
+      const role = window.DominionRoleIdentity.legacyRole(currentRole);
+      const app = role && roleApps.get(role);
+      if (!app || app !== activeAuthApp || app.options?.projectId !== FIREBASE_WEB_CONFIG.projectId ||
+          app.options.databaseURL !== DEFAULT_FB_URL || verifiedSessions.get(app) !== testAuthUser ||
+          app.auth().currentUser !== testAuthUser) return null;
+      return app;
+    }
+
+    function isRegularTestWriteEnvironment() {
+      if (isTestWebOrigin()) return true;
+      const app = nativeTestSessionApp();
+      return !!app && !!firebaseDbRef &&
+        app.database().ref('rooms/' + DEVELOPMENT_TEST_ROOM).isEqual(firebaseDbRef);
+    }
     let pushRegistrationQueue = Promise.resolve();
     function roleWriteBusy() {
       return authBusy || ruleMovePending || calendarWritePending || pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
@@ -3608,7 +3667,9 @@
       updateSyncIndicator(false);
     }
     function updateAuthenticatedFirebaseSync() {
-      if (!testAuthUser || testAuthRole !== currentRole || !currentRole) { detachRoleSync(); return; }
+      if (!testAuthUser || testAuthRole !== currentRole || !currentRole ||
+          firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM) { detachRoleSync(); return; }
+      if (!isTestWebOrigin() && !nativeTestSessionApp()) { detachRoleSync(); return; }
       if (!firebaseDbRef && firebaseRoomPathPending) attachFirebaseListener(firebaseRoomPathPending);
       startPresence();
     }
@@ -4466,7 +4527,7 @@
       finally{if(valid()){try{await own.remove();await own.onDisconnect().cancel();}catch(e){lines.push('Aufräumen fehlgeschlagen: '+e.message);}}else lines.push('Aufräumen über onDisconnect vorgesehen.');out.textContent=lines.join('\n');btn.disabled=false;}
     }
     function startPresence(){
-      if(!currentRole||!testAuthUser||testAuthRole!==currentRole||!firebaseDbRef||firebaseRoomPathPending!==DEFAULT_ROOM_CODE||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(!currentRole||!testAuthUser||testAuthRole!==currentRole||!firebaseDbRef||firebaseRoomPathPending!==DEFAULT_ROOM_CODE||!isRegularTestWriteEnvironment())return;
       if(presenceContext?.role===currentRole)return;
       stopPresence();
       const db=roleFirebaseApp().database(),role=currentRole;
@@ -5109,8 +5170,7 @@
       if (discretionEnabled() || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || mgmtReadReceiptPending) return;
       const a = (appState.mgmtApplications || []).find(x => x.id === id);
       if (!a || !isMgmtDecisionUnread(a)) return;
-      if (location.hostname !== 'jnilats33.github.io' ||
-          !location.pathname.startsWith('/Dominion-Test/') ||
+      if (!isRegularTestWriteEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
           !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_TWO) || isApplyingRemoteUpdate) {
@@ -6079,7 +6139,7 @@
     }
     let calendarWritePending = false;
     async function commitCalendar(data, original, pair) {
-      if(ruleMovePending || calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || deadlineTransactionPending || mgmtDecisionPending || location.hostname!=='jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
+      if(ruleMovePending || calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || deadlineTransactionPending || mgmtDecisionPending || !isRegularTestWriteEnvironment() || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
         calendarConflictMessage('Speichern derzeit nicht möglich. Bitte Live-Synchronisation prüfen.'); return false;
       }
       const role=currentRole, room=firebaseDbRef, timestamp=Date.now(), actorName=storedRoleName(role);
@@ -6557,7 +6617,7 @@
       if (ruleMovePending || taskClosurePending || deadlineTransactionPending || !firebaseDbRef || !productionRoomLoaded ||
           productionSyncConflict || isApplyingRemoteUpdate || recoveryPending ||
           pendingCollectionWrites.size || !lastRemoteState || !lastRemoteRawState ||
-          firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM) return false;
+          firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !isRegularTestWriteEnvironment()) return false;
       // Do not overwrite unsaved local task or ledger edits with a root transaction.
       if (!sameRemoteValue(appState.mgmt, lastRemoteState.mgmt) ||
           !sameRemoteValue(appState.rewardLedger, lastRemoteState.rewardLedger)) return false;
@@ -6959,16 +7019,7 @@
             return next;
     }
     function isTaskCreationTestEnvironment() {
-      if(location.protocol==='https:' && location.hostname==='jnilats33.github.io' &&
-         location.pathname.startsWith('/Dominion-Test/'))return true;
-      // Native test build only; never authorize an arbitrary localhost browser.
-      return window.Capacitor?.isNativePlatform?.()===true &&
-        window.Capacitor?.getPlatform?.()==='android' &&
-        location.hostname==='localhost' &&
-        ['https:','http:'].includes(location.protocol) &&
-        firebaseRoomPathPending===DEVELOPMENT_TEST_ROOM &&
-        !!activeAuthApp && !!testAuthUser &&
-        activeAuthApp.auth().currentUser===testAuthUser && testAuthRole===currentRole;
+      return isRegularTestWriteEnvironment();
     }
     const taskAttachmentRetryBlocked = new WeakSet();
     async function saveTask() {
@@ -7215,7 +7266,7 @@
       if (decision === 'extend' && (!Number.isFinite(Date.parse(deadline)) || Date.parse(deadline) <= Date.now())) { showToast('Neue Frist muss in der Zukunft liegen.','error'); return false; }
       if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser ||
           !['done','rejected','withdraw','extend'].includes(decision) || taskClosurePending ||
-          location.hostname !== 'jnilats33.github.io' || !location.pathname.startsWith('/Dominion-Test/') ||
+          !isRegularTestWriteEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !firebaseDbRef || !productionRoomLoaded ||
           productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
           taskCreationPending || mgmtDecisionPending || pendingCollectionWrites.size || !lastRemoteState ||
@@ -7477,6 +7528,7 @@
     async function confirmRedemption() {
       const mode = redemptionMode();
       const blockers = [];
+      if (!isRegularTestWriteEnvironment()) blockers.push('Bestätigte TEST-Laufzeit erforderlich');
       if (!mode) blockers.push('Rolle/Punktestand erlauben keine Einlösung');
       if (redemptionPending) blockers.push('Buchung läuft bereits');
       if (!firebaseDbRef || !productionRoomLoaded || !lastRemoteState)
@@ -7507,7 +7559,7 @@
           !Number.isSafeInteger(total) || total <= 0 || total > Math.abs(rewardBalance())) return;
       if (!confirm(chosen.map(item=>item.count+'× '+item.title+' ('+(item.count*item.cost)+' Punkte)').join('\\n') +
         '\\n\\nGesamt: '+total+' Punkte. Verbindlich einlösen?')) return;
-      if (redemptionMode() !== mode || pendingCollectionWrites.has('rewardLedger') ||
+      if (!isRegularTestWriteEnvironment() || redemptionMode() !== mode || pendingCollectionWrites.has('rewardLedger') ||
           pendingCollectionWrites.has('mgmt') ||
           !sameRemoteValue(appState.rewardLedger,lastRemoteState.rewardLedger) ||
           !redemptionMgmtMatchesRemote()) return;
@@ -7565,7 +7617,7 @@
     }
     async function closeRedemption(id) {
       if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
-          !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
+          !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || !isRegularTestWriteEnvironment() ||
           !lastRemoteState || redemptionClosing ||
           pendingCollectionWrites.has('rewardLedger') ||
           pendingCollectionWrites.has('strafbuch') ||
@@ -7994,8 +8046,7 @@
         ? window.applicationDecisionConfirmed.comment : '';
       window.applicationDecisionConfirmed = null;
       // No local fallback: application, catalog and reward ledger must commit together.
-      if (location.hostname !== 'jnilats33.github.io' ||
-          !location.pathname.startsWith('/Dominion-Test/') ||
+      if (!isRegularTestWriteEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
           isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
@@ -8260,7 +8311,7 @@
       return null;
     }
     async function commitRuleMove(id,direction,undo=false){
-      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/')){showToast('Regelverschiebung derzeit nicht möglich.','error');return;}
+      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment()){showToast('Regelverschiebung derzeit nicht möglich.','error');return;}
       const ref=firebaseDbRef,role=currentRole;
       const baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
@@ -8285,7 +8336,7 @@
       finally{ruleMovePending=false;renderVerwaltung();}
     }
     async function toggleRuleLock(id,branchLock){
-      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return;
       const ref=firebaseDbRef,baseline=lastRemoteRawState?.mgmt?.regeln||[],at=Date.now();
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[])){showToast('Synchronisation abwarten.','error');return;}
       ruleMovePending=true;
@@ -8333,7 +8384,7 @@
         const request=!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)&&(p.reviewRequired||DominionRuleTree.locked(DominionRuleTree.normalize(appState.mgmt.regeln),item.id));
         return openRuleDialog({heading:request?'Regeländerung vorschlagen':'Regel bearbeiten',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d,request)});
       }
-      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return false;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return false;
       const {title,desc}=draft,ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
       ruleMovePending=true;
       try{
@@ -8367,7 +8418,7 @@
       return {locks:rows.filter(x=>branch.has(x.id)).map(x=>[x.id,!!x.masterLocked,!!x.branchLocked,x.createdBy||'']),permissions:['visible','reviewRequired','editOwn','editOthers','edit'].map(k=>permissions?.[k]??null)};
     }
     async function proposeRuleMove(item,direction){
-      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO)||ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return;
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),plan=ruleMovePlan(rows,item.id,direction);if(!plan)return;
       const localPerm=appState.permissions?.regeln||{};
       const intendedProposal=!!localPerm.reviewRequired||[...DominionRuleTree.descendants(rows,item.id)].some(x=>DominionRuleTree.locked(rows,x))||!!(plan[0]&&DominionRuleTree.branchLocked(rows,plan[0]));
@@ -8403,7 +8454,7 @@
       const rows=DominionRuleTree.normalize(appState.mgmt.regeln),branch=DominionRuleTree.descendants(rows,item.id);
       if(!mode)return openRuleDialog({heading:sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)?'Regel löschen':'Löschung vorschlagen',title:item.title,deletion:true,count:branch.size,submit:m=>requestRuleDelete(item,m,sanitizeForFirebase(rows))});
       if(!sameRemoteValue(rows,confirmedRows))throw Error('Regelbestand wurde zwischenzeitlich geändert. Bitte Dialog schließen und Löschung erneut prüfen.');
-      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline=lastRemoteRawState?.mgmt?.regeln||[];
       if(!sameRemoteValue(appState.mgmt.regeln||[],lastRemoteState?.mgmt?.regeln||[]))return;
       ruleMovePending=true;
@@ -8434,7 +8485,7 @@
       if(!hasPermission('regeln','add'))return;
       if(!draft){const proposal=!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)&&(!!appState.permissions?.regeln?.reviewRequired||!!(parent&&DominionRuleTree.branchLocked(DominionRuleTree.normalize(appState.mgmt.regeln),parent.id)));return openRuleDialog({heading:(parent?'Unterregel':'Hauptregel')+(proposal?' beantragen':' anlegen'),submit:d=>addRuleChild(parent,d,proposal)});}
       const {title,desc}=draft;
-      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return;
       const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
       ruleMovePending=true;
       try{
@@ -9407,9 +9458,10 @@
       return `${parts[2]}.${parts[1]}.${parts[0]}`;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadState();
       updateLoginLabels();
+      await nativeTestRuntime.initialize();
       initFirebaseSync();
       // Also initialize the TEST-only counter button on a clean reload,
       // when there is no conflict and no conflict-state transition.

@@ -1017,7 +1017,7 @@ test('task operation guards reject unauthorized roles and preserve synchronizati
   const a=source.indexOf('function '+name+'('),b=source.indexOf('if (!sameKnownRole(currentRole',a),e=source.indexOf(name==='closeTaskAtomically'?' {\n        showToast':' return showToast',b);
   assert.ok(a>=0&&b>a&&e>b);
   const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},decision:'done',location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false,isApplyingRemoteUpdate:false,recoveryPending:false,deadlineTransactionPending:false,taskClosurePending:false,taskCreationPending:false,mgmtDecisionPending:false,calendarWritePending:false,pendingCollectionWrites:new Set(),lastRemoteState:{},lastRemoteRawState:{},appState:{},sameRemoteValue:(a,b)=>a===b,roleWriteBusy:()=>false};
-  const ctx={...baseline};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+'function allowed(){'+source.slice(b,e)+' return false;return true;}',ctx);
+  const ctx={...baseline,isRegularTestWriteEnvironment:()=>true};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+'function allowed(){'+source.slice(b,e)+' return false;return true;}',ctx);
   for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
    Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole),name);
   }
@@ -1034,7 +1034,7 @@ test('redemption completion preserves role guards and archive compatibility',()=
  const t=source.indexOf('firebaseDbRef.transaction(current => {',a),u=source.indexOf('},undefined,false)',t);
  assert.ok(a>=0&&b>a&&e>b&&c>=0&&d>c&&t>e&&u>t);
  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false,lastRemoteState:{},appState:{},redemptionClosing:false,pendingCollectionWrites:new Set(),sameRemoteValue:(a,b)=>a===b,id:'r',isReward:true};
- const ctx={...baseline};vm.createContext(ctx);
+ const ctx={...baseline,isRegularTestWriteEnvironment:()=>true};vm.createContext(ctx);
  vm.runInContext(source.slice(c,d)+'function allowed(){'+source.slice(b,e)+' return false;return true;} function transaction(current){'+source.slice(t+'firebaseDbRef.transaction(current => {'.length,u)+'}',ctx);
  for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
   Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole));

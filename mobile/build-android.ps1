@@ -57,8 +57,7 @@ function Initialize-WebAssets {
     $html = $html.Replace('async function requestPushPermissions() {', 'async function requestPushPermissions() { if (window.DominionNativePush) return window.DominionNativePush.register(true);')
     $nativeHooks = @(
         @('async function prepareRoleCallable(app) {', 'async function prepareRoleCallable(app) { if (window.DominionNativePush) return window.DominionNativePush.prepareCallable(app);'),
-        @(('await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);'), ('if (window.DominionNativePush) await window.DominionNativePush.invalidate();' + [char]10 + '        await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);')),
-        @("firebaseRoomPathPending!==DEFAULT_ROOM_CODE||location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))return;", "firebaseRoomPathPending!==DEFAULT_ROOM_CODE||(!window.DominionNativePush&&(location.hostname!=='jnilats33.github.io'||!location.pathname.startsWith('/Dominion-Test/'))))return;")
+        @(('await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);'), ('if (window.DominionNativePush) await window.DominionNativePush.invalidate();' + [char]10 + '        await app.auth().signOut();' + [char]10 + '        verifiedSessions.delete(app);'))
     )
     $html = $html.Replace("`r`n", "`n")
     foreach ($pair in $nativeHooks) {
