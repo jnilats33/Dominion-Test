@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Review draft only. Bind the real TEST accounts in a separately approved release.
+    function isTestUser() {
+      return request.auth != null && (
+        (request.auth.uid == 'C025_REPLACE_WITH_TEST_UID_ROLE1'
+          && request.auth.token.dominionTestRole == 'Master') ||
+        (request.auth.uid == 'C025_REPLACE_WITH_TEST_UID_ROLE2'
+          && request.auth.token.dominionTestRole == 'Daisy')
+      );
+    }
+
+    match /updates/test/{fileName} {
+      allow get: if bucket == 'dominionapp-45bfa.firebasestorage.app'
+        && isTestUser()
+        && (fileName == 'manifest.json' || fileName.matches('Dominion-TEST-[1-9][0-9]{0,9}[.]apk'));
+    }
+  }
+}

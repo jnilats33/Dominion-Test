@@ -3,6 +3,32 @@
   if (!cap || !cap.isNativePlatform || !cap.isNativePlatform() || cap.getPlatform() !== 'android') return;
   const panel = document.getElementById('settings-panel-basics');
   if (!panel || document.getElementById('native-app-version-card')) return;
+  const project = 'dominionapp-45bfa';
+  const bucket = project + '.firebasestorage.app';
+  const manifestUrl = 'https://firebasestorage.googleapis.com/v0/b/' + bucket + '/o/updates%2Ftest%2Fmanifest.json?alt=media';
+
+  function usableToken(token) {
+    return typeof token === 'string' && token.length <= 16384 && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token);
+  }
+
+  function updateSession() {
+    const app = nativeTestSessionApp();
+    const user = app?.auth().currentUser;
+    if (!user || app.options.projectId !== project || app.options.storageBucket !== bucket ||
+        appCheckProviders.get(app) !== true) return null;
+    return {app, user, epoch: discretionSessionEpoch};
+  }
+
+  function sessionIsCurrent(session) {
+    const current = updateSession();
+    return !!current && current.app === session.app && current.user === session.user && current.epoch === session.epoch;
+  }
+
+  let download = null;
+  Object.defineProperty(window, 'dominionUpdateSessionCurrent', {
+    value: id => !!download && download.id === id && sessionIsCurrent(download.session)
+  });
+
   const card = document.createElement('div');
   card.id = 'native-app-version-card';
   card.className = 'p-4 rounded-2xl bg-white/[0.03] border border-slate-800 space-y-2';
@@ -38,16 +64,23 @@
     let stage = 'D2: Firebase-Sitzung';
     let httpStatus = null;
     try {
-      const app = roleFirebaseApp();
-      const user = app.auth().currentUser;
-      if (!user) throw new Error('No session');
+      const session = updateSession();
+      if (!session) throw new Error('No verified TEST session');
       stage = 'D3: Anmeldetoken';
-      const token = await user.getIdToken();
-      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      const token = await session.user.getIdToken();
+      if (!usableToken(token) || !sessionIsCurrent(session)) throw new Error('Session changed');
+      stage = 'App Check: TEST-App konnte nicht bestätigt werden';
+      const check = await session.app.appCheck().getToken(true);
+      if (!usableToken(check?.token) ||
+          nativeAppCheckExpiresAt <= Date.now() + 30000) throw new Error('Native attestation unavailable');
+      if (!sessionIsCurrent(session)) {
+        stage = 'D2: Firebase-Sitzung geändert';
+        throw new Error('Session changed');
+      }
       stage = 'D4: Storage-Netzwerkzugriff';
       const response = await cap.Plugins.CapacitorHttp.get({
-        url: 'https://firebasestorage.googleapis.com/v0/b/dominionapp-45bfa.firebasestorage.app/o/updates%2Ftest%2Fmanifest.json?alt=media',
-        headers: { Authorization: 'Firebase ' + token, 'Cache-Control': 'no-cache' },
+        url: manifestUrl,
+        headers: { Authorization: 'Firebase ' + token, 'X-Firebase-AppCheck': check.token, 'Cache-Control': 'no-cache' },
         disableRedirects: true, connectTimeout: 10000, readTimeout: 10000, responseType: 'json'
       });
       httpStatus = response.status;
@@ -55,7 +88,10 @@
       if (response.status !== 200) throw new Error('HTTP error');
       stage = 'D6: Manifest lesen';
       const manifest = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      if (!sessionIsCurrent(session)) {
+        stage = 'D2: Firebase-Sitzung geändert';
+        throw new Error('Session changed');
+      }
       stage = 'D7: Manifest validieren';
       if (manifest.schemaVersion !== 1 || manifest.channel !== 'test' || manifest.packageName !== installed.packageName || !Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1 || typeof manifest.available !== 'boolean') throw new Error('Invalid manifest');
       if (!manifest.available || manifest.versionCode <= installed.versionCode) {
@@ -82,7 +118,7 @@
         notes.append(label, list);
         notes.hidden = false;
       }
-      pending = {app, user, manifest};
+      pending = {session, manifest};
       install.hidden = false;
     } catch (e) {
       updateStatus.textContent = 'Update-Vorgang fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
@@ -90,8 +126,8 @@
   });
   install.addEventListener('click', async () => {
     if (!pending || install.disabled || button.disabled) return;
-    const {app, user, manifest} = pending;
-    if (app !== roleFirebaseApp() || user !== app.auth().currentUser) {
+    const {session, manifest} = pending;
+    if (!sessionIsCurrent(session)) {
       pending = null;
       install.hidden = true;
       notes.hidden = true;
@@ -101,16 +137,23 @@
     install.disabled = true;
     button.disabled = true;
     try {
-      const freshToken = await user.getIdToken();
-      if (app !== roleFirebaseApp() || user !== app.auth().currentUser) throw new Error('Session changed');
+      const freshToken = await session.user.getIdToken();
+      if (!usableToken(freshToken) || !sessionIsCurrent(session)) throw new Error('Session changed');
+      const id = crypto.randomUUID();
+      download = {id, session};
       updateStatus.textContent = 'APK wird heruntergeladen und geprüft …';
-      const result = await cap.Plugins.DominionUpdate.installUpdate({token: freshToken, sha256: manifest.sha256, versionCode: manifest.versionCode});
+      const result = await cap.Plugins.DominionUpdate.installUpdate({
+        token: freshToken, sessionId: id, sha256: manifest.sha256, versionCode: manifest.versionCode
+      });
       updateStatus.textContent = result.permissionRequired
         ? 'Bitte Installation aus dieser Quelle erlauben, zurückkehren und erneut auf Updates prüfen.'
         : 'APK geprüft. Bitte Installation im Android-Dialog bestätigen.';
     } catch (e) {
-      updateStatus.textContent = 'Update konnte nicht vorbereitet werden. Bitte erneut auf Updates prüfen.';
+      updateStatus.textContent = e?.code === 'UPDATE_APP_CHECK'
+        ? 'Die TEST-App konnte für den Download nicht bestätigt werden. Bitte erneut auf Updates prüfen.'
+        : 'Update konnte nicht vorbereitet werden. Bitte erneut auf Updates prüfen.';
     } finally {
+      download = null;
       pending = null;
       install.hidden = true;
       install.disabled = false;

@@ -829,7 +829,7 @@ test('Android build copies every local script referenced by the application',()=
 });
 
 test('session entry validates role before mutating session and accepts both neutral roles',()=>{
- const calls=[],ctx={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:null,discretionSessionEpoch:0,nativeDiscretionRequested:'pending',masterToDaisyBypass:true,document:{getElementById:()=>({classList:{add(){},remove(){}}})},getDevicePrefs:()=>({}),refreshAllUI:()=>calls.push('refresh'),switchTab:t=>calls.push(t),activateRoleSession:()=>calls.push('activate'),activeSettingsSubTab:null};
+ const calls=[],ctx={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:null,discretionSessionEpoch:0,nativeDiscretionRequested:'pending',masterToDaisyBypass:true,document:{getElementById:()=>({classList:{add(){},remove(){}}})},getDevicePrefs:()=>({}),refreshAllUI:()=>calls.push('refresh'),switchTab:t=>calls.push(t),activateRoleSession:()=>calls.push('activate'),cancelChatRecording:()=>calls.push('cancel audio'),closeChatImage:()=>calls.push('close image'),activeSettingsSubTab:null};
  vm.createContext(ctx);
  const a=source.indexOf('function enterApp(role)'),b=source.indexOf('function logoutRole()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.enterApp('invalid');assert.equal(ctx.currentRole,null);assert.equal(ctx.discretionSessionEpoch,0);assert.equal(ctx.nativeDiscretionRequested,'pending');assert.equal(calls.length,0);
@@ -837,6 +837,7 @@ test('session entry validates role before mutating session and accepts both neut
    ctx.enterApp(input);assert.equal(ctx.currentRole,expected);assert.equal(ctx.nativeDiscretionRequested,null);assert.equal(ctx.masterToDaisyBypass,false);
  }
  assert.equal(ctx.discretionSessionEpoch,4);assert.equal(calls.filter(x=>x==='activate').length,4);
+ assert.deepEqual(calls.slice(0,3),['cancel audio','close image','refresh']);
 });
 
 test('central permission check accepts neutral and legacy roles and denies unknown roles',()=>{
