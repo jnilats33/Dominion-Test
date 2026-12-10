@@ -72,7 +72,8 @@ function fixture({native = true, role = 'Master', grant = 'granted'} = {}) {
     clearTimeout(id) { state.timers.delete(id); },
     MediaRecorder: Recorder, Blob, FileReader: Reader, Audio: Probe, appState,
     URL: {createObjectURL: () => 'blob:fixture', revokeObjectURL: url => state.urls.push(url)},
-    persistChat: message => state.sends.push(message), renderChat() {}, scrollChatToBottom() {},
+    submitChatMessage(message) { if (state.blocked) return false; state.sends.push(message); return true; },
+    renderChat() {}, scrollChatToBottom() {},
     correctedAudioDataUrl: value => value, showToast: message => state.toasts.push(message)
   });
   vm.runInContext(functions, ctx);
@@ -187,6 +188,28 @@ test('foreground native recording releases tracks and sends audio with media dur
   assert.equal(state.sends[0].sender, 'Daisy');
   assert.equal(state.sends[0].duration, 2.25);
   assert.deepEqual(state.urls, ['blob:fixture']);
+});
+
+test('a blocked audio draft releases the microphone and needs an explicit send or discard', async () => {
+  const {ctx, node, state} = fixture();
+  state.blocked = true;
+  await ctx.toggleVoiceRecording(click);
+  state.recorder.ondataavailable({data: new Blob(['sample'], {type: 'audio/webm'})});
+  await ctx.toggleVoiceRecording(click);
+  state.recorder.onstop();
+  state.probe.onloadedmetadata();
+  state.reader.complete();
+  assert.equal(state.stopped, 1);
+  assert.equal(state.sends.length, 0);
+  assert.equal(node('chat-audio-draft').hidden, false);
+  state.blocked = false;
+  await ctx.toggleVoiceRecording(click);
+  assert.equal(state.requests, 1);
+  assert.equal(state.sends.length, 0);
+  ctx.sendChatAudioDraft();
+  ctx.sendChatAudioDraft();
+  assert.equal(state.sends.length, 1);
+  assert.equal(node('chat-audio-draft').hidden, true);
 });
 
 test('web capture retains format and uses stop time when duration metadata is unavailable', async () => {

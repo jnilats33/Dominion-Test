@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 10. Dezember 2026 · C0.27-R
+Stand 10. Dezember 2026 · C0.34
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -17,9 +17,10 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 | Bestätigt | C0.18 bestätigt nativen App Check, authentifizierten RTDB-Lesezugriff und den lesenden TEST-Callable für `role1` und `role2` auf der installierten C0.15-APK. |
 | Bestätigt | UI-224-01 ist technisch und praktisch abgenommen. Die manuelle Abnahme C0.22 bestand alle sieben Prüfpunkte. |
 | Lokal geprüft | C0.25 implementiert native App-Check-Absicherung beider Updater-Abrufe. Geräteabnahme mit einer künftig signierten TEST-APK steht aus. |
-| Lokal geprüft | C0.28 korrigiert Chatbild-Großansicht und native Audioaufnahme. Eine praktische Wiederholungsprüfung auf Android steht aus. |
+| Praktisch abgenommen | C0.31 bestätigt Chatbild-Großansicht und native Audioaufnahme aus C0.28. UI-224-02 und UI-224-03 sind abgenommen. |
 | Lokal geprüft | C0.27-R fasst C0.25 und C0.28 einschließlich der Korrektur für überlappende Mikrofonanfragen zusammen. |
-| Offen | Praktische Medienprüfung mit synthetischen TEST-Daten, Push-Zustellung und die verbleibenden Release-Arbeitspakete unten. |
+| Bestätigt | Die original signierte C0.29-APK wurde in C0.30 datenerhaltend installiert. Kaltstart und authentifizierte TEST-Leseprüfung in C0.30-R waren erfolgreich. |
+| Lokal geprüft | UI-224-04 (Priorität 2, release-relevant) ist implementiert. Die praktische Wiederholung M8-R steht aus. Updater-Geräteabnahme, Push-Zustellung und weitere Release-Arbeitspakete bleiben offen. |
 
 Bestehende Aktivierungssperren bleiben bestehen. PROD bleibt unangetastet.
 
@@ -53,7 +54,7 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-C0.27-R konsolidiert den nativen Updater und die Medienkorrekturen. Nach Aufnahme dieses Stands in eine separat freigegebene TEST-APK folgen die Updater-Geräteabnahme und die Wiederholung der offenen Medienprüfungen. Push-Zustellung, Diskretionsmodus, Aufgabenanhänge, weitere TEST-Schreibtests und der Versionsschritt auf 2.22.4 bleiben eigene Freigabepunkte.
+Die seit C0.30 installierte C0.29-TEST-APK enthält den konsolidierten Updater und die in C0.31 abgenommenen Medienkorrekturen. UI-224-04 ist lokal implementiert und geprüft. Ein neuer TEST-Build, das Geräteupdate und die praktische Wiederholung M8-R erfordern gesonderte Freigaben. Updater-Geräteabnahme, Push-Zustellung, Diskretionsmodus, Aufgabenanhänge, weitere TEST-Schreibtests und der Versionsschritt auf 2.22.4 bleiben eigene Freigabepunkte.
 
 ## UI-224-01 – Kopfbereich des Aktivitätsstreams
 
@@ -138,6 +139,82 @@ Der Anwender bestätigte **7/7** Prüfpunkte. L1 Kopfbereich, L2 Bedienelemente,
 - **Prüfungen.** 249 lokale JavaScript-Regressionen (223 Hauptlauf und 26 Reminder/Native Push), elf Syntaxprüfungen, Android-Asset-Test, zwölf frisch ausgeführte Android-Unit-Tests und 16 Fälle des lokalen Storage-Regelruntimes bestanden. Edge bestätigte Bildlayout, Zoom, Schließen und Scrollposition bei vier Größen. Der manifestbasierte Debug- und Release-Preflight bestätigte TEST-Paket und Audioberechtigungen. Die GitHub-Push-Prüfungen sind **Task upload recovery tests** und **Native role regression**. Die erweiterte Medien- und Updater-Matrix wurde lokal ausgeführt.
 - **Freigabestand.** Die Aktivierungssperren blieben erhalten. Der TEST-Storage-Modus wurde lesend als `UNENFORCED` bestätigt. Der veröffentlichte Regelsatz entspricht weiterhin C0.25. Der neue Regelsatz ist ein lokaler Review-Entwurf. Geräteprüfungen für den Updater und M2, M3, M4, M7 und M8 stehen aus. Keine APK-Erstellung oder Installation in diesem Paket.
 
+## C0.29 – Original signierte Android-TEST-APK
+
+- Der Commit `29dc656ca6742f0a4135a50d4ecc8587d8753cee` wurde aus einem getrennten Git-Export offline gebaut. Android-Asset-Test, zwölf frisch ausgeführte Android-Unit-Tests und beide Manifest-Preflights bestanden. Alle 13 Web-Assets wurden abgeglichen. Die APK enthält beide C0.25-Updater-Pfade, den Chatbilddialog, die native Mikrofonanbindung einschließlich der Korrektur für überlappende Berechtigungsanfragen, UI-224-01 und die beiden Aktivierungssperren.
+- `%USERPROFILE%/Dominion-Test/Dominion-APK-Archiv/C0.29/c029-app-test-signed.apk` hat 6.477.860 Bytes und SHA-256 `814B282EA06CEC317B728855A2769DEBA9FE275814068B1DB6C480D59AD3687F`. `apksigner` bestätigte v2/v3 und das Original-TEST-Zertifikat mit SHA-256 `5BD0D9CA9AE3605069D468A3221C9816A6176CDCE2C37FF575634FC26FCEBB14`. Die 537 Nutzdateien sind mit der Debug-APK byteidentisch. Alle elf vorhandenen historischen APK-Dateien blieben unverändert. Die C0.12-Datei fehlte bereits vor dem Build.
+
+## C0.30 – Datenerhaltendes TEST-Geräteupdate
+
+- Das autorisierte Gerät mit Android 17 (API 37, Profil 0) enthielt vor der Installation die hash- und zertifikatsgeprüfte C0.21-APK. `adb install -r` meldete Erfolg. Paket `app.dominion.mobile.test`, Version 2.22.3, Buildcode 22203, Originalzertifikat und SHA-256 der installierten Basis-APK stimmen mit dem C0.29-Artefakt überein. App-ID, Erstinstallationszeit und Datenverzeichnis wurden beibehalten.
+- Nach Entsperren bestätigte Android `LaunchState: COLD` und `Status: ok`. Die lokale Capacitor-Herkunft `https://localhost`, die Initialisierung aller drei TEST-Firebase-Apps und ihre nativen App-Check-Provider wurden bestätigt. Ein gültiges natives TEST-Token wurde im Speicher kryptografisch geprüft. Tokenwerte wurden weder ausgegeben noch gespeichert. Im Startfenster traten keine Abstürze, ANRs, JavaScript-, Bridge-, Authentifizierungs-, Berechtigungs- oder App-Check-Fehler auf.
+- Die installierte APK deklariert `RECORD_AUDIO` und `MODIFY_AUDIO_SETTINGS`. Die native Medien-Bridge und der Chatbilddialog waren verfügbar. Die Mikrofon-Laufzeitberechtigung war beim Installationsabgleich nicht erteilt. Es wurden weder eine Berechtigung erteilt noch eine Aufnahme gestartet oder Testnachrichten gesendet. Die praktische Medienabnahme und der Updater-Ende-zu-Ende-Test bleiben offen.
+- Der lesende Kontrollabruf bestätigte den unveränderten veröffentlichten TEST-Storage-Regelsatz und `UNENFORCED`.
+- **C0.30-R · Geschützte Leseprüfung bestanden.** Nach der manuellen Auswahl von `role1` wurde das installierte C0.29-Artefakt erneut per SHA-256 bestätigt. Der authentifizierte RTDB-Lesezugriff auf den isolierten TEST-Raum und der lesende Callable `getTestPushPreferences` waren erfolgreich. Das sichtbare Dashboard zeigte den geladenen TEST-Stand ohne Synchronisationskonflikt. Die vertrauenswürdige lokale Herkunft, die nativen App-Check-Provider aller drei TEST-Firebase-Apps und die kryptografisch im Speicher geprüfte native Attestierung wurden erneut bestätigt. Im Prüfzeitraum wurden keine Abstürze, ANRs, JavaScript-, Bridge-, Authentifizierungs-, Berechtigungs- oder App-Check-Fehler beobachtet. Token und private Inhalte wurden nicht ausgegeben oder als Diagnoseartefakte gespeichert. Die praktische Medienabnahme und der Updater-Ende-zu-Ende-Test bleiben offen.
+
+## C0.31 – Praktische Android-Medienabnahme
+
+| Prüfpunkte | Anwenderergebnis |
+|---|---|
+| M2.1–M2.8 | 8 von 8 bestanden. |
+| M3.1–M3.17 | 17 von 17 bestanden. |
+| M4.1–M4.12 | 12 von 12 bestanden. |
+| M7.1–M7.10 | 10 von 10 bestanden. |
+| M8.1 und M8.4–M8.10 | 8 von 8 bestanden. |
+| M8.2 und M8.3 | Beide nicht bestanden. Siehe UI-224-04. |
+
+**Gesamt 55 von 57.** M1, M5 und M6 bleiben als bestandene Referenzprüfungen aus C0.26 erhalten. UI-224-02 (Chatbild-Großansicht) und UI-224-03 (native Audioaufnahme) sind praktisch abgenommen. Nach Wiederverbindung wurde das offline versandte Bild laut Anwender genau einmal zugestellt. Duplikate, Datenverluste und dauerhafte Konflikte wurden bei diesem Versuch nicht beobachtet.
+
+## C0.32 – UI-224-04 · Versandstatus bei Verbindungsabbruch
+
+**Priorität 2, release-relevant.** M8.2 und M8.3 betreffen die fehlende Anzeige eines ausstehenden Versands und den Eindruck eines bereits abgeschlossenen Versands. Analysiert wurde der Quellstand `29dc656ca6742f0a4135a50d4ecc8587d8753cee`. Die Laufzeitbeobachtung stammt aus C0.31. Implementierung und verbleibende praktische Abnahme siehe C0.33.
+
+### Ursache und Auswirkungen
+
+- Text und Bild laufen über `sendChatMessage`, Audio über `finishChatAudio`. Beide erzeugen eine Nachrichten-ID, ergänzen sofort den lokalen Chat und rufen `persistChat` auf. Die Blase erscheint direkt, beim Text- und Bildpfad leert sich das Eingabefeld. Die Bildmeldung „Bild bereit zum Senden.“ betrifft die lokale Vorschau. Die globale Anzeige „Live“ meldet den allgemeinen Synchronisationszustand. Für die einzelne Nachricht gibt es keine Anzeige einer bestätigten Speicherung.
+- `persistChat` speichert zuerst den lokalen Zustand. Bei fehlender Referenz, ungeladenem Raum, laufender Remote-Übernahme oder nicht freigegebener Schreibumgebung endet die Funktion ohne Firebase-Aufruf, obwohl die Blase bereits lokal angelegt wurde. Für zugelassene Nachrichten startet sie genau ein `.set()` unter `chatV2/{id}` und behandelt nur die Ablehnung. Dann setzt sie den allgemeinen Sync-Indikator zurück und zeigt einen Fehlerdialog. Die eigene lokale Kopie kann bis zur erneuten Anbindung sichtbar bleiben. Der Chat-Listener verarbeitet `child_added` und gleicht Nachrichten per ID ab.
+- Die Firebase-Web-SDK übernimmt ausstehende `.set()`-Aufrufe im laufenden Client nach Wiederverbindung. Lokale Events können der serverseitigen Bestätigung vorausgehen. Die Auflösung des Schreib-Promises bestätigt die Speicherung. Die Web-SDK-Warteschlange übersteht das Ende der WebView-Sitzung nicht. Der lokale Chatcache ist kein dauerhafter Postausgang. Nach Kaltstart baut der Listener den Chat erneut auf. Ein noch unbestätigter Versuch kann dann fehlen. [Firebase-Dokumentation zu Schreiben und Offline-Verhalten](https://firebase.google.com/docs/database/web/read-and-write?hl=en)
+- Beim Rollenwechsel wird der Chat-Listener vom bisherigen Raumbezug getrennt und über die aktive Rollen-App neu angebunden. Das Trennen beendet einen bereits eingereihten Schreibvorgang der bisherigen Firebase-Instanz nicht. Serverablehnung, Anmeldestatus und Rollenwechsel müssen deshalb getrennt vom aktuellen Chat betrachtet werden. Das Zusammenführen nach Nachrichten-ID verhindert eine zweite Blase für dasselbe Echo. Ein neuer Sendevorgang erzeugt eine neue ID.
+- TEST-Push wird durch die serverseitige Erstellung des `chatV2`-Eintrags ausgelöst. Badges und Lesestatus gehören zur Anzeige eingehender Nachrichten, der Aktivitätsstream verwendet einen separaten Feed. Ein lokaler Versandstatus sollte weder zusätzliche Einträge schreiben noch Push, Badges, Lesemarkierungen, Punkte oder den Aktivitätsstream auslösen.
+
+### Umsetzungsvorschlag
+
+1. Einen gemeinsamen Versandpfad für Text, Bild und Audio verwenden. Vor dem Aufruf bestehende TEST-, Raum- und Schreibschutzprüfungen ausführen und Referenz, Firebase-App, authentifizierten Nutzer, Rolle und Sitzungskennung erfassen. Bei blockiertem Versand Eingabe oder Medienentwurf erhalten und den Grund anzeigen. Pro zugelassenem Versuch genau ein SDK-`.set()` mit der bisherigen Nachrichten-ID und Nutzlast starten.
+2. Den Status dezent und zugänglich an der eigenen Nachricht anzeigen. **Wartet auf Verbindung** bei ausstehendem Schreib-Promise und getrennter RTDB-Verbindung der erfassten Rollen-App. **Wird gesendet** bei verbundener RTDB und weiterhin ausstehendem Promise. **Gesendet** ausschließlich nach erfolgreicher Auflösung dieses Schreib-Promises. **Versand fehlgeschlagen** bei blockiertem oder abgelehntem Schreiben, mit verständlicher Fehlerangabe. „Gesendet“ bezeichnet die Speicherung und führt keine Empfangs- oder Lesebestätigung ein. [Firebase-Dokumentation zu `.info/connected`](https://firebase.google.com/docs/database/web/offline-capabilities)
+3. Statusanzeige ausschließlich lokal und nach Rollen-App, Raum, Sitzung und Nachrichten-ID zugeordnet halten. Das lokale Echo über dieselbe ID zusammenführen und bis zur Promise-Auflösung als ausstehend anzeigen. Späte Ergebnisse dürfen die neue Rollensitzung nicht verändern. Eine zweite Versandwarteschlange und automatisches erneutes Schreiben nach Kaltstart entfallen. Falls ausstehende Versuche nach Kaltstart sichtbar bleiben sollen, genügen separat gespeicherte IDs und Statushinweise ohne Nachrichtennutzlast. Fehlende Bestätigung bleibt als solche erkennbar. Ein SDK-Leseergebnis aus dem Cache reicht für die Klärung nicht aus. [Firebase-Referenz zur Cache-Nutzung beim Lesen](https://firebase.google.com/docs/reference/js/v8/firebase.database.Reference)
+
+### Vorgesehene Prüfungen nach Implementierungsfreigabe
+
+- Automatisiert für Text, Bild und Audio mit kontrolliert verzögerter Schreibbestätigung und simulierten Verbindungswechseln prüfen. Frühes lokales Echo erzeugt weder „Gesendet“ noch eine zweite Blase. Wiederverbindung führt bei demselben Versuch zu keinem zweiten Anwendungsaufruf von `.set()`. Abgelehnte Schreibschutzprüfung erhält den Entwurf und ruft Firebase nicht auf. Serverablehnung zeigt „Versand fehlgeschlagen“ ohne nachträgliche Erfolgsmeldung.
+- Rollenwechsel, abgelaufene Sitzung, verspätete Rückmeldung und Kaltstart abdecken. Der Status bleibt bei der zugehörigen Nachricht und Rolle. Es erfolgt kein automatisches Wiederabsenden nach Neustart. Push-Auslöser, Badge-Zählung, Lesestatus und Aktivitätsstream behalten ihr bisheriges Verhalten.
+- Für M8 im isolierten TEST-Raum mit separat freigegebenen synthetischen Nachrichten zuerst online eine verzögerte Bestätigung vergleichen. Danach offline senden, „Wartet auf Verbindung“ und das Ausbleiben von „Gesendet“ prüfen (M8.2/M8.3). Wiederverbinden, den Status bis zur Bestätigung beobachten und mit der zweiten Rolle die genau einmalige Zustellung kontrollieren. Für Text, Bild und Audio wiederholen, einschließlich Rollenwechsel vor Bestätigung und separatem Kaltstartfall. Vorhandene TEST-Daten bleiben erhalten.
+
+C0.32 dokumentiert die Anwenderprüfung und die technische Analyse. Storage bleibt `UNENFORCED`. Beide Aktivierungssperren blieben erhalten. PROD blieb unangetastet.
+
+## C0.33 – UI-224-04 · Einheitlicher Versandstatus
+
+- Text, Bild und Audio verwenden denselben Schreibpfad mit genau einem Firebase-`.set()` je zugelassenem Versuch. Referenz, TEST-Raum, authentifizierte Rollen-App und verifiziertes Nutzerobjekt sind dem Vorgang zugeordnet. Die aktive Rollenansicht bezieht den Verbindungsstatus über `.info/connected` derselben RTDB-Instanz. Statusänderungen aktualisieren nur die Anzeige an der zugehörigen Nachricht. Lokale Echos werden weiterhin anhand der Nachrichten-ID zusammengeführt. Push-Auslöser, Badges, Lesestatus und Aktivitätsstream verwenden weiterhin ihre bisherigen Pfade.
+- Die vier Anzeigen lauten **Wartet auf Verbindung**, **Wird gesendet**, **Gesendet** und **Versand fehlgeschlagen**. Ein lokales Echo bestätigt keinen Versand. Der Haken erscheint nach Auflösung des Schreib-Promises. Bei blockiertem Versand bleiben Text und Bild im Eingabebereich. Eine fertige blockierte Aufnahme bleibt als temporärer Audioentwurf mit den Aktionen **Audio senden** und **Verwerfen** sichtbar. Das Mikrofon ist dabei freigegeben. Ein Rollenwechsel verwirft den temporären Audioentwurf. Bei abgelehnter Speicherung erscheint der Fehler an der eigenen Nachricht.
+- **Kaltstart.** Lokal ausstehende und abgelehnte Nachrichten werden aus dem persistenten Chatcache ausgeklammert. Die Statusdaten leben nur in der laufenden WebView. Vor dem Schließen soll die Bestätigung abgewartet werden. Nach einem Kaltstart erscheinen tatsächlich gespeicherte Nachrichten wieder über den Chat-Listener, ohne neu erzeugten Versandhaken für den alten Versuch. Falls der Server die Nachricht vor dem Schließen nicht gespeichert hat, kann sie fehlen. Firebase wiederholt ausstehende Aufrufe innerhalb der laufenden Sitzung. Ein Kaltstart löst kein erneutes Senden aus.
+- **Lokale Prüfungen.** 258 JavaScript-Regressionstests bestanden, darunter neun zusätzliche Fälle zum Versandstatus und blockierten Audioentwurf. Syntaxprüfungen für 18 JavaScript-Dateien, den eingebetteten HTML-Skriptblock und das PowerShell-Buildskript bestanden. Android-Asset-Test, Offline-Debug- und Release-Manifest-Preflights sowie zwölf frisch ausgeführte native Unit-Tests waren erfolgreich. Beide Manifeste bestätigen TEST-Paket, Version 2.22.3, Buildcode 22203 und min/target API 26/37. Der isolierte Storage-Regelruntime bestand 16 Prüffälle plus den übergeordneten Test. Edge prüfte die importierte Chat-Renderfunktion mit synthetischen Nachrichten und dem projektspezifischen Status-CSS bei 320, 344, 390 und 768 CSS-Pixeln für beide Rollen. Die isolierte Browserprüfung ersetzt die native Geräteabnahme nicht. `git diff --check` war erfolgreich.
+
+### M8-R · Praktische Wiederholung nach Freigabe
+
+1. Im isolierten TEST-Raum für beide Rollen je eine synthetische Text-, Bild- und Audionachricht online senden. Den Haken nach der Speicherung und die einzelne Nachricht bei der Gegenrolle kontrollieren. Bilddialog, Audio-Wiedergabe und Anzeige eingehender Nachrichten stichprobenartig prüfen.
+2. Beide Rollen erneut für alle drei Nachrichtentypen prüfen. Den geladenen Chat offline schalten, einmal senden und bei laufender App **Wartet auf Verbindung** prüfen. Nach Wiederverbindung auf **Gesendet** warten. **Wird gesendet** ist bei schneller Bestätigung gegebenenfalls nur kurz sichtbar. Bei der Gegenrolle genau einen Eingang je Versuch prüfen. Einen separaten Versuch mit Verbindungsabbruch während laufender Übertragung durchführen.
+3. Während eines ausstehenden Versands die Rolle wechseln. Die andere Rolle darf keinen ausgehenden Status der ersten Rolle anzeigen. Zur ursprünglichen Rolle zurückkehren und nach Wiederverbindung den Empfang genau einmal prüfen.
+4. Einen separaten synthetischen Offline-Versuch mit einem Kaltstart prüfen. Die App darf den offenen Versuch weder als bestätigt anzeigen noch selbst erneut einreihen. Bei einem blockierten Versand Entwurferhalt und bei einer kontrolliert abgelehnten Speicherung die Fehleranzeige prüfen, sobald dafür eine isolierte TEST-Konstellation freigegeben ist.
+
+Storage bleibt `UNENFORCED`. Beide Aktivierungssperren blieben erhalten. PROD blieb unangetastet.
+
+## C0.34 – Technische Abschlussprüfung und Versionssicherung von UI-224-04
+
+- Ausgangspunkt auf `feature/discretion-mode` war lokal und auf GitHub `29dc656ca6742f0a4135a50d4ecc8587d8753cee`. Die Übergabe zu C0.29 bis C0.33 bleibt erhalten. Der Versand setzt **Gesendet** ausschließlich nach erfolgreichem `.set()` an der beim Start erfassten TEST-Schreibreferenz. Cache und lokale Echos können keinen Haken auslösen. Nachrichten-ID, Rollenbindung, ein Schreibaufruf pro zugelassenem Versuch und die Verarbeitung der Wiederverbindung durch Firebase bleiben erhalten.
+- **Ressourcenfreigabe.** Nach einer Schreibablehnung bleibt der Fehler an der eigenen Nachricht bis zur Trennung der Chat-Sitzung sichtbar. Beim Trennen wird der Listener entfernt und die ID des abgelehnten Versuchs freigegeben. Eine Ablehnung nach dem Trennen entfernt den Eintrag ebenfalls. Die Zuordnung von lokalem Nachrichtenecho und Schreibergebnis ist an die Lebensdauer des Nachrichtenobjekts gekoppelt. So bleibt ein ausstehendes oder abgelehntes Echo auch bei einem Cache-Schreibvorgang nach dem Trennen ausgeschlossen. Der Regressionstest prüft Ablehnungen vor und nach dem Trennen.
+- **Prüfstand.** 259 JavaScript-Regressionen mit Node.js 26.13.1, Syntaxprüfungen, Android-Asset-Test, zwölf frisch ausgeführte native Unit-Tests, lokale Storage-Regelprüfung mit 16 Fällen sowie frische Debug- und Release-Manifest-Preflights bestanden. App Check, beide abgesicherten Updater-Abrufe, Push-Auslöser, Badges, Lesestatus und Aktivitätsstream waren Bestandteil der Regression beziehungsweise des Diff-Reviews. Die praktische Wiederholung M8-R steht aus. Die GitHub-Push-Workflows laufen auf dem Commit dieses Pakets.
+- **Möglicher späterer Kaltstarthinweis.** Pro bestätigtem TEST-Raum und Rollen-Konto wäre ein lokales, kurzlebiges Merkmal für einen möglicherweise unbestätigten Versuch denkbar. Es müsste vor dem Schreibaufruf gesetzt und erst nach dem Abschluss aller dazugehörigen Schreibvorgänge gelöscht werden. Es sollte weder Inhalte noch Medien enthalten und bei echtem Kontowechsel oder nach Ablauf entfernt werden. Zwischen Speicherung und empfangener Bestätigung kann die WebView beendet werden. Der Hinweis dürfte deshalb nur „Ein Versand wurde möglicherweise unterbrochen“ melden. Er darf weder Zustellung behaupten noch einen erneuten Versand auslösen. Das Merkmal wurde nur konzeptionell geprüft.
+- **Spätere Verbesserung.** Eine persistente Outbox wäre ein eigenes Arbeitspaket. Dafür sind unter anderem lokale Speichersicherheit für Medien, Rollen- und Kontotrennung, klare Verwerfungsregeln, Wiederabgleich unter derselben Nachrichten-ID und Schutz vor Doppelversand zu entwerfen. M8-R prüft weiterhin das aktuelle Verhalten ohne persistenten Postausgang.
+
 ## C0.14 – Native App-Check-Integration
 
 - Die bereits installierte, mit dem ursprünglichen TEST-Zertifikat signierte APK aus C0.12 lieferte ein gültiges natives App-Check-Token. Signatur gegen öffentliche Firebase-Schlüssel, Android-App-ID, TEST-Projekt, Ablauf und Ausstellung nach dem Update wurden im Speicher verifiziert. Die Firebase-Registrierung bestätigt Paketkennung und TEST-Zertifikat.
@@ -202,6 +279,7 @@ Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten
 
 ## Offene Release-Arbeitspakete
 
+UI-224-04 (Priorität 2) nach gesondert freigegebenem TEST-Build und Geräteupdate mit M8-R auf Android abnehmen.
 
 1. Serverseitige Fristüberschreitungslogik abschließend prüfen.
 2. Fehler bei der Regelerstellung durch Rolle 2 praktisch verifizieren.

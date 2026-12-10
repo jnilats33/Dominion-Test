@@ -165,6 +165,7 @@
   #chat-image-frame { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   #chat-image-large { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; margin-inline: auto; object-fit: contain; }
   #chat-image-large.zoomed { max-width: none; max-height: none; }
+  .chat-send-status { display: flex; max-width: 100%; align-items: baseline; gap: .25rem; padding: .125rem .25rem 0; color: #94a3b8; font-size: .625rem; line-height: 1.25; overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   #chat-composer { display: grid; grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content; }
   #chat-composer > #chat-input { grid-column: 1 / 5; grid-row: 2; width: 100%; min-width: 0; }
@@ -559,6 +560,13 @@
           <!-- Chat Input Bar -->
           <div id="chat-recording-controls" hidden class="px-3 py-1 bg-black/40 text-right">
             <button type="button" class="px-3 py-2 text-sm text-rose-300" onclick="cancelChatRecording()">Aufnahme abbrechen</button>
+          </div>
+          <div id="chat-audio-draft" hidden class="px-3 py-1 bg-black/40">
+            <div class="flex flex-wrap items-center gap-x-3 text-xs">
+              <span class="text-slate-300">Audioentwurf</span>
+              <button type="button" class="py-2 text-amber-300" onclick="sendChatAudioDraft()">Audio senden</button>
+              <button type="button" class="py-2 text-slate-300" onclick="clearChatAudioDraft()">Verwerfen</button>
+            </div>
           </div>
           <div id="chat-composer" class="p-3 bg-black/40 border-t border-slate-800 flex items-center gap-2">
             <label class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer transition shrink-0" title="Bild anhängen">
@@ -1370,6 +1378,7 @@
     let calSelectedDate = null;
     let calendarEditingId = null;
     let pendingChatImage = null;
+    const chatMessageWrites = new WeakMap();
     let mgmtDraftImage = null;
     let mgmtDraftGalleryId = null;
     let mgmtEditingItemId = null;
@@ -1451,7 +1460,12 @@
         if (!saved) console.error('Konfliktentwurf nicht aktualisiert: lokale Daten zusätzlich exportieren.');
       }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        // Keep local echoes and failed writes out of the persistent chat cache.
+        const chat = appState.chat.filter(message => {
+          const write = chatMessageWrites.get(message);
+          return !write || write.outcome === 'sent';
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({...appState, chat}));
       } catch (e) {
         console.warn('LocalStorage Speicherwarnung:', e);
       }
@@ -3210,18 +3224,111 @@
       }
     }
 
-    // Production chat v2: write only the new message, never the whole history.
-    function persistChat(message) {
-      saveStateLocalOnly();
-      if (!message || !firebaseDbRef || !productionRoomLoaded || isApplyingRemoteUpdate ||
-          !isRegularTestWriteEnvironment()) return;
-      firebaseDbRef.child('chatV2').child(message.id).set(sanitizeForFirebase(message))
-        .catch(error => {
-          console.warn('Chat-v2 Sync Fehler:', error);
-          updateSyncIndicator(false);
-          alert('Dominion – Chat-Diagnose\n\nFirebase-Code: ' +
-            (error.code || 'unbekannt') + '\nMeldung: ' + (error.message || 'Keine Details'));
+    const chatSendStates = new WeakMap();
+    let chatSendSession = null;
+    const chatSendLabels = {
+      waiting: ['◷', 'Wartet auf Verbindung'], sending: ['↻', 'Wird gesendet'],
+      sent: ['✓', 'Gesendet'], failed: ['⚠', 'Versand fehlgeschlagen']
+    };
+
+    function chatSendSessionIsCurrent(session) {
+      return !!session && session === chatSendSession && session.ref === firebaseDbRef &&
+        session.room === firebaseRoomPathPending && session.role === currentRole && testAuthRole === session.role &&
+        session.app === activeAuthApp && session.user === testAuthUser &&
+        verifiedSessions.get(session.app) === session.user && session.app.auth().currentUser === session.user;
+    }
+
+    function observeChatConnection(ref, db, room) {
+      const app = activeAuthApp, user = testAuthUser, role = currentRole;
+      let owner = chatSendStates.get(user);
+      if (!owner || owner.app !== app || owner.role !== role || owner.room !== room) {
+        owner = {app, role, room, entries: new Map()};
+        chatSendStates.set(user, owner);
+      }
+      const connection = db.ref('.info/connected');
+      const session = {ref, app, user, role, room, owner, connection, connected: false};
+      session.onConnection = snapshot => {
+        if (!chatSendSessionIsCurrent(session)) return;
+        session.connected = snapshot.val() === true;
+        document.querySelectorAll('[data-chat-send-id]').forEach(node => {
+          const entry = owner.entries.get(node.dataset.chatSendId);
+          if (entry?.outcome === 'pending') updateChatSendStatus(node.dataset.chatSendId);
         });
+      };
+      chatSendSession = session;
+      connection.on('value', session.onConnection);
+    }
+
+    function stopChatConnection() {
+      const session = chatSendSession;
+      chatSendSession = null;
+      if (!session) return;
+      session.connection.off('value', session.onConnection);
+      for (const [id, entry] of session.owner.entries) {
+        if (entry.outcome === 'failed') session.owner.entries.delete(id);
+      }
+    }
+
+    function mergeChatEcho(message) {
+      const session = chatSendSession;
+      const entry = message.sender === session?.role && session.owner.entries.get(message.id);
+      if (entry) chatMessageWrites.set(message, entry);
+      appState.chat = mergeChatMessages(appState.chat, [message]);
+    }
+
+    function chatSendStatus(id) {
+      const session = chatSendSession;
+      if (!chatSendSessionIsCurrent(session)) return null;
+      const outcome = session.owner.entries.get(id)?.outcome;
+      if (outcome === 'pending') return session.connected ? 'sending' : 'waiting';
+      return outcome || null;
+    }
+
+    function updateChatSendStatus(id) {
+      const state = chatSendStatus(id);
+      const node = document.getElementById('chat-send-' + id);
+      if (!state || !node || node.dataset.state === state) return;
+      node.dataset.state = state;
+      const [icon, label] = chatSendLabels[state];
+      node.firstElementChild.textContent = icon;
+      node.lastElementChild.textContent = label;
+      node.title = state === 'waiting' || state === 'sending' ? 'Vor dem Schließen auf die Bestätigung warten.' : '';
+    }
+
+    // Keep the write and its feedback local to the authenticated role session.
+    function submitChatMessage(message) {
+      const session = chatSendSession;
+      if (!chatSendSessionIsCurrent(session) || message.sender !== session.role || session.room !== DEVELOPMENT_TEST_ROOM ||
+          authBusy || !productionRoomLoaded || isApplyingRemoteUpdate || !isRegularTestWriteEnvironment()) {
+        showToast('Versand fehlgeschlagen. Bitte TEST-Anmeldung und Chat-Verbindung prüfen. Entwurf bleibt erhalten.', 'error');
+        return false;
+      }
+      const entries = session.owner.entries;
+      if (entries.has(message.id)) return false;
+      const entry = {outcome: 'pending'};
+      entries.set(message.id, entry);
+      let write;
+      try {
+        write = session.ref.child('chatV2').child(message.id).set(sanitizeForFirebase(message));
+      } catch (_) {
+        entries.delete(message.id);
+        showToast('Versand fehlgeschlagen. Entwurf bleibt erhalten.', 'error');
+        return false;
+      }
+      mergeChatEcho(message);
+      saveStateLocalOnly();
+      const finish = outcome => {
+        entry.outcome = outcome;
+        const visible = chatSendSession;
+        if (visible?.owner === session.owner && chatSendSessionIsCurrent(visible)) {
+          if (outcome === 'sent') saveStateLocalOnly();
+          updateChatSendStatus(message.id);
+        } else if (outcome === 'failed') {
+          entries.delete(message.id);
+        }
+      };
+      write.then(() => finish('sent'), () => finish('failed'));
+      return true;
     }
 
     function mergeChatMessages(localMessages, remoteMessages) {
@@ -3745,6 +3852,7 @@
     // This avoids permission errors when the database rules become restrictive.
     function detachRoleSync() {
       stopPresence();
+      stopChatConnection();
       if (firebaseDbRef) { firebaseDbRef.off(); firebaseDbRef.child('chatV2').off(); }
       firebaseDbRef = null;
       productionRoomLoaded = false;
@@ -3761,22 +3869,25 @@
     }
 
     function attachFirebaseListener(safeRoomPath) {
+      stopChatConnection();
       if (firebaseDbRef) {
         firebaseDbRef.off();
         firebaseDbRef.child('chatV2').off();
       }
-      firebaseDbRef = roleFirebaseApp().database().ref('rooms/' + safeRoomPath);
+      const db = roleFirebaseApp().database();
+      firebaseDbRef = db.ref('rooms/' + safeRoomPath);
       const listenerRef = firebaseDbRef;
       productionRoomLoaded = false;
       lastRemoteState = null;
       lastRemoteRawState = null;
       appState.chat = []; // The previous chat is explicitly excluded from this release.
       saveStateLocalOnly();
+      observeChatConnection(listenerRef, db, safeRoomPath);
       firebaseDbRef.child('chatV2').on('child_added', snapshot => {
         if (firebaseDbRef !== listenerRef) return;
         const message = snapshot.val();
         if (!message || !message.id) return;
-        appState.chat = mergeChatMessages(appState.chat, [message]);
+        mergeChatEcho(message);
         saveStateLocalOnly();
         if (activeTab === 'chat') renderChat();
         badgeRefresh();
@@ -4251,6 +4362,7 @@
       role=window.DominionRoleIdentity.legacyRole(role);
       if(!role)return;
       cancelChatRecording();
+      clearChatAudioDraft();
       closeChatImage();
       discretionSessionEpoch++; nativeDiscretionRequested=null;
       currentRole = role;
@@ -4276,6 +4388,7 @@
       clearDevicePanel();
       if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       if (!profileCanLeave()) return;
+      clearChatAudioDraft();
       stopPresence();
       clearProfilePreview();
       masterToDaisyBypass = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
@@ -5615,6 +5728,7 @@
         const senderDisplay = getDisplayName(msg.sender);
         const timeStr = new Date(msg.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
         const durationLabel = formatAudioDuration(msg.duration);
+        const sendState = isMine && chatSendStatus(msg.id);
 
         return `
           <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
@@ -5628,6 +5742,7 @@
               ${msg.audio ? `<audio controls preload="metadata" src="" data-audio-message-id="${escapeHtml(String(msg.id || ''))}" class="max-w-full h-9 mb-1"></audio><span class="block text-[10px] opacity-70" data-audio-duration>${durationLabel}</span>` : ''}
               ${msg.text ? `<p class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(msg.text)}</p>` : ''}
             </div>
+            ${sendState ? renderChatSendStatus(msg.id, sendState) : ''}
           </div>
         `;
       }).join('');
@@ -5663,6 +5778,14 @@
           }, {once:true});
         });
       } else container.scrollTop = previousTop;
+    }
+
+    function renderChatSendStatus(id, state) {
+      const [icon, label] = chatSendLabels[state];
+      const pending = state === 'waiting' || state === 'sending';
+      return `<span id="chat-send-${escapeHtml(id)}" data-chat-send-id="${escapeHtml(id)}" data-state="${state}"
+        class="chat-send-status"
+        role="status" ${pending ? 'title="Vor dem Schließen auf die Bestätigung warten."' : ''}><span aria-hidden="true">${icon}</span><span>${label}</span></span>`;
     }
 
     function scrollChatToBottom() {
@@ -5723,6 +5846,20 @@
     }
 
     let chatCapturePending = false;
+    let chatAudioDraft = null;
+
+    function clearChatAudioDraft() {
+      chatAudioDraft = null;
+      document.getElementById('chat-audio-draft').hidden = true;
+    }
+
+    function sendChatAudioDraft() {
+      if (!chatAudioDraft || chatAudioDraft.sender !== currentRole) return;
+      if (!submitChatMessage(chatAudioDraft)) return;
+      clearChatAudioDraft();
+      renderChat();
+      scrollChatToBottom();
+    }
 
     function chatRecordingIsCurrent(recording) {
       return chatRecording === recording && currentRole === recording.role &&
@@ -5791,14 +5928,12 @@
         }
         cancelChatRecording();
         const now = Date.now();
-        const message = {
+        chatAudioDraft = {
           id: 'msg-' + now + '-' + Math.random().toString(36).slice(2, 7),
           sender: recording.role, audio: audioData, audioMimeType: blob.type || type, duration, timestamp: now
         };
-        appState.chat.push(message);
-        persistChat(message);
-        renderChat();
-        scrollChatToBottom();
+        document.getElementById('chat-audio-draft').hidden = false;
+        sendChatAudioDraft();
       }
       function finishMetadata() {
         if (metadataReady) return;
@@ -5839,6 +5974,10 @@
       }
       if (chatCapturePending) {
         showToast('Die vorherige Mikrofonanfrage läuft noch. Bitte kurz warten.', 'info');
+        return;
+      }
+      if (chatAudioDraft) {
+        showToast('Bitte zuerst den Audioentwurf senden oder verwerfen.', 'info');
         return;
       }
       const bridge = chatMediaBridge();
@@ -5963,18 +6102,17 @@
       const text = input.value.trim();
       if (!text && !pendingChatImage) return;
 
-      appState.chat.push({
+      if (!submitChatMessage({
         id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
         sender: currentRole,
         text: text,
         image: pendingChatImage || null,
         timestamp: Date.now()
-      });
+      })) return;
 
       input.value = '';
       toggleChatEmojiPicker(false);
       clearChatAttachment();
-      persistChat(appState.chat[appState.chat.length - 1]);
       renderChat();
       scrollChatToBottom();
     }
