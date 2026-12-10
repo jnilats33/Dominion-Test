@@ -6,6 +6,7 @@ const { onValueCreated, onValueWritten } = require('firebase-functions/v2/databa
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getApp, initializeApp } = require('firebase-admin/app');
 const { getDatabase, getDatabaseWithUrl } = require('firebase-admin/database');
+const { profilePatch, readProfile, saveProfile } = require('./test-profiles');
 const { getMessaging } = require('firebase-admin/messaging');
 const logger = require('firebase-functions/logger');
 
@@ -187,6 +188,47 @@ exports.setTestReminderDefaults = onCall({region:REGION,maxInstances:2,enforceAp
   }
   await getDatabase().ref(PUSH_PREF_PATH+'/'+role+'/reminderDefaults').set(result);
   return {saved:true,defaults:result};
+});
+
+const profileOptions = { region: REGION, maxInstances: 2, enforceAppCheck: true };
+function verifiedProfileRole(request) {
+  const role = verifiedRole(request);
+  if (!request.app) throw new HttpsError('unauthenticated', 'App Check required.');
+  const project = getApp().options.projectId || process.env.GCLOUD_PROJECT;
+  if (project !== TEST_PROJECT || (process.env.GCLOUD_PROJECT && process.env.GCLOUD_PROJECT !== project))
+    throw new HttpsError('failed-precondition', 'TEST project required.');
+  return role;
+}
+
+function testProfileRef(role) {
+  return getDatabaseWithUrl(TEST_DATABASE_URL).ref('profilesPrivate/' + ROOM + '/' + ROLE_UIDS[role]);
+}
+
+exports.getTestProfile = onCall(profileOptions, async request => {
+  const role = verifiedProfileRole(request);
+  const requested = request.data?.role;
+  const target = requested === 'role1' || requested === ROLE_ONE ? ROLE_ONE
+    : requested === 'role2' || requested === ROLE_TWO ? ROLE_TWO : null;
+  if (!ROLES.has(target)) throw new HttpsError('invalid-argument', 'Invalid profile role.');
+  try {
+    return readProfile((await testProfileRef(target).get()).val(), target === role);
+  } catch {
+    throw new HttpsError('unavailable', 'Profile could not be loaded.');
+  }
+});
+
+exports.saveTestProfile = onCall(profileOptions, async request => {
+  const role = verifiedProfileRole(request);
+  const patch = profilePatch(request.data, new Date().toISOString().slice(0, 10));
+  if (!patch) throw new HttpsError('invalid-argument', 'Invalid profile update.');
+  let saved;
+  try {
+    saved = await saveProfile(testProfileRef(role), patch);
+  } catch {
+    throw new HttpsError('unavailable', 'Profile could not be saved.');
+  }
+  if (!saved) throw new HttpsError('aborted', 'Profile changed; reload before saving.');
+  return saved;
 });
 
 // Reuse the existing test FCM device registry and delivery mechanism.
@@ -377,7 +419,7 @@ exports.notifyTestRewards = onValueWritten({
 // TEST only. Local calendar and datetime-local fields use Europe/Berlin.
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { createHash } = require('node:crypto');
-const { runTestTaskDeadlines } = require('./task-deadlines');
+const { TEST_PROJECT, TEST_DATABASE_URL, runTestTaskDeadlines } = require('./task-deadlines');
 const reminderZone = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function reminderTime(value) {
   if(typeof value!=='string')return NaN;

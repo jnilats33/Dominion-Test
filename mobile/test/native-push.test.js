@@ -71,6 +71,7 @@ test('native TEST Callable allowlist forwards protected operations and blocks ot
  const callable=h.api.prepareCallable(h.app);
  const approved=['registerTestPushDevice','unregisterTestPushDevice','getTestPushPreferences',
    'setTestPushPreference','setTestReminderDefaults','setTestPushDeviceDiscretion',
+   'getTestProfile','saveTestProfile',
    'lovenseTestGetStatus','lovenseTestCreatePairing','lovenseTestDisconnect'];
  for(const name of approved){
   await callable.httpsCallable(name)({consent:true});

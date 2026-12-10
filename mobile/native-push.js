@@ -5,6 +5,7 @@
   const allowedCallables = new Set([
     'registerTestPushDevice', 'unregisterTestPushDevice', 'getTestPushPreferences',
     'setTestPushPreference', 'setTestReminderDefaults', 'setTestPushDeviceDiscretion',
+    'getTestProfile', 'saveTestProfile',
     'lovenseTestGetStatus', 'lovenseTestCreatePairing', 'lovenseTestDisconnect'
   ]);
   async function nativeCallable(app, name, data, check = null, valid = null) {

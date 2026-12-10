@@ -865,7 +865,8 @@
           </div>
           <div id="profile-panel-basis" role="tabpanel" aria-labelledby="profile-tab-basis" class="space-y-3">
             <div class="flex flex-col items-center gap-2 py-4"><div class="relative"><img id="profile-avatar" alt="Profilbild" class="w-28 h-28 object-cover rounded-lg border-2 border-[#c9973e] bg-slate-800"><button id="profile-avatar-edit" type="button" onclick="openAvatarPicker()" aria-label="Profilbild bearbeiten" class="hidden absolute bottom-1 right-1 rounded-lg bg-slate-900 border border-amber-500 p-2">✎</button></div>
-<div id="profile-avatar-picker" class="hidden w-full space-y-2 rounded-xl border border-slate-700 p-3"><div class="flex justify-between"><strong>Profilbild auswählen</strong><button type="button" onclick="document.getElementById('profile-avatar-picker').classList.add('hidden')">✕</button></div><select id="profile-avatar-group" onchange="renderAvatarChoices()" class="w-full bg-slate-900 rounded-lg p-2"><option value="m">Männlich</option><option value="f">Weiblich</option><option value="n">Neutral</option></select><div id="profile-avatar-choices" class="grid grid-cols-3 gap-2"></div><button type="button" onclick="chooseProfileAvatar('')" class="w-full rounded-lg border border-slate-600 p-2">Automatisches Standardbild</button><label class="block text-sm">Eigenes Testbild (JPG, PNG, WebP)<input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadProfileAvatar(this)" class="block w-full text-xs mt-2"></label><p class="text-xs text-slate-400">Mittiger quadratischer Zuschnitt. Auswahl mit Speichern übernehmen.</p></div><h3 id="profile-display-name" class="font-display text-xl text-[#e5b55c]"></h3><p id="profile-display-role" class="text-sm text-slate-400"></p></div>
+<div id="profile-avatar-picker" class="hidden w-full space-y-2 rounded-xl border border-slate-700 p-3"><div class="flex justify-between"><strong>Profilbild auswählen</strong><button type="button" onclick="document.getElementById('profile-avatar-picker').classList.add('hidden')">✕</button></div><select id="profile-avatar-group" onchange="renderAvatarChoices()" class="w-full bg-slate-900 rounded-lg p-2"><option value="m">Männlich</option><option value="f">Weiblich</option><option value="n">Neutral</option></select><div id="profile-avatar-choices" class="grid grid-cols-3 gap-2"></div><button type="button" onclick="chooseProfileAvatar('')" class="w-full rounded-lg border border-slate-600 p-2">Automatisches Standardbild</button><label class="block text-sm">Eigenes Testbild (JPG, PNG, WebP)<input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadProfileAvatar(this)" class="block w-full text-xs mt-2"></label><p class="text-xs text-slate-400">Mittiger quadratischer Zuschnitt. Die Bildauswahl gilt nur für diese Sitzung.</p></div><h3 id="profile-display-name" class="font-display text-xl text-[#e5b55c]"></h3><p id="profile-display-role" class="text-sm text-slate-400"></p></div>
+            <div class="flex items-center justify-between gap-2"><p id="profile-storage-status" role="status" class="text-xs text-slate-400"></p><button id="profile-reload" type="button" class="rounded-lg border border-slate-600 px-2 py-1 text-xs" onclick="loadProfileFields()">Neu laden</button></div>
             <div id="profile-edit-actions" class="flex flex-wrap justify-end gap-2"><button id="profile-edit-start" type="button" onclick="startProfileEdit()" class="rounded-lg border border-amber-500/40 px-3 py-2 text-sm text-amber-200">✎ Bearbeiten</button><button id="profile-edit-save" type="button" onclick="finishProfileEdit(true)" class="hidden gold-gradient rounded-lg px-3 py-2 text-sm">Speichern</button><button id="profile-edit-cancel" type="button" onclick="finishProfileEdit(false)" class="hidden rounded-lg border border-slate-600 px-3 py-2 text-sm">Abbrechen</button></div>
             <div id="profile-topic-groups"></div>
             <p class="text-xs text-slate-400">TEST-Vorschau: Nur fiktive Daten eingeben. Keine Speicherung in Firebase oder im Browser-Speicher. Beim Neuladen oder Rollenwechsel gehen die Eingaben verloren. Sichtbarkeit ist hier nur eine Vorschau.</p>
@@ -875,7 +876,7 @@
           <div id="profile-panel-chronik" role="tabpanel" aria-labelledby="profile-tab-chronik" class="hidden rounded-xl border border-slate-800 p-4 space-y-2"><h3 class="font-semibold text-sm text-[#e5b55c]">📖 Chronik</h3><p class="text-xs text-slate-300">Meilensteine und Erinnerungen</p><p class="text-xs text-slate-500">Dieser Bereich befindet sich in Vorbereitung.</p></div>
           <div id="profile-panel-statistik" role="tabpanel" aria-labelledby="profile-tab-statistik" class="hidden rounded-xl border border-slate-800 p-4 space-y-2"><h3 class="font-semibold text-sm text-[#e5b55c]">📊 Statistik</h3><p class="text-xs text-slate-300">Persönliche Auswertungen</p><p class="text-xs text-slate-500">Dieser Bereich befindet sich in Vorbereitung.</p></div>
           <div id="profile-panel-galerie" role="tabpanel" aria-labelledby="profile-tab-galerie" class="hidden rounded-xl border border-slate-800 p-4 space-y-2"><h3 class="font-semibold text-sm text-[#e5b55c]">🖼️ Galerie</h3><p class="text-xs text-slate-500">Dieser Bereich befindet sich in Vorbereitung.</p></div>
-          <div id="profile-panel-privat" role="tabpanel" aria-labelledby="profile-tab-privat" class="hidden rounded-xl border border-slate-800 p-4 space-y-2"><h3 class="font-semibold text-sm text-[#e5b55c]">🔒 Privat</h3><p class="text-xs text-slate-500">Dieser Bereich befindet sich in Vorbereitung. Noch keine private Speicherung verfügbar.</p></div>
+          <div id="profile-panel-privat" role="tabpanel" aria-labelledby="profile-tab-privat" class="hidden rounded-xl border border-slate-800 p-4 space-y-2"><h3 class="font-semibold text-sm text-[#e5b55c]">🔒 Privat</h3><p class="text-xs text-slate-500">Private Angaben lassen sich im Basisprofil verwalten. Dieser zusätzliche Bereich befindet sich in Vorbereitung.</p></div>
         </div>
       </section>
 
@@ -3630,7 +3631,9 @@
       const app = roleApps.get(window.DominionRoleIdentity.legacyRole(currentRole));
       const user = app && verifiedSessions.get(app);
       const next = user && app.auth().currentUser === user ? app : null;
-      if (activeAuthApp !== next || testAuthUser !== (next ? user : null)) {
+      const profileSessionChanged=activeAuthApp !== next || testAuthUser !== (next ? user : null);
+      if (profileSessionChanged) {
+        clearProfilePreview();
         detachRoleSync();
         activeAuthApp = next;
         testAuthUser = next ? user : null;
@@ -3639,6 +3642,10 @@
       }
       updateTestAuthPanel();
       updateAuthenticatedFirebaseSync();
+      if (profileSessionChanged && currentRole) {
+        renderProfileStructure();
+        if (activeTab === 'profil') void loadProfileFields();
+      }
       if(!testAuthUser || taskRecoveryScanSession?.user!==testAuthUser || taskRecoveryScanSession?.app!==activeAuthApp)
         taskRecoveryScanSession=null;
       renderTaskRecoverySummary();
@@ -4382,13 +4389,13 @@
     }
 
     function logoutRole() {
+      if (!profileCanLeave()) return;
       cancelChatRecording();
       closeChatImage();
       discretionSessionEpoch++; nativeDiscretionRequested=null;
       syncNativeDiscretion(true).catch(()=>{});
       clearDevicePanel();
       if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
-      if (!profileCanLeave()) return;
       clearChatAudioDraft();
       stopPresence();
       clearProfilePreview();
@@ -4672,6 +4679,7 @@
       {title:'Interessen & Freizeit',fields:[['interests','Interessen','textarea'],['hobbies','Hobbys','textarea']]}
     ];
     let profilePerson = null, profileViewer = null, profilePreview = {}, profileDraft = null, profileRenderKey = '';
+    let profileRecord=null, profileLoad=null, profileSave=null, profileRetry=null, profileStatus='';
     const PROFILE_OPTIONS = {gender:['Weiblich','Männlich','Divers','Keine Angabe'],eyeColor:['Braun','Blau','Grün','Grau','Haselnuss','Andere'],hairColor:['Blond','Braun','Schwarz','Rot','Grau','Weiß','Andere'],relationshipStatus:['Single','In einer Beziehung','Verheiratet','Andere'],lookingFor:['Ja','Nein','Keine Angabe']};
     function avatarGroup(data) {return data?.gender?.value==='Männlich'?'m':data?.gender?.value==='Weiblich'?'f':'n';}
     function avatarGraphic(id) {
@@ -4777,41 +4785,148 @@
       }
     }
     function refreshProfileAvatar() {
-      const own=sameKnownRole(profilePerson,currentRole), data=own?(profileDraft||profilePreview):{};
+      const own=sameKnownRole(profilePerson,currentRole);
+      const saved=profileRecord && profileJobCurrent(profileRecord) ? profileRecord.fields : {};
+      const data=own?(profileDraft||{...saved,...profilePreview}):{};
       document.getElementById('profile-avatar').src=profileAvatarSrc(data);
       document.getElementById('profile-avatar-edit').classList.toggle('hidden',discretionEnabled()||!own||!profileDraft);
       if(discretionEnabled()||!own||!profileDraft)document.getElementById('profile-avatar-picker').classList.add('hidden');
     }
-    function openAvatarPicker(){if(discretionEnabled()||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;document.getElementById('profile-avatar-group').value=avatarGroup(profileDraft);document.getElementById('profile-avatar-picker').classList.remove('hidden');renderAvatarChoices();}
+    function openAvatarPicker(){if(discretionEnabled()||profileSave||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;document.getElementById('profile-avatar-group').value=avatarGroup(profileDraft);document.getElementById('profile-avatar-picker').classList.remove('hidden');renderAvatarChoices();}
     function renderAvatarChoices(){const root=document.getElementById('profile-avatar-choices'),g=document.getElementById('profile-avatar-group').value;root.replaceChildren();for(let i=0;i<6;i++){const b=document.createElement('button'),im=document.createElement('img');b.type='button';b.className='rounded-lg border border-slate-600 p-1';im.src=avatarGraphic(g+i);im.alt='Avatar '+(i+1);im.className='w-full rounded';b.append(im);b.onclick=()=>chooseProfileAvatar(g+i);root.append(b);}}
-    function chooseProfileAvatar(v){if(discretionEnabled()||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;if(v)profileDraft.avatar={value:v};else delete profileDraft.avatar;refreshProfileAvatar();document.getElementById('profile-avatar-picker').classList.add('hidden');}
-    async function uploadProfileAvatar(input){const file=input.files?.[0],draft=profileDraft,role=currentRole;input.value='';if(discretionEnabled()||!file||!draft||!sameKnownRole(profilePerson,role))return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10000000)return showToast('Bitte JPG, PNG oder WebP bis 10 MB wählen.','error');let url;try{url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();if(discretionEnabled()||profileDraft!==draft||currentRole!==role||!sameKnownRole(profilePerson,role))return;const side=Math.min(img.naturalWidth,img.naturalHeight);if(!side)throw Error('Leeres Bild');const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#252932';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);chooseProfileAvatar(c.toDataURL('image/jpeg',0.85));}catch(e){showToast('Bild konnte nicht verarbeitet werden.','error');}finally{if(url)URL.revokeObjectURL(url);}}
-    function profileCanLeave() {
-      if (!profileDraft) return true;
-      if (JSON.stringify(profileDraft)!==JSON.stringify(profilePreview) && !confirm('Ungespeicherte Profiländerungen verwerfen?')) return false;
-      profileDraft=null; profileRenderKey=''; renderProfileStructure(); return true;
+    function chooseProfileAvatar(v){if(discretionEnabled()||profileSave||!profileDraft||!sameKnownRole(profilePerson,currentRole))return;if(v)profileDraft.avatar={value:v};else delete profileDraft.avatar;refreshProfileAvatar();document.getElementById('profile-avatar-picker').classList.add('hidden');}
+    async function uploadProfileAvatar(input){const file=input.files?.[0],draft=profileDraft,role=currentRole;input.value='';if(discretionEnabled()||profileSave||!file||!draft||!sameKnownRole(profilePerson,role))return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10000000)return showToast('Bitte JPG, PNG oder WebP bis 10 MB wählen.','error');let url;try{url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();if(discretionEnabled()||profileSave||profileDraft!==draft||currentRole!==role||!sameKnownRole(profilePerson,role))return;const side=Math.min(img.naturalWidth,img.naturalHeight);if(!side)throw Error('Leeres Bild');const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#252932';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);chooseProfileAvatar(c.toDataURL('image/jpeg',0.85));}catch(e){showToast('Bild konnte nicht verarbeitet werden.','error');}finally{if(url)URL.revokeObjectURL(url);}}
+    function profileSession() {
+      const app = activeAuthApp, user = testAuthUser, role = currentRole;
+      if (!app || !user || !sameKnownRole(role,testAuthRole) ||
+          app.options?.projectId !== FIREBASE_WEB_CONFIG.projectId ||
+          app.options.databaseURL !== DEFAULT_FB_URL ||
+          firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !isRegularTestWriteEnvironment() ||
+          verifiedSessions.get(app) !== user || app.auth().currentUser !== user) return null;
+      return { app, user, role, epoch: discretionSessionEpoch };
     }
-    function clearProfilePreview() {
-      profilePreview={}; profileDraft=null; profileRenderKey=''; profileViewer=null; profilePerson=null;
+    function profileJobCurrent(job) {
+      const now = profileSession();
+      return !!now && activeTab === 'profil' && !discretionEnabled() &&
+        sameKnownRole(profilePerson,job.person) && now.role === job.session.role &&
+        now.app === job.session.app && now.user === job.session.user && now.epoch === job.session.epoch;
+    }
+    function resetProfileFields() {
+      profileRecord=null; profileLoad=null; profileSave=null; profileRetry=null;
+      profileStatus=''; profileRenderKey='';
       document.getElementById('profile-topic-groups')?.replaceChildren();
     }
-    function startProfileEdit() {
-      if (!currentRole || !sameKnownRole(profilePerson,currentRole) || profileDraft) return;
-      profileDraft=JSON.parse(JSON.stringify(profilePreview)); profileRenderKey=''; renderProfileStructure();
+    async function loadProfileFields() {
+      if (!profilePerson || activeTab !== 'profil' || profileDraft || profileLoad || discretionEnabled()) return;
+      resetProfileFields();
+      const session = profileSession();
+      profileStatus = session ? 'Profil wird geladen …' : 'Für Profilangaben ist eine bestätigte TEST-Anmeldung erforderlich.';
+      if (!session) { renderProfileStructure(); return; }
+      const job = { session, person: profilePerson };
+      profileLoad = job;
+      renderProfileStructure();
+      const valid = () => profileLoad === job && profileJobCurrent(job);
+      try {
+        const callable = await prepareRoleCallable(session.app);
+        if (!valid()) return;
+        const { data } = await callable.httpsCallable('getTestProfile')({
+          role: window.DominionRoleIdentity.normalizeRole(job.person)
+        });
+        if (!valid()) return;
+        if (!data?.fields || typeof data.fields !== 'object' || Array.isArray(data.fields) ||
+            (sameKnownRole(job.person,session.role) && !Number.isSafeInteger(data.revision))) throw Error('Profile response invalid');
+        profileRecord = { ...job, fields: data.fields, revision: data.revision };
+        profileStatus = '';
+      } catch {
+        if (valid()) profileStatus = 'Profil konnte nicht geladen werden. Bitte erneut laden.';
+      } finally {
+        if (profileLoad === job) { profileLoad = null; renderProfileStructure(); }
+      }
     }
-    function finishProfileEdit(save) {
-      if (!profileDraft || !sameKnownRole(profilePerson,currentRole)) return;
+
+    function profileCanLeave() {
+      if (!profileDraft) return true;
+      if (profileSave) { showToast('Bitte laufende Profilspeicherung abwarten.','error'); return false; }
+      const baseline = { ...profileRecord?.fields, ...profilePreview };
+      if (JSON.stringify(profileDraft)!==JSON.stringify(baseline) && !confirm('Ungespeicherte Profiländerungen verwerfen?')) return false;
+      profileDraft=null; profileRetry=null; profileRenderKey=''; renderProfileStructure(); return true;
+    }
+    function clearProfilePreview() {
+      profilePreview={}; profileDraft=null; profileViewer=null; profilePerson=null;
+      resetProfileFields();
+      document.getElementById('profile-avatar-picker')?.classList.add('hidden');
+    }
+    function startProfileEdit() {
+      if (!profileRecord || !profileJobCurrent(profileRecord) || !sameKnownRole(profilePerson,currentRole) || profileDraft) return;
+      profileDraft=JSON.parse(JSON.stringify({ ...profileRecord.fields, ...profilePreview }));
+      profileRenderKey=''; renderProfileStructure();
+    }
+    function acceptProfileDraft(draft) {
+      profilePreview=draft.avatar ? { avatar:draft.avatar } : {};
+      profileDraft=null; profileRetry=null; profileRenderKey='';
+    }
+    async function finishProfileEdit(save) {
+      const draft=profileDraft, record=profileRecord;
+      if (!draft || !record || !profileJobCurrent(record) || !sameKnownRole(profilePerson,currentRole) || profileSave) return;
       if (!save) { profileCanLeave(); return; }
       const root=document.getElementById('profile-topic-groups');
       for(const input of root.querySelectorAll('input,textarea,select')) if(!input.reportValidity()) return;
-      profilePreview=JSON.parse(JSON.stringify(profileDraft)); profileDraft=null; profileRenderKey=''; renderProfileStructure();
-      showToast('Profilvorschau gespeichert – nur für diese Sitzung.');
+      const fields={};
+      for (const { fields: group } of PROFILE_FIELDS) {
+        for (const [key,,type] of group) {
+          if (type !== 'reference' && draft[key] &&
+              JSON.stringify(draft[key]) !== JSON.stringify(record.fields[key])) fields[key]=draft[key];
+        }
+      }
+      if (!Object.keys(fields).length) {
+        acceptProfileDraft(draft);
+        profileStatus='Keine Textänderungen. Eine Bildauswahl gilt nur für diese Sitzung.';
+        renderProfileStructure();
+        return;
+      }
+      const serialized=JSON.stringify(fields);
+      if (profileRetry?.serialized !== serialized) profileRetry={ serialized, operation:crypto.randomUUID() };
+      const job={ ...record, draft };
+      profileSave=job;
+      profileStatus='Profil wird gespeichert …';
+      renderProfileStructure();
+      const valid=()=>profileSave===job && draft===profileDraft && profileJobCurrent(job);
+      try {
+        const callable=await prepareRoleCallable(job.session.app);
+        if (!valid()) return;
+        const { data }=await callable.httpsCallable('saveTestProfile')({
+          fields, revision:record.revision, operation:profileRetry.operation
+        });
+        if (!valid()) return;
+        if (data?.revision !== record.revision + 1 || !data.fields || typeof data.fields !== 'object' ||
+            Array.isArray(data.fields)) throw Error('Profile write unconfirmed');
+        profileRecord={ ...record, revision:data.revision, fields:data.fields };
+        acceptProfileDraft(draft);
+        profileStatus='Textangaben und Sichtbarkeit gespeichert. Eine Bildauswahl gilt nur für diese Sitzung.';
+      } catch (error) {
+        if (valid()) {
+          profileStatus=String(error?.code||'').toLowerCase().split('/').pop()==='aborted'
+            ? 'Speicherkonflikt. Entwurf erhalten. Nach Abbrechen das Profil neu laden.'
+            : 'Speicherung unbestätigt. Entwurf erhalten. Bitte erneut versuchen.';
+        }
+      } finally {
+        if (profileSave===job) { profileSave=null; renderProfileStructure(); }
+      }
     }
-    window.addEventListener('beforeunload',e=>{if(profileDraft && JSON.stringify(profileDraft)!==JSON.stringify(profilePreview)){e.preventDefault();e.returnValue='';}});
+    window.addEventListener('beforeunload',event=>{
+      if(profileDraft && JSON.stringify(profileDraft)!==JSON.stringify({ ...profileRecord?.fields, ...profilePreview })){
+        event.preventDefault(); event.returnValue='';
+      }
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if (activeTab !== 'profil' || !profilePerson || sameKnownRole(profilePerson,currentRole)) return;
+      if (document.hidden) { resetProfileFields(); renderProfileStructure(); }
+      else void loadProfileFields();
+    });
     function selectProfilePerson(role) {
       role=window.DominionRoleIdentity.legacyRole(role);
       if (!currentRole || !role || sameKnownRole(role,profilePerson) || !profileCanLeave()) return;
-      profilePerson=role; renderProfileStructure();
+      profilePerson=role; resetProfileFields(); void loadProfileFields();
     }
     function renderProfileStructure() {
       if (!currentRole) return;
@@ -4822,19 +4937,25 @@
       }
       document.getElementById('profile-display-name').textContent=getDisplayName(profilePerson);
       document.getElementById('profile-display-role').textContent=discretionEnabled()?neutralRoleName(profilePerson):(sameKnownRole(profilePerson,window.DominionRoleIdentity.ROLE_ONE)?'Rolle 1':'Rolle 2');
-      const own=sameKnownRole(profilePerson,currentRole), editing=own && !!profileDraft;
-      document.getElementById('profile-edit-start').classList.toggle('hidden',!own||editing);
+      const available=!!profileRecord && profileJobCurrent(profileRecord);
+      const own=sameKnownRole(profilePerson,currentRole), editing=own && available && !!profileDraft;
+      document.getElementById('profile-edit-start').classList.toggle('hidden',!own||editing||!available);
       document.getElementById('profile-edit-save').classList.toggle('hidden',!editing);
       document.getElementById('profile-edit-cancel').classList.toggle('hidden',!editing);
+      document.getElementById('profile-storage-status').textContent=profileStatus;
+      const reload=document.getElementById('profile-reload');
+      reload.hidden=editing || discretionEnabled(); reload.disabled=!!profileLoad;
+      document.getElementById('profile-edit-save').disabled=!!profileSave;
+      document.getElementById('profile-edit-cancel').disabled=!!profileSave;
       refreshProfileAvatar(); renderHeaderAvatars();
-      const root=document.getElementById('profile-topic-groups'), key=profilePerson+':'+editing;
+      const root=document.getElementById('profile-topic-groups'), key=[profilePerson,editing,available,!!profileSave].join(':');
       const reference=k=>k==='displayName'?getDisplayName(profilePerson):discretionEnabled()?neutralRoleName(profilePerson):(sameKnownRole(profilePerson,window.DominionRoleIdentity.ROLE_ONE)?'Rolle 1':'Rolle 2');
       if(profileRenderKey===key){root.querySelectorAll('[data-profile-reference]').forEach(el=>el.textContent=reference(el.dataset.profileReference));return;}
       profileRenderKey=key; root.replaceChildren(); root.className='space-y-2';
-      const data=own?(editing?profileDraft:profilePreview):{};
+      const data=available?(editing?profileDraft:profileRecord.fields):{};
       const controlClass='w-full min-w-0 rounded-lg bg-slate-900 border border-slate-700 p-2 text-sm text-slate-100';
       PROFILE_FIELDS.forEach((group,i)=>{
-        const fields=group.fields.filter(([k,l,t])=>editing||t==='reference'||String(data[k]?.value||'').trim());
+        const fields=group.fields.filter(([k,l,t])=>editing||t==='reference'||(own || data[k]?.visibility==='partner') && String(data[k]?.value||'').trim());
         if(!fields.length)return;
         const section=document.createElement('details');section.className='rounded-xl border border-slate-800 p-3';section.open=i<2;
         const heading=document.createElement('summary');heading.className='cursor-pointer text-sm font-semibold text-[#e5b55c]';heading.textContent=group.title;section.append(heading);
@@ -4846,15 +4967,15 @@
             if(type==='reference')value.dataset.profileReference=k;row.append(value);
           }else{
             const input=document.createElement(type==='textarea'?'textarea':type==='select'?'select':'input');
-            input.id='profile-field-'+k;name.htmlFor=input.id;input.className=controlClass;
+            input.id='profile-field-'+k;name.htmlFor=input.id;input.className=controlClass;input.disabled=!!profileSave;
             if(type==='select'){for(const v of ['',...(PROFILE_OPTIONS[k]||[])]){const o=document.createElement('option');o.value=v;o.textContent=v||'Bitte auswählen';input.append(o);}}
             else if(type==='textarea'){input.rows=3;input.maxLength=2000;}
             else{input.type=type; if(type==='number'){input.min=1;input.max=300;input.placeholder='cm';}else if(type==='date'){input.max=new Date().toISOString().slice(0,10);}else input.maxLength=250;}
             input.value=data[k]?.value||'';
-            const visibility=document.createElement('select');visibility.className=controlClass;visibility.setAttribute('aria-label','Sichtbarkeit: '+label);
+            const visibility=document.createElement('select');visibility.className=controlClass;visibility.disabled=!!profileSave;visibility.setAttribute('aria-label','Sichtbarkeit: '+label);
             for(const [v,l] of [['private','Nur ich'],['partner','Partner']]){const o=document.createElement('option');o.value=v;o.textContent=l;visibility.append(o);}
             visibility.value=data[k]?.visibility||'private';
-            const update=()=>{if(profileDraft){profileDraft[k]={value:input.value,visibility:visibility.value};if(k==='gender')refreshProfileAvatar();}};
+            const update=()=>{if(profileDraft && !profileSave){profileDraft[k]={value:input.value,visibility:visibility.value};if(k==='gender')refreshProfileAvatar();}};
             input.addEventListener('input',update);visibility.addEventListener('change',update);row.append(input,visibility);
           }
           section.append(row);
@@ -4969,6 +5090,8 @@
         cancelChatRecording();
         closeChatImage();
       }
+      const previousTab=activeTab;
+      if (previousTab === 'profil' && tabId !== 'profil') resetProfileFields();
       activeTab = tabId;
       if (menuNewHighlights[tabId]) badgeEnter(tabId);
 
@@ -4990,6 +5113,7 @@
       });
 
       refreshAllUI();
+      if (tabId === 'profil' && previousTab !== 'profil') void loadProfileFields();
       if (tabId === 'chat') {
         scrollChatToBottom();
       }
