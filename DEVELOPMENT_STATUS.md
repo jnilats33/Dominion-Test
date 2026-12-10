@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 10. Dezember 2026 · C0.34
+Stand 10. Dezember 2026 · C0.40
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -20,7 +20,9 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 | Praktisch abgenommen | C0.31 bestätigt Chatbild-Großansicht und native Audioaufnahme aus C0.28. UI-224-02 und UI-224-03 sind abgenommen. |
 | Lokal geprüft | C0.27-R fasst C0.25 und C0.28 einschließlich der Korrektur für überlappende Mikrofonanfragen zusammen. |
 | Bestätigt | Die original signierte C0.29-APK wurde in C0.30 datenerhaltend installiert. Kaltstart und authentifizierte TEST-Leseprüfung in C0.30-R waren erfolgreich. |
-| Lokal geprüft | UI-224-04 (Priorität 2, release-relevant) ist implementiert. Die praktische Wiederholung M8-R steht aus. Updater-Geräteabnahme, Push-Zustellung und weitere Release-Arbeitspakete bleiben offen. |
+| Bestätigt | Die original signierte C0.35-Release-APK wurde in C0.36 datenerhaltend installiert. Kaltstart, TEST-Dashboard und geschützte Leseprüfung mit `role1` waren erfolgreich. |
+| Praktisch bestätigt, Sonderfälle offen | UI-224-04 (Priorität 2, release-relevant) bestand alle 32 ausgeführten M8-R-Prüfungen auf C0.35. M8-R-C bis M8-R-E wurden umgebungsbedingt zurückgestellt. |
+| In TEST vorbereitet | C0.39 hat das veröffentlichte TEST-Manifest und dessen APK lesend verifiziert. C0.40 setzt die Zielversion 2.22.4 / 22204 und ergänzt die Versionsnamenprüfung. Veröffentlichung und Geräteabnahme bleiben eigene Freigabepunkte. |
 
 Bestehende Aktivierungssperren bleiben bestehen. PROD bleibt unangetastet.
 
@@ -54,7 +56,7 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Die seit C0.30 installierte C0.29-TEST-APK enthält den konsolidierten Updater und die in C0.31 abgenommenen Medienkorrekturen. UI-224-04 ist lokal implementiert und geprüft. Ein neuer TEST-Build, das Geräteupdate und die praktische Wiederholung M8-R erfordern gesonderte Freigaben. Updater-Geräteabnahme, Push-Zustellung, Diskretionsmodus, Aufgabenanhänge, weitere TEST-Schreibtests und der Versionsschritt auf 2.22.4 bleiben eigene Freigabepunkte.
+Die seit C0.36 installierte C0.35-TEST-APK ist der Ausgangspunkt der geplanten Updater-Abnahme. C0.40 bereitet 2.22.4 / 22204 als TEST-Zielversion vor. C0.41 benötigt eine eigene Freigabe für die kontrollierte Veröffentlichung. Die Installation und M8-R-C bis M8-R-E bleiben gesonderte Geräteprüfungen. Push-Zustellung, Diskretionsmodus, Aufgabenanhänge und weitere TEST-Schreibtests bleiben eigene Freigabepunkte.
 
 ## UI-224-01 – Kopfbereich des Aktivitätsstreams
 
@@ -215,6 +217,67 @@ Storage bleibt `UNENFORCED`. Beide Aktivierungssperren blieben erhalten. PROD bl
 - **Möglicher späterer Kaltstarthinweis.** Pro bestätigtem TEST-Raum und Rollen-Konto wäre ein lokales, kurzlebiges Merkmal für einen möglicherweise unbestätigten Versuch denkbar. Es müsste vor dem Schreibaufruf gesetzt und erst nach dem Abschluss aller dazugehörigen Schreibvorgänge gelöscht werden. Es sollte weder Inhalte noch Medien enthalten und bei echtem Kontowechsel oder nach Ablauf entfernt werden. Zwischen Speicherung und empfangener Bestätigung kann die WebView beendet werden. Der Hinweis dürfte deshalb nur „Ein Versand wurde möglicherweise unterbrochen“ melden. Er darf weder Zustellung behaupten noch einen erneuten Versand auslösen. Das Merkmal wurde nur konzeptionell geprüft.
 - **Spätere Verbesserung.** Eine persistente Outbox wäre ein eigenes Arbeitspaket. Dafür sind unter anderem lokale Speichersicherheit für Medien, Rollen- und Kontotrennung, klare Verwerfungsregeln, Wiederabgleich unter derselben Nachrichten-ID und Schutz vor Doppelversand zu entwerfen. M8-R prüft weiterhin das aktuelle Verhalten ohne persistenten Postausgang.
 
+## C0.35 – Isolierter Release-Build und APK-Archiv
+
+- Commit `0792be2056c87662b5d64dba751f2adbfb2e86cc` wurde offline aus einem frischen, separaten Git-Export gebaut. Das Projekt nutzte die bestehende TEST-Release-Variante mit R8 und anschließender interaktiver Signierung über den Original-TEST-Keystore. Das Archiv unter `%USERPROFILE%/Dominion-Test/Dominion-APK-Archiv/C0.35` enthält APK, Build-Protokolle, Prüfsummen und `ARTEFAKTE.md`.
+- `c035-app-test-signed.apk` hat 1.853.226 Byte und SHA-256 `1F99D81B838EB5BFB231363E6CECF1132A2EE661968228CEAF26E2D4839FBBE8`. `apksigner` bestätigte einen Signierer, v2/v3 und das Original-TEST-Zertifikat `5BD0D9CA9AE3605069D468A3221C9816A6176CDCE2C37FF575634FC26FCEBB14`. Paket `app.dominion.mobile.test`, Version 2.22.3, Buildcode 22203, Mindest-/Ziel-API 26/37.
+- Die 13 Projekt-Web-Assets stimmen nach den Android-Transformationen mit dem Git-Export überein. Alle 533 APK-Nutzdateien blieben durch die Signierung unverändert. Android-Asset-Test, Debug-/Release-Manifest-Preflights und zwölf frisch ausgeführte native Unit-Tests bestanden. Alle 13 erfassten historischen APK-Dateien blieben hashidentisch.
+
+## C0.36 – Datenerhaltendes Geräteupdate und native Release-Startprüfung
+
+- Auf dem autorisierten Samsung TEST-Gerät mit Android 17 (API 37, Profil 0) wurde vorab die installierte C0.29 anhand ihrer SHA-256 und des originalen TEST-Zertifikats bestätigt. `adb install -r` meldete `Success`. Die installierte Basis-APK ist hashidentisch zur archivierten, signaturgeprüften C0.35. Paketkennung, Version, Buildcode, App-ID, Erstinstallationszeitpunkt und Pfad des Datenverzeichnisses blieben gleich. Die zuvor erteilte Laufzeitberechtigung für das Mikrofon blieb erhalten.
+- **Release-Unterschiede.** C0.35 ist im Gegensatz zur C0.29-Debug-Variante nicht debuggable. Das Build-Protokoll belegt R8-Code-Minimierung. Eine gesonderte Ressourcenverkleinerung ist nicht aktiviert. Die eingebettete Capacitor-Konfiguration ist gleich, verwendet das lokale `www` und enthält keine externe Server-URL. Die geprüften Capacitor-Defaults ergeben `https://localhost`. Der geschützte native Laufzeitpfad setzt diese Herkunft sowie die TEST-Paketidentität voraus. App-Check-, Push-, Update- und Chat-Media-Plugins sind in der APK enthalten. Manifest und APK enthalten `RECORD_AUDIO` und `MODIFY_AUDIO_SETTINGS`. Die beiden abgesicherten Updater-Abrufe sind im Artefakt nachgewiesen. Ein realer Updater-Download war nicht Teil der Prüfung.
+- **Kaltstart und TEST-Leseprüfung.** Android meldete `LaunchState: COLD` und `Status: ok`. Die Capacitor-WebView war sichtbar, die native Firebase-Initialisierung erschien im Systemprotokoll. Nach manueller Auswahl von `role1` zeigte das Dashboard vorhandene TEST-Inhalte und den Sync-Status `Live`. Das bestätigt den geschützten RTDB-Lesepfad zum isolierten TEST-Raum über die Anwendung. Die Push-Ansicht meldete für `getTestPushPreferences` „Serverseitig geladen“ und ein bestätigtes Firebase-Konto. Die Funktion ist lesend und erfordert App Check.
+- **Diagnosegrenze.** Der geschützte Lesezugriff bestätigt App Check funktional. Der ausgelieferte Initialisierungspfad fordert native Attestierung für die Standard-Web-App und beide Rollen-Apps an, bevor die Rollenanmeldung bereitsteht. Die drei Instanzen und ein einzelnes Token konnten im Release-Prozess nicht direkt inspiziert oder kryptografisch im Speicher nachgeprüft werden. WebView-Debugging blieb deaktiviert. Im erfassten Start- und Anmeldefenster gab es keine Hinweise auf Abstürze, ANR, JavaScript-, Bridge-, Authentifizierungs- oder App-Check-Fehler. Die reduzierte Release-Protokollierung schränkt die Aussage zu internen JavaScript- und Bridge-Fehlern ein. Token und private Inhalte wurden weder ausgegeben noch gespeichert.
+- **M8-R.** Bild-Großansicht, Audio-Bridge und der gemeinsame Versandstatus sind im installierten Build über dessen Hash und die Artefaktprüfung belegt. Es wurden kein Mikrofon gestartet, keine Nachrichten versendet und keine fachlichen TEST-Daten erzeugt. Die praktische Wiederholung bleibt offen. Storage bleibt `UNENFORCED`. Die Aktivierungssperren blieben erhalten. PROD blieb unangetastet.
+
+## C0.38 – Chat-Abnahmedokumentation aus C0.37
+
+| Prüfblock auf dem installierten C0.35-Release | Anwenderergebnis |
+|---|---|
+| M8-R-A | 14 von 14 bestanden. |
+| M8-R-B | 18 von 18 bestanden. |
+| M8-R-C | 9 Einzelprüfungen umgebungsbedingt zurückgestellt. |
+| M8-R-D und M8-R-E | Beide Prüfblöcke umgebungsbedingt zurückgestellt. |
+
+**32 von 32 tatsächlich ausgeführten Einzelprüfungen bestanden.** Für beide Rollen und alle drei Nachrichtentypen sind regulärer Online-Versand, Offline-Versand, Wartestatus, Serverbestätigung, Wiederverbindung, Duplikatschutz und Medienwiedergabe praktisch bestätigt. UI-224-04 ist für diese Szenarien abgenommen. Die vollständige Abnahme bleibt bis zur Prüfung der Sonderfälle offen. Das TEST-Telefon dient gleichzeitig als zentraler Internetzugang des Entwicklungsarbeitsplatzes. Die zurückgestellten Blöcke sollen bei unabhängiger Internetanbindung nachgeholt werden.
+
+## C0.39 – Lesender TEST-Updater-Abgleich und Abnahmeplan
+
+### Verifizierter Ausgangsstand
+
+- **Installiert.** ADB bestätigte `app.dominion.mobile.test` mit Version 2.22.3, Buildcode 22203, Mindest-/Ziel-API 26/37 und SHA-256 `1F99D81B838EB5BFB231363E6CECF1132A2EE661968228CEAF26E2D4839FBBE8`. Das ist der C0.35-Release aus Commit `0792be2056c87662b5d64dba751f2adbfb2e86cc`. Für diese App meldete Android die Quellenfreigabe `REQUEST_INSTALL_PACKAGES: allow`. Die Einstellung wurde nur gelesen.
+- **Veröffentlichtes Manifest.** Im TEST-Bucket `dominionapp-45bfa.firebasestorage.app` liegt `updates/test/manifest.json`, Generation `1796576020350298`. Schema 1, Kanal `test`, Paket `app.dominion.mobile.test`, `available: true`, Version 2.22.3 und Buildcode 22203. Die zwölf Hinweise wurden gezählt. Der integrierte Versionsvergleich würde auf der installierten 22203 kein neueres Update anbieten. Der versionierte Stand `mobile/updates/test.json` enthält das historische Beispiel 2.21.6 / 22106 und entspricht dem veröffentlichten Inhalt nicht.
+- **Referenzierte APK.** `updates/test/Dominion-TEST-22203.apk`, Generation `1796575645884603`, hat 1.779.812 Byte und SHA-256 `455AF4B3B60D59C8F977F0A1B78135A19D9F002534F8AC97224F233D7EFE3B79`. Die Bytes stimmen mit dem Manifest überein. `apksigner` bestätigte genau einen Signierer mit dem Original-TEST-Zertifikat `5BD0D9CA9AE3605069D468A3221C9816A6176CDCE2C37FF575634FC26FCEBB14`. Paket, Version 2.22.3, Buildcode 22203 und Mindest-/Ziel-API 26/37 stimmen. Das veröffentlichte Artefakt unterscheidet sich im Hash von C0.35.
+- Die beiden veröffentlichten TEST-Objekte wurden generationsgenau mit der vorhandenen Verwaltungsleseberechtigung geprüft. App Check für Storage wurde separat lesend als `UNENFORCED` bestätigt. Sieben lokale Updater-Regressionstests bestanden. Die Live-Abrufe aus beiden Rollensitzungen über die App bleiben Teil der praktischen Abnahme. Beim Geräteabgleich war die TEST-App nicht im Vordergrund.
+
+### Ablauf und technische Prüfpunkte
+
+- `mobile/native-version.js` verwendet den festen TEST-Manifestpfad, das ID-Token der bestätigten Rollen-App und deren nativen App-Check-Provider. App, Benutzer und Rollenepoch werden vor und nach dem Abruf geprüft. Redirects sind deaktiviert. Android liefert den installierten Buildcode. Höhere gültige Manifestversionen werden mit Hinweisen und Installationsaktion angezeigt.
+- `DominionUpdatePlugin` verwendet die lokale HTTPS-WebView, eine für den Versuch gültige Sitzungskennung, ein frisches Rollen-ID-Token und ein separat aus der nativen TEST-Firebase-App bezogenes App-Check-Token. `DominionUpdateDownload` leitet den Dateinamen aus dem Buildcode ab, sendet beide Header ausschließlich an das feste TEST-Ziel und prüft die Sitzung vor, während und nach dem Transfer. Redirects werden abgelehnt. Nach SHA-256-Abgleich prüft Androids Paketparser TEST-Paket, exakten Buildcode und das einzige erwartete Zertifikat. Der Updater prüft den Versionsnamen der APK nicht auf Gleichheit mit dem Manifest. Dies ist vor Veröffentlichung zusätzlich per Artefaktprüfung zu belegen.
+- Der Updater übergibt die geprüfte Datei per `FileProvider` und Lesefreigabe an den Android-Paketinstaller. **APK geprüft** belegt die Übergabe. Das Installationsresultat wird erst durch den Paketstatus bestätigt. Fehler vor der Übergabe entfernen die temporäre Datei. Nach Übergabe bleibt die Datei für den Installer im App-Cache, auch wenn dort abgebrochen wird. Für eine Wiederholung ist eine neue Manifestabfrage nötig und ein neuer Download wird gestartet. Eine zusätzliche Bereinigung ist für diesen Test nicht vorgesehen.
+
+### Vorbereitung und praktische Abnahme nach gesonderter Freigabe
+
+1. Zielbuild aus einem eindeutig bestätigten Git-Stand mit `versionName 2.22.4` und `versionCode 22204` in `mobile/android/app/build.gradle` herstellen. Capacitor-Paketkennung, Android-API 26/37, Original-TEST-Zertifikat, App Check und beide Aktivierungssperren beibehalten. Das Buildskript übernimmt Gradles Versionsnamen in die nativen HTML-Assets. Der Browserwert in `index.html`, die npm-Paketversion 1.0.0 und die historische Release-Notiz sind getrennte Kontexte. Quellstand, APK-Hash, Paket, Version, Signatur, Assets und Regressionen vor Veröffentlichung bestätigen.
+2. Vor Veröffentlichung das dann aktuelle TEST-Manifest vollständig und die damit referenzierte APK samt Objektgenerationen und SHA-256 separat sichern. Zielobjekt `updates/test/Dominion-TEST-22204.apk` und dessen Kollisionsfreiheit prüfen. Nach Freigabe zuerst die Original-TEST-signierte Ziel-APK veröffentlichen und die dortigen Bytes verifizieren. Erst dann das TEST-Manifest mit Schema 1, TEST-Paket, Version 2.22.4, Buildcode 22204, freigegebenen Hinweisen und kleingeschriebenem APK-SHA-256 auf die Ziel-APK umstellen. Den Generationstand beim Manifestwechsel absichern.
+3. Auf dem noch installierten Build 22203 mit `role1` unter **Einstellungen → Basics → Android-App** auf Updates prüfen. Version und Hinweise kontrollieren. Download und App-Check-Pfad auslösen und bis zur Android-Installer-Übergabe prüfen. Dort abbrechen. Danach Buildcode und SHA-256 der installierten C0.35 erneut kontrollieren. Bei einer fehlenden Quellenfreigabe den Systemdialog separat durch den Projektleiter entscheiden lassen und danach die Manifestabfrage wiederholen.
+4. Zu `role2` wechseln, erneut das Manifest prüfen und die Ziel-APK neu laden. Nach der geprüften Installer-Übergabe das Update bestätigen. Die Zielversion kann auf demselben Gerät nur einmal als höhere Version installiert werden. Eine zweite erfolgreiche Installation ausgehend von 22203 erfordert ein separates TEST-Gerät mit diesem Ausgangsbuild. Einen gezielten Netzwerkabbruch während des Updater-Transfers nur bei unabhängiger Internetanbindung durchführen.
+5. Paket, Version 2.22.4, Buildcode 22204, Signatur und Hash der installierten APK prüfen. Erstinstallationszeit, App-ID, Datenverzeichnis, vorhandene Einstellungen und Berechtigungen abgleichen. Kaltstart sowie Anmeldung und Synchronisation beider Rollen prüfen. Den geschützten TEST-Lesezugriff verifizieren. Ein erneuter Updatecheck soll für 22204 kein neueres Update anbieten. Keine fachlichen TEST-Schreibvorgänge für diese Updater-Abnahme vorsehen.
+
+### Rückfall und offene Freigaben
+
+- Bei Downloadabbruch den installierten Stand bestätigen und nach wiederhergestellter Verbindung das Manifest erneut prüfen. Bei Hash-, Zertifikats-, Paket-, Versions- oder Installationsfehler die Verteilung anhalten. Nach Freigabe das gesicherte Manifest wiederherstellen oder ein freigegebenes `available: false` veröffentlichen. Die Wiederherstellung verhindert weitere Installationsangebote. Eine bereits installierte 22204 wird dadurch nicht zurückgesetzt.
+- Die geprüfte Original-TEST-signierte Ziel-APK unabhängig vom Updater offline archivieren. Wenn die integrierte Installation auf 22203 scheitert, ist nach Freigabe ein datenerhaltendes manuelles `adb install -r` mit der geprüften Ziel-APK möglich. Bei Fehlern nach erfolgreicher Installation einen original signierten, geprüften Korrekturbau mit höherem Buildcode vorbereiten. Deinstallation, Datenlöschung und erzwungene Herabstufung gehören nicht zur Rückfallstrategie.
+- Erforderlich sind separate Freigaben für Versionsänderung, Build und Signierung, TEST-Veröffentlichung und Geräteinstallation. Die Geräteabnahme belegt die Übermittlung über beide abgesicherten Pfade bei `UNENFORCED`. Eine Prüfung von Storage-Enforcement ist ein späteres eigenes Arbeitspaket. C0.38/C0.39 änderten weder Versionswerte noch Firebase-Regeln, veröffentlichtes Manifest oder Aktivierungssperren. PROD blieb unangetastet.
+
+## C0.40 – TEST-Zielversion 2.22.4 und Updater-Versionsabgleich
+
+- Android und Web-Anzeige von Dominion TEST führen 2.22.4. Android verwendet Buildcode 22204, Paket `app.dominion.mobile.test` und Mindest-/Ziel-API 26/37. Das Buildskript übernimmt weiterhin Gradles Versionsnamen in die nativen HTML-Assets. Update-News kennzeichnen den Stand als TEST-Zielversion der Updater-Abnahme. Die npm-Paketversion, der historische Release-Eintrag und `mobile/updates/test.json` gehören zum bisherigen Verlauf. Der unveröffentlichte Manifestentwurf für 22204 entsteht nach der Signierung aus dem tatsächlichen APK-Hash und der tatsächlichen Dateigröße.
+- Der Updater übergibt den bereits validierten `versionName` des Testmanifests an das native Plugin. Neben Paket, Buildcode, SHA-256 und Originalzertifikat prüft das Plugin vor Installer-Übergabe den exakten Versionsnamen der APK. Bei Abweichung wird der temporäre Download verworfen und die UI meldet die Versionsdifferenz. Der strikt höhere Buildcode bleibt maßgeblich. Das Schema bleibt mit bestehenden gültigen TEST-Manifesten kompatibel. Auth-, App-Check-, Sitzungs- und Redirect-Prüfungen bleiben erhalten.
+- Der beim späteren Übergang verwendete C0.35-Updater enthält den Versionsnamenabgleich noch nicht. Für C0.41 sind deshalb unabhängiger APK-/Manifest-Abgleich und das Sichern des bisherigen veröffentlichten Manifests samt seiner APK erforderlich. Der Zielbuild entsteht erst nach erfolgreichen GitHub-Push-Workflows aus einem frischen Git-Export. Die externen APK-, CI-, Signatur-, Hash- und Archivbelege gehören zu `Dominion-APK-Archiv/C0.40/ARTEFAKTE.md`.
+- **Lokale Prüfungen.** 262 JavaScript-Regressionstests mit Node.js 26.13.1, Syntaxprüfungen, Android-Asset-Test, 13 frisch ausgeführte native Unit-Tests, 16 lokale Storage-Regelfälle und beide Manifest-Preflights bestanden. Beide Manifeste bestätigen 2.22.4 / 22204 im TEST-Paket. Die zusätzliche JavaScript- und native Updater-Regression ist in den beiden TEST-Push-Workflows eingebunden. C0.35 bleibt auf dem Telefon installiert. TEST-Storage bleibt `UNENFORCED`. Beide Aktivierungssperren bleiben aktiv. Version 2.22.4 dient der TEST-Updater-Abnahme und besitzt noch keine vollständige funktionale oder produktive Freigabe.
+
 ## C0.14 – Native App-Check-Integration
 
 - Die bereits installierte, mit dem ursprünglichen TEST-Zertifikat signierte APK aus C0.12 lieferte ein gültiges natives App-Check-Token. Signatur gegen öffentliche Firebase-Schlüssel, Android-App-ID, TEST-Projekt, Ablauf und Ausstellung nach dem Update wurden im Speicher verifiziert. Die Firebase-Registrierung bestätigt Paketkennung und TEST-Zertifikat.
@@ -279,7 +342,7 @@ Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten
 
 ## Offene Release-Arbeitspakete
 
-UI-224-04 (Priorität 2) nach gesondert freigegebenem TEST-Build und Geräteupdate mit M8-R auf Android abnehmen.
+Für UI-224-04 (Priorität 2) die zurückgestellten M8-R-C bis M8-R-E nachholen. Die native Updater-Abnahme gemäß C0.39 separat freigeben.
 
 1. Serverseitige Fristüberschreitungslogik abschließend prüfen.
 2. Fehler bei der Regelerstellung durch Rolle 2 praktisch verifizieren.

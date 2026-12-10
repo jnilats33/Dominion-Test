@@ -14,8 +14,8 @@ android {
         applicationId "app.dominion.mobile.test"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 22203
-        versionName "2.22.3"
+        versionCode 22204
+        versionName "2.22.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

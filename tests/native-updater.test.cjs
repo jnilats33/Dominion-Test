@@ -127,6 +127,7 @@ test('native transfer is bound to the current session until it finishes', async 
     assert.equal(options.token, 'firebase.auth.token');
     assert.equal(options.sha256, hash);
     assert.equal(options.versionCode, 22204);
+    assert.equal(options.versionName, '2.22.4');
     assert.equal(options.appCheck, undefined);
     assert.equal(kit.window.dominionUpdateSessionCurrent(options.sessionId), true);
     kit.ctx.discretionSessionEpoch++;
@@ -146,4 +147,31 @@ test('native attestation failure produces a dedicated message and clears the tra
   await kit.install.events.click();
   assert.match(kit.status.textContent, /TEST-App konnte für den Download nicht bestätigt/);
   assert.equal(kit.window.dominionUpdateSessionCurrent(kit.installs[0].sessionId), false);
+});
+
+test('a compatible TEST manifest forwards the version name and opens the installer', async () => {
+  const kit = await fixture();
+  kit.state.get = async () => ({status: 200, data: {...manifest, versionName: '2.23'}});
+  await kit.check.events.click();
+  await kit.install.events.click();
+  assert.equal(kit.installs[0].versionName, '2.23');
+  assert.match(kit.status.textContent, /APK geprüft/);
+});
+
+test('an APK version-name mismatch is reported and the install action is cleared', async () => {
+  const kit = await fixture();
+  await kit.check.events.click();
+  kit.state.install = async () => { throw Object.assign(Error('version mismatch'), {code: 'UPDATE_VERSION_NAME'}); };
+  await kit.install.events.click();
+  assert.match(kit.status.textContent, /Versionsname der APK weicht/);
+  assert.equal(kit.install.hidden, true);
+  assert.equal(kit.window.dominionUpdateSessionCurrent(kit.installs[0].sessionId), false);
+});
+
+test('the installed build code takes precedence over the displayed version name', async () => {
+  const kit = await fixture();
+  kit.state.get = async () => ({status: 200, data: {...manifest, versionName: '9.99', versionCode: 22203}});
+  await kit.check.events.click();
+  assert.match(kit.status.textContent, /Kein freigegebenes neueres Update/);
+  assert.equal(kit.install.hidden, true);
 });

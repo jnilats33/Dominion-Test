@@ -82,6 +82,16 @@ final class DominionUpdateDownload {
         return PACKAGE.equals(packageName) && candidateCode == requestedCode && trustedSigner;
     }
 
+    static boolean validVersionName(String versionName) {
+        return versionName != null && versionName.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?");
+    }
+
+    static void verifyVersionName(String expected, String actual) {
+        if (!validVersionName(expected) || !expected.equals(actual)) {
+            throw new SecurityException("Update version name differs from the manifest");
+        }
+    }
+
     static boolean canUpdate(long installedCode, int requestedCode, boolean trustedSigner) {
         return trustedSigner && requestedCode > installedCode;
     }

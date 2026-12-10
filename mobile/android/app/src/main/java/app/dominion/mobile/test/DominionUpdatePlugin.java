@@ -101,9 +101,11 @@ public class DominionUpdatePlugin extends Plugin {
         String sessionId = call.getString("sessionId");
         String hash = call.getString("sha256");
         Integer code = call.getInt("versionCode");
+        String versionName = call.getString("versionName");
         if (!DominionUpdateDownload.validToken(token) ||
             sessionId == null || !sessionId.matches("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}") ||
-            hash == null || !hash.matches("[a-f0-9]{64}") || code == null || code <= 0) {
+            hash == null || !hash.matches("[a-f0-9]{64}") || code == null || code <= 0 ||
+            !DominionUpdateDownload.validVersionName(versionName)) {
             call.reject("Invalid update parameters"); return;
         }
         if (!busy.compareAndSet(false, true)) { call.reject("Update already running"); return; }
@@ -145,6 +147,8 @@ public class DominionUpdatePlugin extends Plugin {
                 PackageInfo candidate = pm.getPackageArchiveInfo(file.getAbsolutePath(), flags);
                 if (candidate == null || !DominionUpdateDownload.matchesCandidate(
                     candidate.packageName, version(candidate), code, trusted(candidate))) throw new SecurityException();
+                stage = "version-name";
+                DominionUpdateDownload.verifyVersionName(versionName, candidate.versionName);
                 stage = "installer";
                 android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), PKG + ".updates", file);
                 android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
@@ -155,6 +159,7 @@ public class DominionUpdatePlugin extends Plugin {
                 JSObject result = new JSObject(); result.put("installerOpened", true); call.resolve(result);
             } catch (Exception e) {
                 if ("app-check".equals(stage)) call.reject("Native App Check unavailable", "UPDATE_APP_CHECK");
+                else if ("version-name".equals(stage)) call.reject("Update version name differs from the manifest", "UPDATE_VERSION_NAME");
                 else call.reject("Update failed: " + stage);
             }
             finally {

@@ -133,4 +133,13 @@ public class DominionUpdateDownloadTest {
         assertFalse(DominionUpdateDownload.canUpdate(CODE + 1, CODE, true));
         assertFalse(DominionUpdateDownload.canUpdate(CODE - 1, CODE, false));
     }
+
+    @Test public void candidateVersionNameMustMatchTheManifestExactly() {
+        DominionUpdateDownload.verifyVersionName("2.22.4", "2.22.4");
+        DominionUpdateDownload.verifyVersionName("2.22", "2.22");
+        assertThrows(SecurityException.class, () -> DominionUpdateDownload.verifyVersionName("2.22.4", "2.22.3"));
+        assertThrows(SecurityException.class, () -> DominionUpdateDownload.verifyVersionName("2.22.4", null));
+        assertThrows(SecurityException.class, () -> DominionUpdateDownload.verifyVersionName("2.22.4-beta", "2.22.4-beta"));
+        assertThrows(SecurityException.class, () -> DominionUpdateDownload.verifyVersionName(null, "2.22.4"));
+    }
 }

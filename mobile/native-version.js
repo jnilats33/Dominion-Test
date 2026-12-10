@@ -143,15 +143,20 @@
       download = {id, session};
       updateStatus.textContent = 'APK wird heruntergeladen und geprüft …';
       const result = await cap.Plugins.DominionUpdate.installUpdate({
-        token: freshToken, sessionId: id, sha256: manifest.sha256, versionCode: manifest.versionCode
+        token: freshToken, sessionId: id, sha256: manifest.sha256,
+        versionCode: manifest.versionCode, versionName: manifest.versionName
       });
       updateStatus.textContent = result.permissionRequired
         ? 'Bitte Installation aus dieser Quelle erlauben, zurückkehren und erneut auf Updates prüfen.'
         : 'APK geprüft. Bitte Installation im Android-Dialog bestätigen.';
     } catch (e) {
-      updateStatus.textContent = e?.code === 'UPDATE_APP_CHECK'
-        ? 'Die TEST-App konnte für den Download nicht bestätigt werden. Bitte erneut auf Updates prüfen.'
-        : 'Update konnte nicht vorbereitet werden. Bitte erneut auf Updates prüfen.';
+      if (e?.code === 'UPDATE_APP_CHECK') {
+        updateStatus.textContent = 'Die TEST-App konnte für den Download nicht bestätigt werden. Bitte erneut auf Updates prüfen.';
+      } else if (e?.code === 'UPDATE_VERSION_NAME') {
+        updateStatus.textContent = 'Installation abgebrochen. Der Versionsname der APK weicht von den Updateinformationen ab.';
+      } else {
+        updateStatus.textContent = 'Update konnte nicht vorbereitet werden. Bitte erneut auf Updates prüfen.';
+      }
     } finally {
       download = null;
       pending = null;

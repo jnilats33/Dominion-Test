@@ -15,7 +15,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Compile and run native role tests
+      - name: Compile and run native role and updater tests
         shell: bash
         run: |
           set -euo pipefail
@@ -25,5 +25,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 -o hamcrest.jar https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
           javac -cp junit.jar:hamcrest.jar -d classes \
             "$GITHUB_WORKSPACE/mobile/android/app/src/main/java/app/dominion/mobile/test/DominionRoleIdentity.java" \
-            "$GITHUB_WORKSPACE/mobile/android/app/src/test/java/app/dominion/mobile/test/DominionRoleIdentityTest.java"
-          java -cp classes:junit.jar:hamcrest.jar org.junit.runner.JUnitCore app.dominion.mobile.test.DominionRoleIdentityTest
+            "$GITHUB_WORKSPACE/mobile/android/app/src/main/java/app/dominion/mobile/test/DominionUpdateDownload.java" \
+            "$GITHUB_WORKSPACE/mobile/android/app/src/test/java/app/dominion/mobile/test/DominionRoleIdentityTest.java" \
+            "$GITHUB_WORKSPACE/mobile/android/app/src/test/java/app/dominion/mobile/test/DominionUpdateDownloadTest.java"
+          java -cp classes:junit.jar:hamcrest.jar org.junit.runner.JUnitCore \
+            app.dominion.mobile.test.DominionRoleIdentityTest app.dominion.mobile.test.DominionUpdateDownloadTest
