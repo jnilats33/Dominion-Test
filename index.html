@@ -1663,7 +1663,7 @@
             firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
             !firebaseDbRef || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
             !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !productionSyncConflict ||
-            pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending)
+            pendingCollectionWrites.size || recoveryPending)
           throw new Error('TEST-Sicherheitsbedingungen nicht erfüllt.');
         const draftText = localStorage.getItem(SYNC_CONFLICT_DRAFT_KEY);
         const draft = JSON.parse(draftText || 'null');
@@ -3530,7 +3530,7 @@
     }
     let pushRegistrationQueue = Promise.resolve();
     function roleWriteBusy() {
-      return authBusy || ruleMovePending || calendarWritePending || pendingCollectionWrites.size || recoveryPending || deadlineTransactionPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
+      return authBusy || ruleMovePending || calendarWritePending || pendingCollectionWrites.size || recoveryPending || taskCreationPending || taskClosurePending || redemptionPending || mgmtDecisionPending || mgmtReadReceiptPending || developmentBalancePending || developmentImportPending || pushSaving;
     }
     function roleFirebaseApp() {
       if (!activeAuthApp || !testAuthUser || !sameKnownRole(testAuthRole,currentRole)) throw new Error('Keine passende Firebase-Sitzung.');
@@ -5038,7 +5038,6 @@
           if(!window.DominionDiscretion.visibleArea(btn.getAttribute('data-tab'),true))btn.classList.add('hidden');
         });
       }
-      processTaskDeadlines();
       badgeRefresh();
       renderDashboard();
       renderChat();
@@ -6545,7 +6544,7 @@
     }
     let calendarWritePending = false;
     async function commitCalendar(data, original, pair) {
-      if(ruleMovePending || calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || deadlineTransactionPending || mgmtDecisionPending || !isRegularTestWriteEnvironment() || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
+      if(ruleMovePending || calendarWritePending || !testAuthUser || testAuthRole!==currentRole || !firebaseDbRef || !productionRoomLoaded || productionSyncConflict || pendingCollectionWrites.size || isApplyingRemoteUpdate || recoveryPending || taskClosurePending || taskCreationPending || mgmtDecisionPending || !isRegularTestWriteEnvironment() || firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM) {
         calendarConflictMessage('Speichern derzeit nicht möglich. Bitte Live-Synchronisation prüfen.'); return false;
       }
       const role=currentRole, room=firebaseDbRef, timestamp=Date.now(), actorName=storedRoleName(role);
@@ -6996,7 +6995,7 @@
     }
     function taskStatus(task) {
       if (task.status === 'done' || task.status === 'rejected') return task.status;
-      if (task.status === 'review') return 'review';
+      if (task.status === 'review' || task.status === 'overdue') return task.status;
       if (getTaskAssigneeRole(task) && task.deadline && Date.now() > new Date(task.deadline).getTime()) return 'overdue';
       return 'open';
     }
@@ -7014,95 +7013,6 @@
         task.deadline = '';
         task.history = [];
       });
-    }
-    // Deadline penalties are a single logical operation. Never persist the
-    // task status separately from its ledger entry.
-    let deadlineTransactionPending = false;
-    function processTaskDeadlines() {
-      migrateLegacyTasks();
-      if (ruleMovePending || taskClosurePending || deadlineTransactionPending || !firebaseDbRef || !productionRoomLoaded ||
-          productionSyncConflict || isApplyingRemoteUpdate || recoveryPending ||
-          pendingCollectionWrites.size || !lastRemoteState || !lastRemoteRawState ||
-          firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !isRegularTestWriteEnvironment()) return false;
-      // Do not overwrite unsaved local task or ledger edits with a root transaction.
-      if (!sameRemoteValue(appState.mgmt, lastRemoteState.mgmt) ||
-          !sameRemoteValue(appState.rewardLedger, lastRemoteState.rewardLedger)) return false;
-      const now = Date.now();
-      const task = appState.mgmt.aufgaben.find(t =>
-        sameKnownRole(getTaskAssigneeRole(t),window.DominionRoleIdentity.ROLE_TWO) && t.taskKind !== 'personal' &&
-        t.status === 'open' && t.deadline &&
-        Number.isFinite(new Date(t.deadline).getTime()) &&
-        now > new Date(t.deadline).getTime());
-      if (!task) return false;
-      const id = task.id;
-      const cycle = task.cycle || 0;
-      const key = 'task:' + id + ':late:' + cycle;
-      const amount = -rewardAmount(task.minusPoints);
-      const roomRef = firebaseDbRef;
-      deadlineTransactionPending = true;
-      (async () => {
-        try {
-          // Prime the SDK cache, then use a root transaction to update only
-          // mgmt and rewardLedger while retaining every other live field.
-          const baseline = (await roomRef.once('value')).val();
-          if (!baseline || roomRef !== firebaseDbRef || productionSyncConflict ||
-              !productionRoomLoaded || pendingCollectionWrites.size ||
-              !sameRemoteValue(baseline.mgmt, lastRemoteRawState?.mgmt) ||
-              !sameRemoteValue(baseline.rewardLedger, lastRemoteRawState?.rewardLedger))
-            return;
-          const serverTask = baseline.mgmt?.aufgaben?.find(t => t?.id === id);
-          if (!serverTask || serverTask.status !== 'open' ||
-              serverTask.deadline !== task.deadline ||
-              Number(serverTask.minusPoints || 0) !== Number(task.minusPoints || 0) ||
-              (serverTask.cycle || 0) !== cycle ||
-              !Array.isArray(baseline.rewardLedger) ||
-              baseline.rewardLedger.some(row => row?.id === key) ||
-              (baseline.deletedRewardKeys || []).includes(key)) return;
-          const eventTime = Date.now();
-          const actorRole = currentRole;
-          let changed = false;
-          const result = await new Promise((resolve,reject) => {
-            roomRef.transaction(current => {
-              changed = false;
-              if (!current || !sameRemoteValue(current.mgmt, baseline.mgmt) ||
-                  !sameRemoteValue(current.rewardLedger, baseline.rewardLedger) ||
-                  !sameRemoteValue(current.mgmtCounters, baseline.mgmtCounters)) return;
-              const target = current.mgmt?.aufgaben?.find(t => t?.id === id);
-              if (!target || target.status !== 'open' ||
-                  target.deadline !== task.deadline ||
-                  (target.cycle || 0) !== cycle ||
-                  !Array.isArray(current.rewardLedger) ||
-                  current.rewardLedger.some(row => row?.id === key) ||
-                  (current.deletedRewardKeys || []).includes(key)) return;
-              const next = sanitizeForFirebase(current);
-              const nextTask = next.mgmt.aufgaben.find(t => t.id === id);
-              nextTask.status = 'overdue';
-              (nextTask.history ||= []).push({event:'Frist überschritten',at:eventTime});
-              if (amount) next.rewardLedger.push({
-                id:key, amount, description:'Frist überschritten: ' + nextTask.title,
-                timestamp:eventTime, actorRole
-              });
-              changed = true;
-              return next;
-            },(error,committed,snapshot)=>{
-              if (error) reject(error); else resolve({committed,snapshot});
-            },false);
-          });
-          if (result.committed && changed) {
-            // Listener applies the authoritative server snapshot. Do not
-            // locally re-book the penalty or call persistState().
-            console.info('TEST: Fristüberschreitung atomar gespeichert', id);
-          } else {
-            console.info('TEST: Fristüberschreitung nicht geschrieben; Serverstand erneut prüfen', id);
-          }
-        } catch (error) {
-          console.warn('TEST: atomare Fristbuchung fehlgeschlagen; keine lokale Teilbuchung',error);
-          showToast('Fristbuchung nicht bestätigt. Bitte Synchronisation prüfen.','error');
-        } finally {
-          deadlineTransactionPending = false;
-        }
-      })();
-      return false;
     }
     // E.2: local-only attachment selection; no upload or persistence here.
     let taskAttachmentDraft = [];
@@ -7505,7 +7415,7 @@
       if (!isTaskCreationTestEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
-          isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
+          isApplyingRemoteUpdate || recoveryPending ||
           pendingCollectionWrites.size || !lastRemoteState || !lastRemoteRawState ||
           !testAuthUser || testAuthRole !== currentRole ||
           !sameRemoteValue(appState.mgmt,lastRemoteState.mgmt) ||
@@ -7608,7 +7518,6 @@
       if (!taskVisibleForDirectAccess(id)) return;
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task || !sameKnownRole(getTaskAssigneeRole(task),window.DominionRoleIdentity.ROLE_TWO) || task.taskKind === 'personal' || !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_TWO) || !hasPermission('aufgaben', 'visible') || !['open','overdue'].includes(task.status)) return;
-      processTaskDeadlines();
       const timestamp = Date.now();
       task.reportedAt = timestamp;
       task.status = 'review'; task.lastEditedBy = currentRole;
@@ -7674,7 +7583,7 @@
           !['done','rejected','withdraw','extend'].includes(decision) || taskClosurePending ||
           !isRegularTestWriteEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM || !firebaseDbRef || !productionRoomLoaded ||
-          productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
+          productionSyncConflict || isApplyingRemoteUpdate || recoveryPending ||
           taskCreationPending || mgmtDecisionPending || pendingCollectionWrites.size || !lastRemoteState ||
           !['mgmt','rewardLedger','deletedRewardKeys','activityFeed'].every(k => sameRemoteValue(appState[k],lastRemoteState[k]))) {
         showToast('Abschluss gesperrt: Synchronisation zuerst prüfen.','error'); return false;
@@ -7767,7 +7676,7 @@
       finally { taskClosurePending = false; }
     }
     function toggleTaskMasterLock(id) {
-      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || pendingCollectionWrites.size || taskClosurePending || taskCreationPending || deadlineTransactionPending || calendarWritePending) return showToast('Sperre derzeit nicht änderbar. Synchronisation prüfen.','error');
+      if (!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) || !testAuthUser || !productionRoomLoaded || productionSyncConflict || isApplyingRemoteUpdate || recoveryPending || pendingCollectionWrites.size || taskClosurePending || taskCreationPending || calendarWritePending) return showToast('Sperre derzeit nicht änderbar. Synchronisation prüfen.','error');
       const task = appState.mgmt.aufgaben.find(t => t.id === id);
       if (!task) return;
       task.masterLocked = !task.masterLocked;
@@ -8154,7 +8063,6 @@
       }
     }
 
-    setInterval(() => { if (currentRole && processTaskDeadlines()) refreshAllUI(); }, 30000);
 
     const REWARD_GALLERY = {
       belohnungen: [['film','🎬'],['geschenk','🎁'],['kerzen','🕯️'],['essen','🍰'],['musik','🎧'],['bad','🛁'],['reise','✈️'],['buch','📖'],['blumen','💐'],['sterne','🌟']],
@@ -8455,7 +8363,7 @@
       if (!isRegularTestWriteEnvironment() ||
           firebaseRoomPathPending !== DEVELOPMENT_TEST_ROOM ||
           !firebaseDbRef || !productionRoomLoaded || productionSyncConflict ||
-          isApplyingRemoteUpdate || recoveryPending || deadlineTransactionPending ||
+          isApplyingRemoteUpdate || recoveryPending ||
           taskCreationPending || pendingCollectionWrites.size ||
           !lastRemoteState || !testAuthUser || !sameKnownRole(testAuthRole,window.DominionRoleIdentity.ROLE_ONE) ||
           !sameRemoteValue(appState.mgmtApplications,lastRemoteState.mgmtApplications) ||
@@ -8717,7 +8625,7 @@
     }
     var ruleMovePending=false;
     let ruleUndo=null;
-    function ruleWriteBlocked(){return ruleMovePending||calendarWritePending||recoveryPending||deadlineTransactionPending||taskCreationPending||taskClosurePending||redemptionPending||mgmtDecisionPending||mgmtReadReceiptPending||developmentBalancePending||developmentImportPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==currentRole||!window.DominionRoleIdentity.normalizeRole(currentRole);}
+    function ruleWriteBlocked(){return ruleMovePending||calendarWritePending||recoveryPending||taskCreationPending||taskClosurePending||redemptionPending||mgmtDecisionPending||mgmtReadReceiptPending||developmentBalancePending||developmentImportPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==currentRole||!window.DominionRoleIdentity.normalizeRole(currentRole);}
     function ruleMovePlan(rows,id,direction){
       const r=rows.find(x=>x.id===id);if(!r)return null;
       const siblings=rows.filter(x=>x.parentId===r.parentId),i=siblings.findIndex(x=>x.id===id);
@@ -8801,7 +8709,7 @@
         const request=!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)&&(p.reviewRequired||DominionRuleTree.locked(DominionRuleTree.normalize(appState.mgmt.regeln),item.id));
         return openRuleDialog({heading:request?'Regeländerung vorschlagen':'Regel bearbeiten',title:item.title||'',desc:item.desc||'',submit:d=>proposeRuleEdit(item,d,request)});
       }
-      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||deadlineTransactionPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return false;
+      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||recoveryPending||taskCreationPending||mgmtDecisionPending||pendingCollectionWrites.size||!testAuthUser||testAuthRole!==role||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return false;
       const {title,desc}=draft,ref=firebaseDbRef,at=Date.now(),id='rule-proposal-'+crypto.randomUUID(),baseline={title:item.title||'',desc:item.desc||''};
       ruleMovePending=true;
       try{

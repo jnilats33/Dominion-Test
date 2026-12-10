@@ -559,7 +559,7 @@ test('dashboard rewards clear sensitive content and restore normal preferences',
  ctx.window={...(ctx.window||{}),DominionRoleIdentity:require('../role-identity.js')};
  vm.createContext(ctx);
  {const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getTaskAssigneeRole(task)',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);}
- for(const [name,end] of [['updateDashboardVisibilityUI','const DASHBOARD_ORDER_KEY'],['renderDashboardRewards','setInterval(() =>']]){
+ for(const [name,end] of [['updateDashboardVisibilityUI','const DASHBOARD_ORDER_KEY'],['renderDashboardRewards','const REWARD_GALLERY']]){
  const a=source.indexOf('function '+name+'('),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  }
  ctx.updateDashboardVisibilityUI();ctx.renderDashboardRewards();
@@ -889,43 +889,8 @@ test('task recipient and deadline status support both identifier generations',()
  }
 });
 
-test('deadline penalty candidate selection accepts neutral second role only and excludes personal tasks',()=>{
- const ctx={window:{DominionRoleIdentity:require('../role-identity.js')},Date};
- vm.createContext(ctx);
- const a=source.indexOf('function sameKnownRole(left,right)'),b=source.indexOf('function getEventOwnerRole(ev)',a);
- assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
- const p=source.indexOf('function processTaskDeadlines()'),q=source.indexOf('const task = appState.mgmt.aufgaben.find(',p),z=source.indexOf('if (!task) return false;',q);
- assert.ok(p>=0&&q>p&&z>q);
- vm.runInContext('function candidate(tasks,now){const appState={mgmt:{aufgaben:tasks}};'+source.slice(q,z)+'return task;}',ctx);
- for(const assignee of ['role1','role2','Master','Daisy','invalid',undefined]){
-  for(const taskKind of ['personal','reward']){
-   for(const status of ['open','overdue','done','review']){
-    const task=Object.freeze({assignee,taskKind,status,deadline:'2000-01-01T00:00:00Z'});
-    const eligible=['role2','Daisy'].includes(assignee)&&taskKind==='reward'&&status==='open';
-    assert.equal(ctx.candidate([task],Date.now()),eligible?task:undefined);
-    assert.equal(ctx.candidate([task],0),undefined);
-   }
-  }
- }
-});
-
-test('deadline transaction atomically changes status and ledger and rejects duplicate keys',()=>{
- const p=source.indexOf('function processTaskDeadlines()'),a=source.indexOf('roomRef.transaction(current => {',p),b=source.indexOf('},(error,committed,snapshot)=>',a);
- assert.ok(p>=0&&a>p&&b>a);
- const body=source.slice(a+'roomRef.transaction(current => {'.length,b);
- for(const assignee of ['Daisy','role2']){
-  const task={id:'a',assignee,status:'open',deadline:'2000-01-01T00:00:00Z',cycle:1,minusPoints:5};
-  const baseline={mgmt:{aufgaben:[task]},rewardLedger:[],mgmtCounters:{aufgaben:1},chat:{keep:true}};
-  const ctx={baseline,task,id:'a',cycle:1,key:'task:a:late:1',amount:-5,eventTime:123,actorRole:'Master',changed:false,sameRemoteValue:(a,b)=>JSON.stringify(a)===JSON.stringify(b),sanitizeForFirebase:x=>JSON.parse(JSON.stringify(x))};
-  vm.createContext(ctx);vm.runInContext('function transaction(current){'+body+'}',ctx);
-  const before=JSON.stringify(baseline),next=ctx.transaction(baseline);
-  assert.equal(next.mgmt.aufgaben[0].status,'overdue');assert.equal(next.rewardLedger.length,1);assert.equal(next.rewardLedger[0].amount,-5);assert.equal(next.rewardLedger[0].id,ctx.key);assert.equal(next.chat.keep,true);assert.equal(JSON.stringify(baseline),before);
-  assert.equal(ctx.transaction(next),undefined);
-  for(const field of ['rewardLedger','deletedRewardKeys']){
-   const duplicate=JSON.parse(before);if(field==='rewardLedger')duplicate.rewardLedger.push({id:ctx.key});else duplicate.deletedRewardKeys=[ctx.key];
-   ctx.baseline=duplicate;assert.equal(ctx.transaction(duplicate),undefined);
-  }
- }
+test('client never books deadline penalties on start, a timer, or review submission',()=>{
+ assert.doesNotMatch(source,/processTaskDeadlines|deadlineTransactionPending/);
 });
 
 test('creator equality accepts only matching known role aliases',()=>{
@@ -991,11 +956,11 @@ test('TEST recovery guards retain role, isolation and conflict requirements',()=
  const c=source.indexOf('function sameKnownRole(left,right)'),d=source.indexOf('function getTaskAssigneeRole(task)',c);
  assert.ok(c>=0&&d>c);
  const room='dominion-test-20261114-isolated';
- for(const [name,conflict,write,deadline] of [['repairSeventhCounterTest',true,true,true],['recoverOverdueTaskTest',true,true,false],['inspectFreshConflictTest',true,false,false],['inspectTaskCounterTest',false,false,false],['repairTaskCounterTest',false,true,false]]){
+ for(const [name,conflict,write] of [['repairSeventhCounterTest',true,true],['recoverOverdueTaskTest',true,true],['inspectFreshConflictTest',true,false],['inspectTaskCounterTest',false,false],['repairTaskCounterTest',false,true]]){
   const a=source.indexOf('async function '+name+'()'),b=source.indexOf('if (location.hostname',a),e=source.indexOf('throw new Error(',b);
   assert.ok(a>=0&&b>a&&e>b);
   const guard=source.slice(b,e);
-  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionSyncConflict:conflict,pendingCollectionWrites:new Set(),recoveryPending:false,deadlineTransactionPending:false};
+  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionSyncConflict:conflict,pendingCollectionWrites:new Set(),recoveryPending:false};
   const ctx={...baseline};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+'function allowed(){'+guard+'return false;return true;}',ctx);
   for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
    Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole),name);
@@ -1006,7 +971,6 @@ test('TEST recovery guards retain role, isolation and conflict requirements',()=
   for(const change of [{pendingCollectionWrites:new Set(['pending'])},{recoveryPending:true}]){
    Object.assign(ctx,baseline,change);assert.equal(ctx.allowed(),!write,name);
   }
-  Object.assign(ctx,baseline,{deadlineTransactionPending:true});assert.equal(ctx.allowed(),!deadline,name);
  }
 });
 
@@ -1018,7 +982,7 @@ test('task operation guards reject unauthorized roles and preserve synchronizati
  for(const name of ['closeTaskAtomically','restoreWithdrawnTask','toggleTaskMasterLock']){
   const a=source.indexOf('function '+name+'('),b=source.indexOf('if (!sameKnownRole(currentRole',a),e=source.indexOf(name==='closeTaskAtomically'?' {\n        showToast':' return showToast',b);
   assert.ok(a>=0&&b>a&&e>b);
-  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},decision:'done',location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false,isApplyingRemoteUpdate:false,recoveryPending:false,deadlineTransactionPending:false,taskClosurePending:false,taskCreationPending:false,mgmtDecisionPending:false,calendarWritePending:false,pendingCollectionWrites:new Set(),lastRemoteState:{},lastRemoteRawState:{},appState:{},sameRemoteValue:(a,b)=>a===b,roleWriteBusy:()=>false};
+  const baseline={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:'role1',testAuthRole:'role1',testAuthUser:{uid:'test'},decision:'done',location:{hostname:'jnilats33.github.io',pathname:'/Dominion-Test/'},firebaseRoomPathPending:room,DEVELOPMENT_TEST_ROOM:room,firebaseDbRef:{},productionRoomLoaded:true,productionSyncConflict:false,isApplyingRemoteUpdate:false,recoveryPending:false,taskClosurePending:false,taskCreationPending:false,mgmtDecisionPending:false,calendarWritePending:false,pendingCollectionWrites:new Set(),lastRemoteState:{},lastRemoteRawState:{},appState:{},sameRemoteValue:(a,b)=>a===b,roleWriteBusy:()=>false};
   const ctx={...baseline,isRegularTestWriteEnvironment:()=>true};vm.createContext(ctx);vm.runInContext(source.slice(c,d)+'function allowed(){'+source.slice(b,e)+' return false;return true;}',ctx);
   for(const currentRole of ['Master','role1','Daisy','role2','unknown',null])for(const testAuthRole of ['Master','role1','Daisy','role2','unknown',null]){
    Object.assign(ctx,baseline,{currentRole,testAuthRole});assert.equal(ctx.allowed(),['Master','role1'].includes(currentRole)&&['Master','role1'].includes(testAuthRole),name);

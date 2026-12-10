@@ -4,8 +4,8 @@
 // and restricted RTDB rules are configured.
 const { onValueCreated, onValueWritten } = require('firebase-functions/v2/database');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { initializeApp } = require('firebase-admin/app');
-const { getDatabase } = require('firebase-admin/database');
+const { getApp, initializeApp } = require('firebase-admin/app');
+const { getDatabase, getDatabaseWithUrl } = require('firebase-admin/database');
 const { getMessaging } = require('firebase-admin/messaging');
 const logger = require('firebase-functions/logger');
 
@@ -377,6 +377,7 @@ exports.notifyTestRewards = onValueWritten({
 // TEST only. Local calendar and datetime-local fields use Europe/Berlin.
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { createHash } = require('node:crypto');
+const { runTestTaskDeadlines } = require('./task-deadlines');
 const reminderZone = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function reminderTime(value) {
   if(typeof value!=='string')return NaN;
@@ -423,6 +424,28 @@ function reminderCandidates(room,now,diagnose=false){
   }
   return [...result.values()];
 }
+// Invoked by the TEST Cloud Scheduler identity, with no user callable.
+exports.processTestTaskDeadlines = onSchedule({
+  schedule: 'every 1 minutes', timeZone: 'Europe/Berlin', region: REGION,
+  maxInstances: 1, retryCount: 0
+}, async () => {
+  const project = getApp().options.projectId || process.env.GCLOUD_PROJECT;
+  if (process.env.GCLOUD_PROJECT && process.env.GCLOUD_PROJECT !== project) return;
+  try {
+    await runTestTaskDeadlines({
+      project, configuredStart: process.env.DOMINION_TEST_TASK_DEADLINES_START_UTC,
+      openRoom: url => getDatabaseWithUrl(url).ref('rooms/' + ROOM),
+      now: Date.now(), deadlineTime: reminderTime,
+      isRoleTwo: role => typeof role === 'string' && ['daisy', 'role2'].includes(role.trim().toLowerCase()),
+      actorRole: ROLE_ONE
+    });
+  } catch {
+    // Omit task and ledger data from scheduler diagnostics.
+    logger.error('test_task_deadline_transaction_failed');
+    throw new Error('TEST task deadline transaction failed.');
+  }
+});
+
 exports.sendTestReminders = onSchedule({schedule:'every 1 minutes',timeZone:'Europe/Berlin',region:REGION,maxInstances:1,retryCount:0},async()=>{
   const db=getDatabase(),now=Date.now();
   const roomRef=db.ref('rooms/'+ROOM), ledger=db.ref('reminderDispatch/'+ROOM);

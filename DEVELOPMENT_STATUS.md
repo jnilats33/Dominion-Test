@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 10. Dezember 2026 · C0.43
+Stand 10. Dezember 2026 · C0.44
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -56,7 +56,7 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Das TEST-Telefon enthält 2.22.4 / 22204. Die manuelle Updater-Abnahme ist unter C0.43 dokumentiert. Die nächsten verbindlichen Arbeiten sind serverseitige Fristen, dauerhafte geschützte Profile, Diskretionsmodus und der separate PROD-Abgleich. Aufgabenanhänge sind auf 2.22.5 verschoben.
+Das TEST-Telefon enthält 2.22.4 / 22204. Die manuelle Updater-Abnahme ist unter C0.43 dokumentiert. Die serverseitigen Fristen sind implementiert und warten auf TEST-Deploy und Abnahme. Als nächste Release-Pakete folgen dauerhafte geschützte Profile und Diskretionsmodus. Der PROD-Abgleich bleibt separat. Aufgabenanhänge sind auf 2.22.5 verschoben.
 
 ## UI-224-01 – Kopfbereich des Aktivitätsstreams
 
@@ -389,3 +389,29 @@ Für UI-224-04 (Priorität 2) die zurückgestellten M8-R-C bis M8-R-E nachholen.
 9. Vollständige Release-Regression durchführen.
 10. Nativen Build der Zielversion 2.22.4 erstellen und praktisch abnehmen.
 11. Nach gesonderter Freigabe PROD-Übernahme und Release durchführen.
+
+## C0.44 – Serverseitige Aufgabenfristen und Punkteintegrität
+
+- Ausgang: `ef4b3522391feb73fa16b85fb5dd4901703033f9` auf `feature/discretion-mode`. Die bisherige Fristbuchung brauchte einen aktiven Client und dessen Uhr. Der neue Client übernimmt den gespeicherten Status aus RTDB. Anmeldung, Aufgabenansicht und Meldung zur Prüfung starten keine automatische Buchung mehr.
+- `processTestTaskDeadlines` läuft nach gesondertem TEST-Deploy minütlich auf Cloud Scheduler. Die Function ist kein Client-Callable. Projekt, RTDB-Instanz und isolierter Raum sind fest zugeordnet. Scheduler-Aufruf über die vorgesehene Dienstidentität und deren IAM-Berechtigung prüfen. Rollenberechtigungen, App Check und die veröffentlichten Client-Regeln bleiben unverändert. Der Admin-Pfad verwendet Dienstidentität und IAM.
+- `DOMINION_TEST_TASK_DEADLINES_START_UTC` muss vor der Aktivierung als fester UTC-Zeitpunkt im Format `YYYY-MM-DDTHH:mm:ssZ` freigegeben werden. Ohne gültigen Wert oder vor dem Zeitpunkt greift der Scheduler nicht auf RTDB zu. Frühere Fristen bleiben ausgenommen. Den Zeitpunkt bei Wiederanlauf beibehalten, damit ausgefallene Läufe für berechtigte Zyklen nachholbar bleiben. Vor Freigabe prüfen, dass im Zielraum keine realen Aufgaben in den geplanten synthetischen Testzeitraum hineinreichen.
+- Die Raumtransaktion prüft den aktuellen Status, die aktuelle Frist, den Zyklus und die Rollen-Zuordnung. Die Serveruhr entscheidet über den Ablauf. Zeitzonenlose Bestandsfristen folgen wie die Erinnerungen `Europe/Berlin`. Eindeutige Aufgaben-ID, `task:<id>:late:<cycle>`, Löschmarker und der Verlauf des aktuellen Zyklus schützen vor Wiederholungen und Altbuchungen. Status, Verlauf und Minuspunkte werden gemeinsam gespeichert. Der Scheduler verändert übrige Raumfelder und bestehende Ledger-Zeilen nicht.
+- Der vorhandene Vertragsstand bleibt erhalten. Erledigt erhält Minuspunkte und bucht die vorgesehenen Pluspunkte einmalig. Nicht erledigt behält angefallene Minuspunkte und entfernt gegebenenfalls zuvor gebuchte Pluspunkte. Zurückziehen nimmt die zugehörigen Buchungen aus dem aktiven Ledger. Die Wiederherstellung setzt den gespeicherten Zustand und dessen Ledger-Zeilen zurück. Eine Verlängerung erhält Minuspunkte und eröffnet einen neuen Zyklus. Maßgeblich ist bei einem Rennen die Reihenfolge der bestätigten Transaktionen. Ist die Aufgabe bereits zur Prüfung gemeldet, erledigt, abgelehnt oder zurückgezogen, erzeugt der Scheduler keine nachträgliche Buchung.
+- Lokal: 277 JavaScript-Tests, sieben Syntaxprüfungen, 12 frisch kompilierte und ausgeführte JUnit-Tests und ein isolierter RTDB-Emulatorlauf mit konkurrierenden ETag-Schreibvorgängen bestanden. Letzterer testet den Buchungskern gegen echte lokale RTDB-Daten, die Cloud-Scheduler-IAM-Anbindung und das Admin SDK bleiben für den TEST-Deploy offen. Der lokale Android-Asset-Test erreichte unter Windows das Zeitlimit. Er ist Teil der TEST-CI.
+- Der veröffentlichte Altclient kann seine bisherige Fristlogik mit demselben Ledger-Schlüssel weiterhin auslösen. Vor der praktischen Abnahme den aktualisierten Client und den Scheduler abgestimmt freigeben. Solange ältere Clients und deren RTDB-Schreibrechte weiter zugelassen sind, bleibt die exklusive Durchsetzung durch den Server offen. Rollback vorab festlegen: TEST-Job pausieren, Daten und Ledger unverändert erhalten und den vereinbarten UTC-Zeitpunkt beim Wiederanlauf beibehalten.
+
+### Praktische TEST-Abnahme nach gesonderter Freigabe
+
+| Fall | Synthetische Prüfung |
+| --- | --- |
+| T1 | Aufgabe für Rolle 2 mit zukünftiger Frist anlegen. Beide Apps schließen. Vor Frist keine Buchung, danach bei weiterhin geschlossenen Apps ein Fristeintrag und einmal Minuspunkte. |
+| T2 | Mehrere Scheduler-Takte abwarten, beide Rollen öffnen, denselben Stand und unveränderte Punktesumme kontrollieren. |
+| T3 | Vor Ablauf einer zweiten Aufgabe verlängern. Der abgelöste Zyklus bleibt ohne neue Buchung. Eine vor der Verlängerung bestätigte Buchung bleibt erhalten. Die neue Frist erzeugt beim späteren Ablauf höchstens eine Buchung. |
+| T4 | Zwei abgelaufene Aufgaben als erledigt bzw. nicht erledigt abschließen. Erstere behält Minus und erhält Plus einmalig, letztere behält nur Minus. In beiden Rollen Historie, Aktivitätsstream und Synchronisation abgleichen. |
+| T5 | Eine synthetische Aufgabe zurückziehen, zugehörige Buchungen kontrollieren, über den freigegebenen TEST-Wiederherstellungspfad wiederherstellen und nach weiteren Takten auf Duplikate prüfen. |
+
+### Nächste Release-Pakete
+
+1. **Profildaten zuerst.** Pfad von Eingabe, serverbestätigter Speicherung und Laden bis Rollenwechsel/Kaltstart abgleichen. Konfigurierte Profilfelder, Rechte beider Rollen, Konflikt- und Wiederanlaufverhalten mit synthetischen Daten abnehmen. Profilbilder separat nach Zugriffsschutz bewerten und nur bei eigener Freigabe berücksichtigen.
+2. **Diskretionsmodus anschließend.** Mit den Profiltests abgestimmt die Sichtbarkeit gespeicherter Inhalte, neutrale Rollenanzeigen, Push-Vorschau und Zugangswiederherstellung für beide Rollen prüfen. Besonders Kaltstart, Rollenwechsel, Berechtigungsfehler und fehlgeschlagene Synchronisation abdecken. Aktivierung erst nach Sicherheitsnachweis und separater Freigabe.
+3. **Gebündelte TEST-Abnahme.** C0.43-Regelfolge, C0.44-Scheduler und beide Folgepakete in einem später freigegebenen Build praktisch prüfen. Aufgabenanhänge bleiben bis 2.22.5 gesperrt. Lovense bleibt aus 2.22.4 ausgeschlossen. SEC-224-01 bleibt offen.

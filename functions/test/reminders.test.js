@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {createHash}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../index.js'),'utf8');
 const start=source.indexOf('const reminderZone =');
-const end=source.indexOf('exports.sendTestReminders',start);
+const end=source.indexOf('// Invoked by the TEST Cloud Scheduler identity',start);
 assert.ok(start>=0&&end>start,'Reminder source boundaries');
 const {reminderCandidates,reminderTime}=vm.runInNewContext(source.slice(start,end)+'\n;({reminderCandidates,reminderTime})',{createHash,ROLES:new Set(['Master','Daisy'])});
 const at=Date.parse('2026-12-06T20:00:00Z');
