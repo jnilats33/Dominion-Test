@@ -730,8 +730,9 @@ test('profile avatar source masks custom images and restores original without mu
 
 test('discretion entry waits for native protection and rejects failed or stale entry',async()=>{
  let enters=0,refreshes=0,errors=0,resolve,reject;
- const controller={enabled:()=>false,enter:async()=>{enters++;}};
- const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionController:()=>controller,syncNativeDiscretion:()=>new Promise((a,b)=>{resolve=a;reject=b;}),refreshDiscretionButton:()=>refreshes++,showToast:()=>errors++};
+ const controller={enabled:()=>false,configured:()=>true,enter:async()=>{enters++;}};
+ const session={user:{},epoch:0};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>({...session,epoch:ctx.discretionSessionEpoch}),discretionController:()=>controller,syncNativeDiscretion:()=>new Promise((a,b)=>{resolve=a;reject=b;}),refreshDiscretionButton:()=>refreshes++,showToast:()=>errors++};
  vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  let pending=ctx.toggleDiscretion();assert.equal(enters,0);await ctx.toggleDiscretion();reject(Error('native failure'));await pending;assert.equal(enters,0);assert.equal(errors,1);
  pending=ctx.toggleDiscretion();ctx.discretionSessionEpoch++;resolve();await pending;assert.equal(enters,0);
@@ -752,7 +753,7 @@ test('server discretion sync rejects stale session and retries current failures'
 
 test('native discretion queue serializes changes and permits retry after failure',async()=>{
  const calls=[];let fail=false;
- const ctx={discretionSessionEpoch:0,window:{Capacitor:{Plugins:{DominionPush:{setDiscretion:async({enabled})=>{calls.push(enabled);if(fail)throw Error('native failure');}}}}},console:{warn(){}}};
+ const ctx={DISCRETION_UI_READY:false,discretionSessionEpoch:0,window:{Capacitor:{Plugins:{DominionPush:{setDiscretion:async({enabled})=>{calls.push(enabled);if(fail)throw Error('native failure');}}}}},console:{warn(){}}};
  vm.createContext(ctx);const a=source.indexOf('let nativeDiscretionQueue='),b=source.indexOf('function discretionController()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  const first=ctx.syncNativeDiscretion(true);assert.equal(ctx.syncNativeDiscretion(true),first);
  const second=ctx.syncNativeDiscretion(false);await Promise.all([first,second]);assert.deepEqual(calls,[true,false]);
@@ -765,7 +766,8 @@ test('native discretion queue serializes changes and permits retry after failure
 test('discretion exit respects cancelled PIN, cooldown and rejected PIN',async()=>{
  let enabled=true,remaining=0,pin=null,attempts=0,errors=0;
  const controller={enabled:()=>enabled,configured:()=>true,remaining:()=>remaining,exit:async p=>{attempts++;if(p!=='123456')return false;enabled=false;return true;}};
- const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionController:()=>controller,prompt:()=>pin,showToast:()=>errors++,refreshDiscretionButton:()=>{}};
+ const session={user:{},epoch:0};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>session,discretionController:()=>controller,requestDiscretionInput:async()=>pin===null?null:[pin],showToast:()=>errors++,refreshDiscretionButton:()=>{}};
  vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);
  remaining=2000;pin='123456';await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);
@@ -822,6 +824,7 @@ test('Android build copies every local script referenced by the application',()=
 test('session entry validates role before mutating session and accepts both neutral roles',()=>{
  const calls=[],ctx={window:{DominionRoleIdentity:require('../role-identity.js')},currentRole:null,discretionSessionEpoch:0,nativeDiscretionRequested:'pending',masterToDaisyBypass:true,document:{getElementById:()=>({classList:{add(){},remove(){}}})},getDevicePrefs:()=>({}),refreshAllUI:()=>calls.push('refresh'),switchTab:t=>calls.push(t),activateRoleSession:()=>calls.push('activate'),cancelChatRecording:()=>calls.push('cancel audio'),closeChatImage:()=>calls.push('close image'),activeSettingsSubTab:null};
  ctx.clearChatAudioDraft=()=>calls.push('clear audio draft');
+ ctx.DISCRETION_UI_READY=false;ctx.clearDiscretionSession=()=>{};
  vm.createContext(ctx);
  const a=source.indexOf('function enterApp(role)'),b=source.indexOf('function logoutRole()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  ctx.enterApp('invalid');assert.equal(ctx.currentRole,null);assert.equal(ctx.discretionSessionEpoch,0);assert.equal(ctx.nativeDiscretionRequested,'pending');assert.equal(calls.length,0);

@@ -53,9 +53,9 @@ public class DominionMessagingService extends FirebaseMessagingService {
         PendingIntent open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.dominion_notification_crown)
-            .setContentTitle("Dominion TEST")
-            .setContentText("Neue Aktivität in Dominion")
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentTitle(discretion ? "Mitteilung" : "Dominion TEST")
+            .setContentText(discretion ? "Neue Aktivität" : "Neue Aktivität in Dominion")
+            .setVisibility(discretion ? NotificationCompat.VISIBILITY_SECRET : NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(open);
         try {

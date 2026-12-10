@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test functions/test/task-deadlines.test.js functions/test/profiles.test.js tests/profile-persistence.test.cjs functions/test/reminders.test.js tests/task-upload-recovery.test.cjs tests/rule-creation.test.cjs tests/role-neutrality.test.cjs tests/native-test-runtime.test.cjs tests/native-app-check.test.cjs tests/native-updater.test.cjs mobile/test/native-push.test.js
+      - run: node --test functions/test/task-deadlines.test.js functions/test/profiles.test.js tests/profile-persistence.test.cjs tests/discretion-release.test.cjs functions/test/reminders.test.js tests/task-upload-recovery.test.cjs tests/rule-creation.test.cjs tests/role-neutrality.test.cjs tests/native-test-runtime.test.cjs tests/native-app-check.test.cjs tests/native-updater.test.cjs mobile/test/native-push.test.js
       - run: node --test mobile/test/android-assets.test.js

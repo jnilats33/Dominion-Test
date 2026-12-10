@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 10. Dezember 2026 · C0.45
+Stand 11. Dezember 2026 · C0.46
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -432,3 +432,20 @@ Für UI-224-04 (Priorität 2) die zurückgestellten M8-R-C bis M8-R-E nachholen.
 2. Unter beiden Rollen je ein synthetisches Feld auf „Nur ich“ und eines auf „Partner“ setzen. Nach bestätigter Speicherung einmal Kaltstart und Rollenwechsel durchführen. Eigenbestand, Sichtbarkeit und fehlende Fremdbearbeitung prüfen.
 3. Eine bisher sichtbare Angabe auf „Nur ich“ stellen. Nach erneutem Serverabruf darf sie in der Gegenrolle nicht mehr erscheinen. Bestehende Anzeigenamen und Einstellungen abgleichen.
 4. Eine unbestätigte Speicherung sowie konkurrierende Änderung an einem synthetischen Feld abnehmen. Entwurf, Konfliktmeldung und Wiederladen des gültigen Serverstands prüfen. Kein Medienupload.
+
+## C0.46 – Diskretionsmodus für die TEST-Abnahme vorbereitet
+
+- Ausgang `ea1368346730af59c30b6d1d06838271216f8507` auf `feature/discretion-mode`. `DISCRETION_UI_READY` bleibt `false`. Bestehende Rolle-/Rechteprüfung, Aufgabenanhangssperre, Profilbild-Vorschau und Lovense-Ausschluss bleiben bestehen.
+- Vorhandene Rollenaliase, Neutralnamen, Filter, lokale PIN und Push-Dienst wiederverwendet. Neutral erlaubt bleiben Dashboard, Planung, Kalender, Aufgaben und Einkauf nach fachlichen Einzelberechtigungen und Kennzeichnung. Die Einstellungen zeigen im diskreten Zustand nur die Anmelde- und Wiederherstellungsansicht. Chat, Regeln, Verwaltung und Profile werden diskret ausgeblendet. Dashboard, Header und Aktivitätsstream zeigen keine ungefilterten Titel oder Texte. Verlassene private Profile und Dialoge werden bei Rollen-, Authentifizierungs- und Hintergrundwechsel verworfen. Bestätigte C0.45-Profildaten bleiben serverseitig unverändert und in der regulären Ansicht geschützt.
+- PIN-Eingabe erfolgt maskiert und pro Rolle. Vor dem Wechsel in den Modus muss die PIN eingerichtet sein. Bei Erstöffnung oder ungültiger Sitzung bleibt die Darstellung neutral. Fünf Fehlversuche lösen die bestehende zunächst 30 Sekunden dauernde Sperre aus, weitere Fehlversuche erhöhen sie bis maximal fünf Minuten. Gültige PIN und aktuelle Sitzung sind beide erforderlich. Der Stand und die Sperrzeit sind lokal und rollengetrennt gespeichert. Die PIN schützt die Darstellung und ersetzt keine Firebase-Zugriffskontrolle.
+- Wiederherstellung über **Einstellungen → PIN wiederherstellen**. Voraussetzung ist die erneute Firebase-Authentifizierung desselben Kontos für die aktive, mit dem TEST-Raum synchronisierte Rolle. Danach kann nur die lokale PIN ersetzt werden. Die Ansicht bleibt gesperrt, bis die neue PIN regulär bestätigt wurde. Ohne überprüfbares Konto bleibt der Modus geschützt. Die Geräteabnahme muss den echten Authentifizierungsweg vor der Aktivierungsfreigabe bestätigen.
+- Native Benachrichtigungen zeigen diskret generische Texte, verzichten auf Nutzdaten im unveränderlichen Pending Intent und verwenden `VISIBILITY_SECRET`. Die Android-App-Wechselansicht wird ab API 33 über die System-API geschützt. Auf älteren Geräten wird beim Verlassen der App `FLAG_SECURE` gesetzt. Historische OS-Benachrichtigungen lassen sich nicht rückwirkend neutralisieren. OEM-Verhalten, Benachrichtigungsverlauf und Rückkehr über eine Benachrichtigung praktisch prüfen.
+- Lokale Prüfungen: 291 JavaScript-Regressionen, 17 Syntaxprüfungen, 12 frisch ausgeführte JUnit-Tests. Der maskierte Wiederherstellungsdialog wurde in lokalem Chromium mit 320, 344, 390 und 412 CSS-Pixeln gerendert. Beide Schaltflächen und alle maskierten Felder blieben innerhalb der getesteten Dialogbreite. Diese Layoutprüfung nutzte den Dialogquellcode in einer isolierten Browseransicht. Native UI, Push-Zustellung und Android-App-Wechselansicht brauchen weiterhin eine Geräteprüfung.
+
+### Gemeinsame TEST-Abnahme vor 2.22.4
+
+1. **Backend separat freigeben.** C0.44-Scheduler, Dienstidentität und UTC-Startgrenze kontrollieren. C0.45-Profil-Callables und den unverändert geschlossenen direkten RTDB-Pfad bestätigen.
+2. **Gebündelten TEST-APK-Stand separat freigeben.** Regeln aus C0.43, Aufgabenfristen, Profile und den Diskretionsmodus gemeinsam abnehmen. Die Diskretionssperre erst nach gesonderter Freigabe für einen kontrollierten TEST-Kandidaten aufheben. Originalsignatur und Play-Protect-Ablauf berücksichtigen. SEC-224-01 bleibt offen.
+3. **Beide Rollen mit synthetischen Daten.** PIN einrichten, aktivieren, falsch und richtig entsperren, Sperrzeit und Kaltstart prüfen. Danach Kennwort-Wiederherstellung mit richtigem und falschem Konto, Rollenwechsel während einer offenen Abfrage sowie Hintergrundwechsel ohne, mit erneuerter und mit abgelaufener Sitzung abnehmen.
+4. **Sichtbarkeit und Android.** Private Felder, Partnerfelder, neutrale Datensätze, Badges und Aktivitätsstream für beide Rollen gegenprüfen. Gesperrte Bereiche, App-Wechselansicht, Sperrbildschirm, Benachrichtigungsverlauf und Rückkehr über das neutrale Pending Intent prüfen.
+5. **Kernfunktionen.** C0.43-Regelantrag und einmalige Buchung, C0.44-Frist bei geschlossenen Apps sowie C0.45-Privat-/Partnersicht im gleichen Kandidaten abnehmen. PROD-Abgleich und Freigabe separat behandeln.

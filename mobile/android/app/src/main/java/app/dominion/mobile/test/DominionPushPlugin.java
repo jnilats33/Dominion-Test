@@ -31,6 +31,14 @@ public class DominionPushPlugin extends Plugin {
     @PluginMethod public synchronized void setDiscretion(PluginCall call) {
         Boolean enabled = call.getBoolean("enabled");
         if (enabled == null) { call.reject("Missing discretion mode"); return; }
+        if (Boolean.TRUE.equals(call.getBoolean("protectPreview"))) {
+            if (!(getActivity() instanceof MainActivity)) { call.reject("Missing TEST activity"); return; }
+            MainActivity activity = (MainActivity) getActivity();
+            activity.runOnUiThread(() -> {
+                if (enabled || (MainActivity.foreground && activity.trustedChatPage()))
+                    activity.setDiscretionPreviewProtected(enabled);
+            });
+        }
         synchronized (DominionMessagingService.PUSH_LOCK) {
         boolean saved = getContext().getSharedPreferences(DominionMessagingService.PREFS, 0)
             .edit().putBoolean("discretion", enabled).commit();

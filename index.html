@@ -172,6 +172,15 @@
   #chat-composer > button:last-child { grid-column: 5; grid-row: 2; }
 }
 </style>
+<style>
+  .discretion-credential-dialog { width:min(90vw,24rem); max-height:85dvh; box-sizing:border-box; overflow:auto; }
+  .discretion-credential-dialog input { box-sizing:border-box; max-width:100%; }
+  html.discretion-background body { opacity: 0 !important; pointer-events: none; }
+  html.discretion-active #tab-einstellungen > :not(#discretion-auth-panel) { display:none !important; }
+  html.discretion-active #discretion-auth-panel { display:block !important; }
+  html.discretion-active [onclick^="openDominionIdeas("] { display:none !important; }
+  html.discretion-active #header-person-role1, html.discretion-active #header-person-role2 { pointer-events:none; }
+</style>
 </head>
 <body class="pb-24">
 
@@ -881,6 +890,10 @@
       </section>
 
       <section id="tab-einstellungen" class="hidden space-y-4 animate-fade">
+        <section id="discretion-auth-panel" class="hidden space-y-3">
+          <div id="discretion-test-auth-panel"></div>
+          <button type="button" class="rounded-lg bg-slate-800 px-3 py-2 text-sm" onclick="toggleDiscretion(true)">PIN wiederherstellen</button>
+        </section>
         <div class="glass-card rounded-2xl p-5 border border-[#c9973e]/25">
           <div class="mb-4">
             <h2 class="font-display text-lg font-bold text-[#e5b55c]">Einstellungen</h2>
@@ -3633,6 +3646,8 @@
       const next = user && app.auth().currentUser === user ? app : null;
       const profileSessionChanged=activeAuthApp !== next || testAuthUser !== (next ? user : null);
       if (profileSessionChanged) {
+        clearDiscretionSession();
+        if(DISCRETION_UI_READY&&currentRole)scrubDiscretionViews();
         clearProfilePreview();
         detachRoleSync();
         activeAuthApp = next;
@@ -3642,6 +3657,9 @@
       }
       updateTestAuthPanel();
       updateAuthenticatedFirebaseSync();
+      if (DISCRETION_UI_READY && profileSessionChanged && currentRole) {
+        refreshAllUI();void confirmDiscretionSession();
+      }
       if (profileSessionChanged && currentRole) {
         renderProfileStructure();
         if (activeTab === 'profil') void loadProfileFields();
@@ -3696,15 +3714,16 @@
     }
 
     function updateTestAuthPanel() {
-      const el = document.getElementById('test-firebase-auth-panel');
+      const el = document.getElementById(discretionEnabled()?'discretion-test-auth-panel':'test-firebase-auth-panel');
       if (!el) return;
       const matched = !!testAuthUser && testAuthRole === currentRole;
       const otherRole = !!testAuthUser && !matched;
+      const safeRole=discretionEnabled()?neutralRoleName(currentRole):currentRole;
       el.innerHTML = `
         <div class="rounded-xl border border-slate-700 bg-slate-900/60 p-4 space-y-3">
           <div class="font-semibold text-sm text-slate-100">🔐 Firebase-Anmeldung</div>
           <p class="text-xs text-slate-400">Firebase-Sitzungen bleiben je Rolle auf diesem Browser gespeichert. Rollenwechsel meldet Firebase nicht ab. Auf gemeinsam genutzten Geräten nur eigene Konten speichern.</p>
-          <p class="text-xs ${matched ? 'text-emerald-300' : 'text-amber-300'}">${matched ? '✓ Firebase-Konto für ' + currentRole + ' bestätigt' : otherRole ? 'Anderes Firebase-Konto angemeldet (' + testAuthRole + '). Bitte abmelden und das Konto für ' + currentRole + ' verwenden.' : 'Für ' + currentRole + ' noch nicht bei Firebase angemeldet.'}</p>
+          <p class="text-xs ${matched ? 'text-emerald-300' : 'text-amber-300'}">${matched ? '✓ Firebase-Konto für ' + escapeHtml(safeRole) + ' bestätigt' : otherRole ? 'Anderes Firebase-Konto angemeldet. Bitte das passende Konto verwenden.' : 'Für ' + currentRole + ' noch nicht bei Firebase angemeldet.'}</p>
           ${matched || otherRole ? '<button type="button" onclick="signOutTestFirebase()" class="px-3 py-2 text-xs rounded-lg bg-white/10 text-slate-100">Firebase-Konto abmelden</button>' : `
             <form onsubmit="signInTestFirebase(event)" class="space-y-2">
               <input id="test-auth-email" type="email" autocomplete="username" required placeholder="Firebase-E-Mail-Adresse" class="w-full rounded-lg bg-slate-800 border border-slate-600 text-white px-3 py-2 text-sm" />
@@ -3717,8 +3736,10 @@
 
     async function signInTestFirebase(event) {
       event.preventDefault();
-      const email = document.getElementById('test-auth-email')?.value.trim();
-      const password = document.getElementById('test-auth-password')?.value;
+      const form=event.currentTarget;
+      const email = form.querySelector('[autocomplete="username"]')?.value.trim();
+      const passwordInput = form.querySelector('[autocomplete="current-password"]');
+      const password = passwordInput?.value;
       if (!email || !password || !currentRole || !authReady || authBusy) return;
       const intendedRole = currentRole;
       const app = roleApps.get(window.DominionRoleIdentity.legacyRole(intendedRole));
@@ -3733,12 +3754,12 @@
           await app.auth().signOut();
           verifiedSessions.delete(app);
           updateTestAuthPanel();
-          showToast('Dieses Firebase-Konto gehört nicht zur Rolle ' + intendedRole + '.', 'error');
+          showToast('Dieses Firebase-Konto gehört nicht zur ausgewählten Rolle.', 'error');
           return;
         }
         verifiedSessions.set(app,credential.user);
         updateTestAuthPanel();
-        showToast('Firebase-Anmeldung für ' + intendedRole + ' erfolgreich!', 'success');
+        showToast('Firebase-Anmeldung bestätigt.', 'success');
         registerTestPushToken().catch(e => console.warn('Push registration pending:', e.message));
       } catch (error) {
         console.warn('Firebase sign-in failed:', error.code || error.message);
@@ -3746,7 +3767,6 @@
       } finally {
         authBusy = false;
         activateRoleSession();
-        const passwordInput = document.getElementById('test-auth-password');
         if (passwordInput) passwordInput.value = '';
       }
     }
@@ -4372,6 +4392,7 @@
       cancelChatRecording();
       clearChatAudioDraft();
       closeChatImage();
+      clearDiscretionSession();
       discretionSessionEpoch++; nativeDiscretionRequested=null;
       currentRole = role;
       masterToDaisyBypass = false;
@@ -4386,18 +4407,20 @@
       refreshAllUI();
       switchTab(startTab);
       activateRoleSession();
+      if(DISCRETION_UI_READY)void confirmDiscretionSession();
     }
 
     function logoutRole() {
+      if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       if (!profileCanLeave()) return;
       cancelChatRecording();
       closeChatImage();
       discretionSessionEpoch++; nativeDiscretionRequested=null;
       syncNativeDiscretion(true).catch(()=>{});
       clearDevicePanel();
-      if (roleWriteBusy()) { showToast('Bitte laufende Speicherung abwarten.','error'); return; }
       clearChatAudioDraft();
       stopPresence();
+      if(DISCRETION_UI_READY){clearDiscretionSession();scrubDiscretionViews();}
       clearProfilePreview();
       masterToDaisyBypass = sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE);
       currentRole = null;
@@ -4693,6 +4716,7 @@
     }
     function profileAvatarSrc(data) {if(discretionEnabled())return avatarGraphic('n0');const v=data?.avatar?.value||'';return v.startsWith('data:image/jpeg;base64,')?v:avatarGraphic(v||avatarGroup(data)+'0');}
     function openHeaderProfile(role) {
+      if(discretionEnabled())return;
       role=window.DominionRoleIdentity.legacyRole(role);
       if(!currentRole || !['Master','Daisy'].includes(role))return;
       if(activeTab==='profil' && (profilePerson!==role || document.getElementById('profile-panel-basis').classList.contains('hidden')) && !profileCanLeave())return;
@@ -5020,12 +5044,44 @@
     let nativeDiscretionQueue=Promise.resolve(), nativeDiscretionRequested=null;
     function syncNativeDiscretion(enabled){
       const plugin=window.Capacitor?.Plugins?.DominionPush;
-      if(!plugin?.setDiscretion)return Promise.resolve();
+      if(!plugin?.setDiscretion){
+        if(DISCRETION_UI_READY&&window.Capacitor?.isNativePlatform?.())return Promise.reject(Error('Nativer Vorschau-Schutz fehlt.'));
+        return Promise.resolve();
+      }
       if(nativeDiscretionRequested===enabled)return nativeDiscretionQueue;
       nativeDiscretionRequested=enabled;
       const epoch=discretionSessionEpoch;
-      nativeDiscretionQueue=nativeDiscretionQueue.catch(()=>{}).then(()=>{if(epoch!==discretionSessionEpoch)return;return plugin.setDiscretion({enabled});}).catch(error=>{if(epoch===discretionSessionEpoch)nativeDiscretionRequested=null;console.warn('Native Ansicht nicht gespeichert',error);throw error;});
+      nativeDiscretionQueue=nativeDiscretionQueue.catch(()=>{}).then(()=>{if(epoch!==discretionSessionEpoch)return;return plugin.setDiscretion({enabled,...(DISCRETION_UI_READY?{protectPreview:true}:{})});}).catch(error=>{if(epoch===discretionSessionEpoch)nativeDiscretionRequested=null;console.warn('Native Ansicht nicht gespeichert',error);throw error;});
       return nativeDiscretionQueue;
+    }
+    let discretionUiGeneration=0, discretionVerified=null, discretionAuthTimer=null, closeDiscretionDialog=null;
+    function validDiscretionSession() {
+      const session=profileSession();
+      return session && discretionVerified?.user===session.user &&
+        discretionVerified.epoch===discretionSessionEpoch && Date.now()<discretionVerified.expires ? session : null;
+    }
+    function clearDiscretionSession() {
+      if(!DISCRETION_UI_READY)return;
+      discretionUiGeneration++; discretionVerified=null;
+      clearTimeout(discretionAuthTimer); closeDiscretionDialog?.();
+    }
+    async function confirmDiscretionSession(){
+      if(!DISCRETION_UI_READY || document.hidden)return;
+      const session=profileSession(), generation=discretionUiGeneration;
+      if(!session)return;
+      try{
+        const claims=await session.user.getIdTokenResult(true);
+        const expires=Date.parse(claims.expirationTime);
+        if(generation!==discretionUiGeneration || document.hidden ||
+            profileSession()?.user!==session.user || discretionSessionEpoch!==session.epoch ||
+            !sameKnownRole(claims.claims?.dominionTestRole,session.role) || !(expires>Date.now()))return;
+        discretionVerified={user:session.user,epoch:session.epoch,expires};
+        clearTimeout(discretionAuthTimer);
+        discretionAuthTimer=setTimeout(()=>{
+          clearDiscretionSession();scrubDiscretionViews();refreshAllUI();void confirmDiscretionSession();
+        },Math.min(expires-Date.now(),2147483647));
+        refreshAllUI();
+      }catch{if(generation===discretionUiGeneration){clearDiscretionSession();scrubDiscretionViews();refreshAllUI();}}
     }
     function discretionController(){
       if(!DISCRETION_UI_READY||!currentRole||!window.createDominionDiscretionController)return null;
@@ -5033,46 +5089,141 @@
       if(!role)return null;
       if(!discretionControllers.has(role))discretionControllers.set(role,window.createDominionDiscretionController({
         storage:localStorage,role,policy:window.DominionDiscretion,pinFactory:window.createDominionDiscretionPin,
-        onChange:()=>{if(sameKnownRole(currentRole,role)){syncServerDiscretion(discretionEnabled()).catch(e=>console.warn('Geräteschutz serverseitig ausstehend',e));syncNativeDiscretion(discretionEnabled()).catch(()=>showToast('Benachrichtigungsschutz konnte nicht aktualisiert werden.','error'));closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();shoppingClassificationDraft='discreet';for(const id of ['shop-name','shop-note']){const field=document.getElementById(id);if(field)field.value='';}refreshAllUI();}}
+        authorizeRecovery:async password=>{
+          const session=validDiscretionSession();
+          if(!session || !sameKnownRole(session.role,role) || !session.user.email ||
+              !productionRoomLoaded || productionSyncConflict || !password)return false;
+          const credential=firebase.auth.EmailAuthProvider.credential(session.user.email,password);
+          const result=await session.user.reauthenticateWithCredential(credential);
+          const claims=await session.user.getIdTokenResult(true);
+          return validDiscretionSession()?.user===session.user && result.user?.uid===session.user.uid &&
+            sameKnownRole(claims.claims?.dominionTestRole,role);
+        },
+        onChange:()=>{
+          if(!sameKnownRole(currentRole,role))return;
+          if(discretionEnabled())scrubDiscretionViews();
+          syncServerDiscretion(discretionEnabled()).catch(()=>{});
+          syncNativeDiscretion(discretionEnabled()).catch(()=>{});
+          refreshAllUI();
+        }
       }));
       return discretionControllers.get(role);
     }
-    function discretionEnabled(){return discretionController()?.enabled()??false;}
+    function discretionEnabled(){
+      return DISCRETION_UI_READY && (!validDiscretionSession() || (discretionController()?.enabled()??true));
+    }
+    function scrubDiscretionViews(){
+      closeChatImage();cancelChatRecording(true);clearChatAudioDraft();clearDevicePanel();
+      clearProfilePreview();closeTaskDialogsForDiscretionChange();closeCalendarDialogForDiscretionChange();
+      document.getElementById('rule-operation-dialog')?.close();
+      document.getElementById('application-edit-dialog')?.remove();
+      for(const id of ['modal-backdrop','dominion-ideas-dialog','mgmt-popup-backdrop'])document.getElementById(id)?.classList.add('hidden');
+      shoppingClassificationDraft='discreet';
+      for(const id of ['shop-name','shop-note','chat-input','toast-container']){
+        const field=document.getElementById(id);
+        if(!field)continue;
+        if('value' in field)field.value='';
+        else field.replaceChildren();
+      }
+    }
+    function requestDiscretionInput(recovery,setup){
+      return new Promise(resolve=>{
+        const dialog=document.createElement('dialog'), form=document.createElement('form');
+        dialog.className='discretion-credential-dialog rounded-xl bg-slate-900 p-4 text-slate-100 backdrop:bg-black/90';
+        form.className='space-y-3';
+        const title=document.createElement('h2');
+        title.textContent=recovery?'PIN wiederherstellen':setup?'PIN einrichten':'Ansicht entsperren';
+        form.append(title);
+        const fields=[...(recovery?['Firebase-Passwort']:[]),'PIN (6–12 Ziffern)',...(setup?['PIN wiederholen']:[])];
+        const inputs=fields.map((text,index)=>{
+          const label=document.createElement('label'), input=document.createElement('input');
+          label.textContent=text; label.className='block';
+          input.type='password';input.autocomplete='off';input.required=true;
+          if(!recovery||index!==0){input.inputMode='numeric';input.maxLength=12;}
+          input.className='block w-full rounded border border-slate-500 bg-slate-800 p-2';
+          label.append(input); form.append(label); return input;
+        });
+        const finish=value=>{
+          closeDiscretionDialog=null;
+          for(const input of inputs)input.value='';
+          if(dialog.open)dialog.close();
+          dialog.remove();resolve(value);
+        };
+        const actions=document.createElement('div');
+        actions.className='flex flex-wrap gap-2';
+        for(const [text,type] of [['Bestätigen','submit'],['Abbrechen','button']]){
+          const button=document.createElement('button');
+          button.type=type;button.textContent=text;button.className='rounded bg-slate-700 px-3 py-2';
+          if(type==='button')button.onclick=()=>finish(null);
+          actions.append(button);
+        }
+        form.append(actions);
+        form.onsubmit=event=>{event.preventDefault();finish(inputs.map(input=>input.value));};
+        dialog.addEventListener('cancel',event=>{event.preventDefault();finish(null);});
+        dialog.append(form);document.body.append(dialog);
+        closeDiscretionDialog=()=>finish(null);
+        try{dialog.showModal();}catch{finish(null);}
+      });
+    }
     let discretionToggleBusy=false;
-    async function toggleDiscretion(){
-      const controller=discretionController(),role=currentRole,epoch=discretionSessionEpoch;
+    async function toggleDiscretion(recovery=false){
+      const controller=discretionController(), session=validDiscretionSession(), generation=discretionUiGeneration;
       if(!controller||discretionToggleBusy)return;
-      const valid=()=>currentRole===role&&discretionSessionEpoch===epoch;
+      if(!session){switchTab('einstellungen');return;}
+      const valid=()=>!document.hidden && generation===discretionUiGeneration &&
+        validDiscretionSession()?.user===session.user && discretionSessionEpoch===session.epoch;
       discretionToggleBusy=true;
       try{
-        if(!controller.enabled()){await syncNativeDiscretion(true);if(valid())await controller.enter();return;}
-        if(!controller.configured()){
-          const pin=prompt('Neue Diskretions-PIN (6–12 Ziffern)');if(pin===null||!valid())return;
-          const confirmation=prompt('PIN wiederholen');if(confirmation===null||!valid())return;
-          await controller.setup(pin,confirmation);
-          if(!valid())return;
+        const setup=!controller.configured();
+        if(recovery){
+          const values=await requestDiscretionInput(true,true);
+          if(values&&valid()){
+            const restored=await controller.recover(...values,valid);
+            if(valid())showToast(restored?'PIN erneuert. Die Ansicht bleibt diskret.':'Wiederherstellung abgelehnt.',restored?'success':'error');
+          }
+          return;
+        }
+        if(!controller.enabled()&&!setup){
+          await syncNativeDiscretion(true);
+          if(valid())await controller.enter(valid);
+          return;
+        }
+        if(setup){
+          const values=await requestDiscretionInput(false,true);
+          if(!values||!valid())return;
+          await controller.setup(...values,valid);
+          if(valid())showToast('PIN eingerichtet. Über „Ansicht“ fortfahren.');
+          return;
         }
         if(controller.remaining()>0){showToast('Bitte warte '+Math.ceil(controller.remaining()/1000)+' Sekunden.','error');return;}
-        const pin=prompt('Diskretions-PIN');if(pin===null||!valid())return;
-        const accepted=await controller.exit(pin);
-        if(!valid()){await controller.enter();return;}
-        if(!accepted)showToast('PIN nicht akzeptiert.','error');
-      }catch(e){if(valid())showToast(e.message,'error');}
+        const values=await requestDiscretionInput(false,false);
+        if(values&&valid()&&!await controller.exit(values[0],valid)&&valid())showToast('PIN nicht akzeptiert.','error');
+      }catch{if(valid())showToast('Vorgang nicht bestätigt. Bitte Eingaben und Anmeldung prüfen.','error');}
       finally{discretionToggleBusy=false;if(currentRole)refreshDiscretionButton();}
     }
     function refreshDiscretionButton(){
       const controller=discretionController();if(!controller)return;
-      syncNativeDiscretion(controller.enabled()).catch(()=>{});
+      syncNativeDiscretion(discretionEnabled()).catch(()=>{});
       let button=document.getElementById('discretion-toggle');
       if(!button){
         button=document.createElement('button');button.id='discretion-toggle';button.type='button';
         button.className='rounded-lg px-3 py-2 text-sm bg-white/10';
-        button.onclick=toggleDiscretion;
+        button.onclick=()=>toggleDiscretion();
         document.getElementById('header-person-role1')?.parentElement?.append(button);
       }
-      button.textContent=controller.enabled()?'Ansicht':'◉';
-      button.setAttribute('aria-label',controller.enabled()?'Ansicht wechseln':'Diskretionsmodus aktivieren');
+      button.textContent=discretionEnabled()?'Ansicht':'◉';
+      button.setAttribute('aria-label',discretionEnabled()?'Ansicht wechseln':'Diskretionsmodus aktivieren');
     }
+    document.addEventListener('visibilitychange',()=>{
+      if(!DISCRETION_UI_READY)return;
+      document.documentElement.classList.add('discretion-background');
+      clearDiscretionSession();
+      if(currentRole)scrubDiscretionViews();
+      if(document.hidden){syncNativeDiscretion(true).catch(()=>{});return;}
+      refreshAllUI();
+      document.documentElement.classList.remove('discretion-background');
+      void confirmDiscretionSession();
+    });
     function switchTab(tabId) {
       if(discretionEnabled()&&!window.DominionDiscretion.visibleArea(tabId,true))tabId='dashboard';
       if(tabId !== 'einstellungen') clearDevicePanel();
@@ -5120,24 +5271,29 @@
     }
 
     function updateLoginLabels() {
-      document.title = 'Dominion App v' + APP_VERSION;
+      const discreet=discretionEnabled();
+      document.title = discreet?'Übersicht':'Dominion App v' + APP_VERSION;
       const versionNews = document.getElementById('dashboard-version-news');
       if (versionNews) versionNews.textContent = 'v' + APP_VERSION;
       const versionBadge = document.getElementById('dashboard-version-badge');
       if (versionBadge) versionBadge.textContent = 'Version ' + APP_VERSION;
-      document.getElementById('login-app-title').textContent = appState.basics.appTitle || 'DOMINION';
-      document.getElementById('login-app-subtitle').textContent = (appState.basics.appSubtitle || 'D+W Connection') + ' • v' + APP_VERSION;
+      document.getElementById('login-app-title').textContent = discreet?'Übersicht':appState.basics.appTitle || 'DOMINION';
+      document.getElementById('login-app-subtitle').textContent = discreet?'':(appState.basics.appSubtitle || 'D+W Connection') + ' • v' + APP_VERSION;
       document.getElementById('login-role1-label').textContent = getDisplayName('Master');
       document.getElementById('login-role2-label').textContent = getDisplayName('Daisy');
       document.getElementById('role2-pin-prompt-label').textContent = 'Bitte PIN eingeben';
     }
 
     function refreshAllUI() {
+      const discreet=discretionEnabled();
+      const modeChanged=document.documentElement.classList.contains('discretion-active')!==discreet;
+      document.documentElement.classList.toggle('discretion-active',discreet);
+      if(modeChanged)updateTestAuthPanel();
       updateLoginLabels();
       if (!window.DominionRoleIdentity.normalizeRole(currentRole)) return;
 
-      document.getElementById('header-title').textContent = appState.basics.appTitle || 'DOMINION';
-      document.getElementById('header-subtitle').textContent = appState.basics.appSubtitle || 'D+W Connection';
+      document.getElementById('header-title').textContent = discreet?'Übersicht':appState.basics.appTitle || 'DOMINION';
+      document.getElementById('header-subtitle').textContent = discreet?'':appState.basics.appSubtitle || 'D+W Connection';
       document.getElementById('active-role-icon').textContent = discretionEnabled()?'●':sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) ? '♛' : '🌸';
       document.getElementById('active-role-name').textContent = getDisplayName(currentRole);
 
@@ -5649,7 +5805,7 @@
                   </span>
                   <span class="text-[11px] text-slate-500">${formatRelativeTime(item.timestamp)}</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-200 mt-1 break-words">${escapeHtml(item.action)}</p>
+                <p class="text-xs sm:text-sm text-slate-200 mt-1 break-words">${discretionEnabled()?'Eintrag aktualisiert':escapeHtml(item.action)}</p>
               </div>
               <div class="flex flex-wrap justify-end gap-2 min-w-0">
               ${sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && item.eventType === 'taskWithdrawn' && appState.taskTrash?.[item.withdrawnTaskId]?.withdrawnAt === item.timestamp ? `<button class="shrink-0 px-3 py-1.5 rounded-lg border border-amber-500/40 text-amber-200 text-xs" title="Aufgabe wiederherstellen" onclick="restoreWithdrawnTask('${escapeHtml(item.withdrawnTaskId)}')">↶ Rückgängig</button>` : ''}
@@ -8293,7 +8449,7 @@
     };
     let dominionIdeaSession = null;
     function openDominionIdeas(category) {
-      if (!DOMINION_IDEAS[category]) return;
+      if (discretionEnabled() || !DOMINION_IDEAS[category]) return;
       if (category === 'aufgaben' && !sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE) && !hasPermission('aufgaben','add')) return;
       if (category !== 'aufgaben' && !(hasPermission(category,'add') || (mgmtEditingItemId && hasPermission(category,'edit')))) return;
       const order = DOMINION_IDEAS[category].map((_, i) => i);

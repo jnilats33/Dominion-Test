@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.WindowManager;
 import android.os.SystemClock;
 import android.webkit.PermissionRequest;
 import androidx.activity.EdgeToEdge;
@@ -16,6 +18,7 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 
 public class MainActivity extends BridgeActivity {
     static volatile boolean foreground = false;
+    private boolean discretionPreviewProtected;
     private final ChatMicrophonePermit microphonePermit = new ChatMicrophonePermit();
     private final OnBackPressedCallback chatImageBack = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
@@ -34,9 +37,27 @@ public class MainActivity extends BridgeActivity {
         }
     };
 
-    @Override public void onResume() { super.onResume(); foreground = true; }
+    @Override public void onResume() {
+        super.onResume();
+        foreground = true;
+        updatePreviewProtection();
+    }
+
+    void setDiscretionPreviewProtected(boolean enabled) {
+        discretionPreviewProtected = enabled;
+        updatePreviewProtection();
+    }
+
+    private void updatePreviewProtection() {
+        if ((!foreground && Build.VERSION.SDK_INT < 33) || discretionPreviewProtected) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
     @Override public void onPause() {
         foreground = false;
+        updatePreviewProtection();
         microphonePermit.clear();
         if (trustedChatPage()) getBridge().eval("window.cancelChatRecording?.(true)", null);
         super.onPause();
@@ -75,6 +96,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DominionPushPlugin.class);
         registerPlugin(DominionChatMediaPlugin.class);
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         getOnBackPressedDispatcher().addCallback(this, chatImageBack);
         getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
             @Override public void onPermissionRequest(PermissionRequest request) {
