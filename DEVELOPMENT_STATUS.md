@@ -1,6 +1,6 @@
 # Dominion TEST – Technischer Entwicklungsstand
 
-Stand 10. Dezember 2026 · C0.40
+Stand 10. Dezember 2026 · C0.43
 
 Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisieren. Dabei Ausgangscommit, Fortschritt, Prüfbelege, offene Punkte und Wiedereinstieg festhalten. Die verbindlichen Entwicklungsrichtlinien stehen in [AGENTS.md](AGENTS.md). Die nachstehenden Arbeitspakete benötigen eine gesonderte Freigabe.
 
@@ -9,7 +9,7 @@ Diese Projektübergabe nach jedem abgeschlossenen Entwicklungspaket aktualisiere
 | Status | Sachverhalt |
 |---|---|
 | Bestätigt | Dominion TEST · Repository `jnilats33/Dominion-Test` · Branch `feature/discretion-mode` · gesicherter Ausgangscommit `84d782fe1c75e627f7ff5a074137bb521a317783`. |
-| Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.3** mit `versionCode 22203`. |
+| Bestätigt | Zielversion **2.22.4**, Priorität **native Android-Anwendung**, gemäß Projektvorgabe und AGENTS.md. Die aktuelle Android-Buildkonfiguration führt **2.22.4** mit `versionCode 22204`. |
 | Bestätigt | C0.14 unter Windows mit Node.js **26.13.1** geprüft. **231 von 231** Anwendungsregressionen bestanden, davon 205 im Hauptlauf und 26 in den Reminder- und Native-Push-Tests. Der zusätzliche Android-Asset-Test bestand. |
 | Bestätigt | GitHub meldet für `20ff7a4c8e9025b72c6c8aa9b7b8609ac992ec18` erfolgreiche Push-Läufe von **Task upload recovery tests** und **Native role regression**. |
 | Nicht separat nachgezählt | Die Übergabe nennt **37** neutralisierte HTML-Element-IDs und insgesamt **80** überarbeitete Rollenreferenzen seit J.1.5c.56.11. Die Änderungsschwerpunkte sind in der Git-Historie nachvollziehbar. |
@@ -56,7 +56,7 @@ Insgesamt gingen die historischen Stringliterale von 198 auf 71 zurück. Die Web
 
 ### Empfohlener Wiedereinstieg
 
-Die seit C0.36 installierte C0.35-TEST-APK ist der Ausgangspunkt der geplanten Updater-Abnahme. C0.40 bereitet 2.22.4 / 22204 als TEST-Zielversion vor. C0.41 benötigt eine eigene Freigabe für die kontrollierte Veröffentlichung. Die Installation und M8-R-C bis M8-R-E bleiben gesonderte Geräteprüfungen. Push-Zustellung, Diskretionsmodus, Aufgabenanhänge und weitere TEST-Schreibtests bleiben eigene Freigabepunkte.
+Das TEST-Telefon enthält 2.22.4 / 22204. Die manuelle Updater-Abnahme ist unter C0.43 dokumentiert. Die nächsten verbindlichen Arbeiten sind serverseitige Fristen, dauerhafte geschützte Profile, Diskretionsmodus und der separate PROD-Abgleich. Aufgabenanhänge sind auf 2.22.5 verschoben.
 
 ## UI-224-01 – Kopfbereich des Aktivitätsstreams
 
@@ -278,6 +278,40 @@ Storage bleibt `UNENFORCED`. Beide Aktivierungssperren blieben erhalten. PROD bl
 - Der beim späteren Übergang verwendete C0.35-Updater enthält den Versionsnamenabgleich noch nicht. Für C0.41 sind deshalb unabhängiger APK-/Manifest-Abgleich und das Sichern des bisherigen veröffentlichten Manifests samt seiner APK erforderlich. Der Zielbuild entsteht erst nach erfolgreichen GitHub-Push-Workflows aus einem frischen Git-Export. Die externen APK-, CI-, Signatur-, Hash- und Archivbelege gehören zu `Dominion-APK-Archiv/C0.40/ARTEFAKTE.md`.
 - **Lokale Prüfungen.** 262 JavaScript-Regressionstests mit Node.js 26.13.1, Syntaxprüfungen, Android-Asset-Test, 13 frisch ausgeführte native Unit-Tests, 16 lokale Storage-Regelfälle und beide Manifest-Preflights bestanden. Beide Manifeste bestätigen 2.22.4 / 22204 im TEST-Paket. Die zusätzliche JavaScript- und native Updater-Regression ist in den beiden TEST-Push-Workflows eingebunden. C0.35 bleibt auf dem Telefon installiert. TEST-Storage bleibt `UNENFORCED`. Beide Aktivierungssperren bleiben aktiv. Version 2.22.4 dient der TEST-Updater-Abnahme und besitzt noch keine vollständige funktionale oder produktive Freigabe.
 
+## C0.42-B – Teilabnahme und Sicherheitsprüfung
+
+- **C0.42-A (Anwenderbericht).** 14/14 funktionale Einzelprüfungen mit Rolle 1 bestanden: Updateerkennung, Manifest, Download, Integrität, Installer-Übergabe und Abbruch.
+- **Installierter Stand.** ADB bestätigte die installierte C0.40-APK auf 2.22.4 / 22204. Der Installationsablauf wurde in C0.43 vom Projektleiter bestätigt.
+- **Artefakt.** Storage-Generation `1796936958561538`, 1.853.226 Byte, erwarteter Hash und genau ein Original-TEST-Signierer `5BD0D9CA9AE3605069D468A3221C9816A6176CDCE2C37FF575634FC26FCEBB14` mit v2/v3 bestätigt. Gegenüber C0.35 unterscheiden sich Manifest nur in der Version, Signaturdaten, R8-DEX/Baseline-Profil und zwei Web-Assets. Keine zusätzlichen Einträge, Berechtigungen, Komponenten, nativen Bibliotheken oder Abhängigkeitsänderungen. Quelländerungen erklären Versionsanzeige und Updater-Versionsabgleich. Storage bleibt `UNENFORCED`.
+- **SEC-224-01 offen.** Play-Protect-Warnung bei Installer-Übergabe gemeldet. Das begrenzte Logfenster von 3.636 Zeilen enthielt keinen zuordenbaren Verifier-Befund. Wortlaut, Einstufung und Ursache bleiben unbelegt. Signatur und Hash belegen Artefaktidentität. Ein Fehlalarm ist nicht nachgewiesen. Vor C0.42-C Wortlaut festhalten. Regulären Play-Protect-Ablauf beibehalten, bei Blockade oder Schädlichkeitsmeldung stoppen. Vertiefung und Einspruch bleiben zurückgestellt. [Google Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
+
+### Verbindliche Restarbeiten für 2.22.4 PROD
+
+Grobe Personentage (PT) für Umsetzung und fokussierte Abnahme, ohne Freigabewartezeit. Bündelung ermöglicht gemeinsame Prüfung.
+
+| Reihenfolge | Funktion | Implementiert und noch erforderlich | Kategorie | Abhängigkeit / Aufwand |
+|---|---|---|---|---|
+| 1 | PROD-Identität und Bestand | TEST fester Paket-, Projekt-, Raum- und Claims-Kontext. Separate PROD-Zuordnung und Signierweg autorisiert abgleichen. Historische Rollen und Konfliktschutz sind implementiert. Minimierte Bestandskopie mit Alt-IDs, Punkten, Medienreferenzen und Zählern auf Erhalt, Rückfall und Schreibkompatibilität prüfen. Migration nur bei nachgewiesenem Bedarf. | A | PROD-Freigabe, 1–2 PT |
+| 2 | Regeln Rolle 2 und Freigaben | Direktanlage und prüfpflichtige Haupt-/Unterregelanträge, Berechtigungen, Zähler und Entscheidungen per TEST-Transaktion vorhanden. Gemeldeten Fehler und erlaubte bzw. verweigerte Pfade gezielt mit beiden Rollen prüfen. | B, Schutz A | TEST-Sitzungen und Altbestand, 1–2 PT |
+| 2 | Einmalige Punkte | Ledger-Schlüssel und atomare Schreibpfade vorhanden. Konkurrenz, Wiederholung, Altbuchungen, Freigabe und Aufgabenabschluss gemeinsam prüfen. | B, Integrität A | Regeln und Aufgaben, 1–2 PT |
+| 2 | Aufgaben und Fristüberschreitung | Aufgaben und Abschluss vorhanden. Statuswechsel und Minusbuchung laufen clientseitig. Scheduler sendet Erinnerungen. Autoritative Servertransaktion mit denselben Aufgabe-/Zyklus-Schlüsseln ergänzen und Abschluss, Verlängerung und Rennen prüfen. | B, Integrität A | Ledger-Vertrag, TEST-Backend, 2–3 PT |
+| 3 | Profildaten und Profilbilder | Profildaten sind Sitzungsvorschau, einschließlich gewählter Sichtbarkeit. Rollenbezogene dauerhafte Speicherung und Wiederladen ergänzen. Feldschutz, Konflikte, Rollenwechsel und Kaltstart prüfen. Avatar ist JPEG-Vorschau, private Bildmodule sind unverdrahtet. Private Profilbilder nur separat freigeben. | A Schutz, B Persistenz | Geschützter Datenvertrag, 2–4 PT für Profildaten |
+| 3 | Diskretionsmodus | Neutrale Rollen, Filter, PIN und Push-Hooks teilweise vorhanden. `DISCRETION_UI_READY` bleibt aus. Sichtbarkeit für Anhänge, Profile, Ansichten und Push, Fehlerfälle, Sperrzeit und sichere Zugangswiederherstellung abschließen. | A | Medien, Rollen, Push, 3–5 PT |
+| 4 | Native Synchronisation / Push | Native App-Check-Bridge, RTDB-Konfliktschutz und TEST-Trigger vorhanden. Gezielte Abnahme von Wiederanlauf, Konflikten, Zustellung im Hintergrund und diskreten Vorschauen. PROD-Bindung separat belegen. | A Schutz, B Funktion | Daten und Diskretion, 1–2 PT |
+| 4 | APK / Backend | Updater bis Installer-Abbruch belegt. Normale Installation aus der Ausgangsversion und Datenerhalt stehen als vollständige Prüfung aus. Paket, Zertifikat, Regeln, App Check und Updatekanal des PROD-Kandidaten vor Freigabe prüfen. | A | SEC-224-01 und sicherer Installationsweg, 1–2 PT ohne externe Analyse |
+
+A und B in TEST abschließen. Bestandene Chat-, Medien- und Rollenprüfungen übernehmen. Für M8-R-C bis M8-R-E die für Rollen- und Datenintegrität relevanten Sonderfälle bei unabhängiger Internetanbindung nachholen. Vollständige automatisierte Regression für den Release-Kandidaten bleibt verbindlich. Reversible Optik, Bedienkomfort, responsive Details, Zeichenzähler, Sortierungen und Filter ohne Schutz- oder Integritätswirkung gehören zu C.
+
+**Folgeversionen.** Lovense ist aus 2.22.4 ausgeschlossen. Die TEST-Geräteansicht ruft automatisch den Status-Callable auf. Im PROD-Kandidaten UI-Route, Statusabruf und Polling ausschließen und keine Lovense-Callables, Callback-Endpunkte oder Secrets bereitstellen. Negativtest vorsehen. Komfortdetails, persistente Chat-Outbox und zusätzliche Profilbildfunktionen sind Kandidaten für 2.22.5 oder 2.22.6.
+
+## C0.43 – Abschluss C0.42 und Regelanlage durch Rolle 2
+
+- **Manuell bestätigter Updater-Ablauf.** Der Projektleiter brach nach Download und Installer-Übergabe unter Rolle 1 ab. Danach installierte er unter Rolle 2 auf demselben Gerät vollständig. C0.42-A bleibt mit 14/14 funktionalen Prüfpunkten belegt. C0.42-B und C0.43 bestätigten die installierte 2.22.4 / 22204 bytegenau. Es gibt keinen instrumentierten Nachweis für jeden Schritt der Rolle 2. Eine Wiederholungsinstallation oder ein zweites Gerät ist für diesen Abschluss nicht erforderlich.
+- **Geräteprüfung.** Android bestätigte den Kaltstart bis zur Rollenauswahl, eine sichtbare WebView und native Firebase-Initialisierung. Seit C0.36 stimmt die Erstinstallationszeit überein. Im Startfenster wurden keine Abstürze, ANR oder App-Check-Fehler beobachtet. Die manuell erfolgreichen Updater-Abrufe sind ein funktionaler Beleg für die dort verwendete App-Check-Anbindung. Ein Laufzeitnachweis beider neuer Firebase-Anmeldungen und der RTDB-Synchronisation nach diesem Kaltstart bleibt offen. Der Dashboard-Einstieg kann im bestehenden Client Friststatus und Punkte ändern. Daher wurde keine Rolle automatisiert angemeldet. Vor dem nächsten gebündelten Gerätepaket kurz beide manuell angemeldeten Rollen, Live-Anzeige, bekannte TEST-Inhalte und individuelle Einstellungen vergleichen. SEC-224-01 bleibt offen.
+- **Regelbefund und Korrektur.** Der isolierte TEST-Raum erteilte Rolle 2 Sichtbarkeit und Anlegen bei aktiver Prüfungspflicht. Die veröffentlichten RTDB-Regeln erlauben beiden bestätigten TEST-Rollen die Raumtransaktion. Der alte Dialog unterschied Direktanlage und bestätigten Antrag im Hinweis nicht. Im alten Quellstand erzeugte ein erneutes Senden nach verlorener Antwort im lokalen Transaktionsfixture eine zweite Regel und zweite Punktebuchung. Ein Zusammenhang mit der ursprünglichen Gerätebeobachtung ist noch praktisch zu prüfen. Der korrigierte Pfad bindet eine Vorgangs-ID an denselben Dialogentwurf, prüft Rolle, Nutzer, Raum und Sperr-/Prüfstatus und meldet das bestätigte Ergebnis eindeutig. Bestehende Datensätze bleiben unverändert. Anträge behalten Rolle 2 als Urheber und bleiben bei Einreichung, Ablehnung oder Nachbesserung ohne Buchung. Direktanlage bzw. Freigabe verwenden dieselbe ID-basierte Ledger-Prüfung. Historie und Aktivitätsanzeige bleiben an die tatsächlichen Entscheidungen gebunden.
+- **Regression und gebündelte Abnahme.** 269 JavaScript-Regressionen, Syntax, Diff und 16 lokale Storage-Regelfälle bestanden. Alle 13 nativen Unit-Tests liefen mit JDK 21 und JUnit frisch und erfolgreich. Der lokale Android-Asset-Test und die Gradle-Manifestprüfungen liefen wegen Windows-Prozess-Timeouts nicht durch. Der Android-Asset-Test ist im TEST-Push-Workflow enthalten. Die neue Regelmatrix gehört zum TEST-Push-Workflow. Im nächsten gebündelten TEST-Build mit synthetischen Daten einen direkten und einen prüfpflichtigen Anlagefall verwenden. Eine Unterregel unter einem gesperrten Zweig einreichen, nachbessern und freigeben. Einen weiteren Antrag ablehnen. Nach dem Rollenwechsel genau eine Regel und einmalige Buchung, Verlauf, Aktivitätsanzeige und Sync prüfen. Bestehende erfolgreiche Chat- und Updater-Befunde übernehmen.
+- **Releaseprioritäten.** Aufgabenanhänge werden verbindlich auf **2.22.5** verschoben. Die Anhangs- und Diskretionssperren bleiben aktiv. Lovense bleibt aus 2.22.4 ausgeschlossen. Nach der Regelkorrektur verbleiben insbesondere autoritative serverseitige Fristüberschreitungen, dauerhafte geschützte Profildaten, nutzbarer Diskretionsmodus sowie PROD-Zuordnung, Datenerhalt und native Synchronisation/Push. Noch kein neuer APK-Build und keine Live-TEST-Fachänderungen. PROD blieb unangetastet.
+
 ## C0.14 – Native App-Check-Integration
 
 - Die bereits installierte, mit dem ursprünglichen TEST-Zertifikat signierte APK aus C0.12 lieferte ein gültiges natives App-Check-Token. Signatur gegen öffentliche Firebase-Schlüssel, Android-App-ID, TEST-Projekt, Ablauf und Ausstellung nach dem Update wurden im Speicher verifiziert. Die Firebase-Registrierung bestätigt Paketkennung und TEST-Zertifikat.
@@ -342,11 +376,11 @@ Die gezielten Upload- und Rollenregressionen sind bereits im Hauptlauf enthalten
 
 ## Offene Release-Arbeitspakete
 
-Für UI-224-04 (Priorität 2) die zurückgestellten M8-R-C bis M8-R-E nachholen. Die native Updater-Abnahme gemäß C0.39 separat freigeben.
+Für UI-224-04 (Priorität 2) die zurückgestellten M8-R-C bis M8-R-E nachholen. Die weitere Updater-Abnahme und den priorisierten Releaseumfang gemäß C0.42-B separat freigeben.
 
 1. Serverseitige Fristüberschreitungslogik abschließend prüfen.
 2. Fehler bei der Regelerstellung durch Rolle 2 praktisch verifizieren.
-3. Aufgabenanhänge auf Android praktisch abnehmen.
+3. Aufgabenanhänge für 2.22.5 vorbereiten und separat abnehmen.
 4. Responsive Dashboard-Darstellung abschließend prüfen.
 5. Überarbeitete Regeleingabe integrieren und abnehmen.
 6. Zeichenzähler auf Vollständigkeit prüfen.

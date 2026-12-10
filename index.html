@@ -4538,7 +4538,7 @@
       badgeSave(tab, badgeItems(tab).map(x => String(x.id)));
     }
     function applicationAuthor(a){return window.DominionRoleIdentity.legacyRole(a?.submittedBy||a?.history?.[0]?.role||a?.item?.createdBy);}
-    function canReviseApplication(a){if(!a?.ruleOperation)return hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(sameKnownRole(a.item?.createdBy,currentRole)?'Own':'Others')]??p[action]);}
+    function canReviseApplication(a){if(!a?.ruleOperation)return (a?.category!=='regeln'||hasPermission('regeln','visible'))&&hasPermission(a.category,'add');const p=appState.permissions?.regeln||{},action=a.ruleOperation==='delete'?'delete':'edit';return !!(p[action+(sameKnownRole(a.item?.createdBy,currentRole)?'Own':'Others')]??p[action]);}
     function ruleUnreadEvents(){
       if(discretionEnabled())return [];
       const entries=Object.values(lastRemoteRawState?.ruleHistory||{}).filter(x=>x&&x.id&&!sameKnownRole(x.role,currentRole)&&x.action!=='Antrag freigegeben');
@@ -8491,7 +8491,11 @@
             const next = sanitizeForFirebase(current);
             const request = (next.mgmtApplications || []).find(x => x.id === id);
             if (!request || request.status !== 'pending' || !request.item) return;
-            if(request.category==='regeln'){next.mgmt ||= {};next.mgmt.regeln=DominionRuleTree.normalize(next.mgmt.regeln);}
+            if (request.category === 'regeln') {
+              next.mgmt ||= {};
+              DominionRuleTree.normalize(next.mgmt.regeln);
+              next.mgmt.regeln = Object.values(next.mgmt.regeln || {}).filter(Boolean);
+            }
             if(!Array.isArray(next.mgmt?.[request.category]))return;
             if (decision === 'approved') {
               if(request.category==='regeln'&&request.ruleOperation==='delete'){
@@ -8511,17 +8515,24 @@
                 target.title=request.item.title;target.desc=request.item.desc||'';
                 next.mgmt.regeln=rows;
               }else{
-              if (next.mgmt[request.category].some(item => item.id === request.item.id)) return;
-              if(request.category==='regeln'&&request.item.parentId&&!next.mgmt.regeln.some(x=>x.id===request.item.parentId))return;
-              if(request.category==='regeln')next.mgmt.regeln.push({...request.item});else next.mgmt[request.category].unshift({...request.item});
-              const key = 'item:' + request.item.id;
-              const amount = rewardAmount(next.rewardRules?.[request.category]);
-              if (amount > 0 && !(next.rewardLedger || []).some(row => row.id === key) &&
-                  !(next.deletedRewardKeys || []).includes(key)) {
-                if (!Array.isArray(next.rewardLedger)) next.rewardLedger = [];
-                next.rewardLedger.push({id:key,amount,description:'Freigegebener Eintrag: ' + request.item.title,
-                  timestamp,actorRole:'Master'});
-              }
+                if (next.mgmt[request.category].some(item => item.id === request.item.id)) return;
+                if (request.category === 'regeln') {
+                  if (request.item.parentId && !next.mgmt.regeln.some(item => item.id === request.item.parentId)) return;
+                  next.mgmt.regeln.push({...request.item});
+                  if (sameKnownRole(applicationAuthor(request), window.DominionRoleIdentity.ROLE_TWO)) {
+                    bookRuleCreationReward(next, request.item, timestamp, 'Master', 'Freigegebener Eintrag: ');
+                  }
+                } else {
+                  next.mgmt[request.category].unshift({...request.item});
+                  const key = 'item:' + request.item.id;
+                  const amount = rewardAmount(next.rewardRules?.[request.category]);
+                  if (amount > 0 && !(next.rewardLedger || []).some(row => row.id === key) &&
+                      !(next.deletedRewardKeys || []).includes(key)) {
+                    if (!Array.isArray(next.rewardLedger)) next.rewardLedger = [];
+                    next.rewardLedger.push({id:key,amount,description:'Freigegebener Eintrag: ' + request.item.title,
+                      timestamp,actorRole:'Master'});
+                  }
+                }
               }
             }
             if(decision==='approved'&&request.category==='regeln')recordRuleChange(next,current.mgmt?.regeln,next.mgmt?.regeln,'Master','Antrag freigegeben',timestamp,request.item.id);
@@ -8887,41 +8898,112 @@
       }catch(e){showToast(e.message,'error');}
       finally{ruleMovePending=false;renderVerwaltung();}
     }
-    async function addRuleChild(parent,draft,intendedProposal){
-      if(!hasPermission('regeln','add'))return;
-      if(!draft){const proposal=!sameKnownRole(currentRole,window.DominionRoleIdentity.ROLE_ONE)&&(!!appState.permissions?.regeln?.reviewRequired||!!(parent&&DominionRuleTree.branchLocked(DominionRuleTree.normalize(appState.mgmt.regeln),parent.id)));return openRuleDialog({heading:(parent?'Unterregel':'Hauptregel')+(proposal?' beantragen':' anlegen'),submit:d=>addRuleChild(parent,d,proposal)});}
-      const {title,desc}=draft;
-      if(ruleWriteBlocked()||!firebaseDbRef||!productionRoomLoaded||productionSyncConflict||isApplyingRemoteUpdate||pendingCollectionWrites.size||firebaseRoomPathPending!==DEVELOPMENT_TEST_ROOM||!isRegularTestWriteEnvironment())return;
-      const ref=firebaseDbRef,role=currentRole,at=Date.now(),id='mgmt-'+crypto.randomUUID();
-      ruleMovePending=true;
-      try{
-        await ref.once('value');
-        const result=await ref.transaction(current=>{
-          if(!current||ref!==firebaseDbRef||currentRole!==role)return;
-          current.mgmt ||= {};
-          const rows=DominionRuleTree.normalize(current.mgmt?.regeln),target=rows.find(x=>x.id===parent?.id);
-          if(parent&&!target)return;
-          const p=current.permissions?.regeln||{};
-          if(!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)&&(!p.visible||!p.add))return;
-          const requests=Object.values(current.mgmtApplications||{}).filter(Boolean);
-          if(rows.some(x=>x.id===id)||requests.some(x=>x.item?.id===id))return;
-          current.mgmtCounters ||= {};
-          const numbers=[...rows,...requests.filter(x=>x.category==='regeln').map(x=>x.item||{})].map(x=>Number(String(x.itemNumber||'').match(/-(\d+)$/)?.[1])||0);
-          const n=Math.max(Number(current.mgmtCounters.regeln)||0,...numbers)+1;
-          current.mgmtCounters.regeln=n;
-          const item={id,parentId:parent?.id||null,itemNumber:'R-'+String(n).padStart(4,'0'),title:title.trim(),desc,done:false,createdBy:role};
-          const requiresProposal=!sameKnownRole(role,window.DominionRoleIdentity.ROLE_ONE)&&(!!p.reviewRequired||!!(parent&&DominionRuleTree.branchLocked(rows,parent.id)));
-          if(requiresProposal!==intendedProposal)return;
-          if(requiresProposal){
-            current.mgmtApplications=[{id:'application-'+id,category:'regeln',item,status:'pending',createdAt:at,history:[{action:'submitted',role,at}]},...requests];
-          }else {current.mgmt.regeln=[...rows,item];if(sameKnownRole(role,window.DominionRoleIdentity.ROLE_TWO)){const key='item:'+id,amount=rewardAmount(current.rewardRules?.regeln);const ledger=Object.values(current.rewardLedger||{}).filter(Boolean);if(amount>0&&!ledger.some(x=>x.id===key)&&!Object.values(current.deletedRewardKeys||{}).includes(key))current.rewardLedger=[...ledger,{id:key,amount,description:'Neuer Eintrag: '+title,timestamp:at,actorRole:role}];}recordRuleChange(current,rows,current.mgmt.regeln,role,parent?'Unterregel angelegt':'Hauptregel angelegt',at,id);}
-          return current;
-        },undefined,false);
-        if(!result.committed)throw Error('Unterregel konnte nicht gespeichert werden.');
-        if(parent)collapsedRuleIds.delete(parent.id);ruleUndo=null;showToast('Regel gespeichert oder zur Prüfung eingereicht.');return true;
-      }catch(e){showToast(e.message,'error');}
-      finally{ruleMovePending=false;renderVerwaltung();}
+    function ruleCreationMode(room, parentId, role) {
+      const owner = sameKnownRole(role, window.DominionRoleIdentity.ROLE_ONE);
+      const permission = room.permissions?.regeln;
+      if (!owner && (!sameKnownRole(role, window.DominionRoleIdentity.ROLE_TWO) ||
+          !permission?.visible || !permission.add)) return null;
+      const rules = DominionRuleTree.normalize(room.mgmt?.regeln);
+      if (parentId && !rules.some(rule => rule.id === parentId)) return null;
+      return !owner && (permission.reviewRequired || (parentId && DominionRuleTree.branchLocked(rules, parentId)))
+        ? 'proposal' : 'direct';
     }
+
+    function addRuleChild(parent) {
+      if (!hasPermission('regeln', 'visible') || !hasPermission('regeln', 'add')) return;
+      const role = window.DominionRoleIdentity.legacyRole(currentRole);
+      const parentId = parent?.id || null;
+      const mode = ruleCreationMode(appState, parentId, role);
+      if (!mode) return;
+      // This ID identifies the dialog's submission, including a retry after a lost response.
+      const operation = {id: 'mgmt-' + crypto.randomUUID(), at: Date.now(), role, parentId, mode,
+        ref: firebaseDbRef, app: activeAuthApp, user: testAuthUser, epoch: discretionSessionEpoch};
+      return openRuleDialog({
+        heading: (parentId ? 'Unterregel' : 'Hauptregel') + (mode === 'proposal' ? ' beantragen' : ' anlegen'),
+        submit: draft => submitNewRule(operation, draft)
+      });
+    }
+
+    async function submitNewRule(operation, draft) {
+      const {ref, app, user, role, parentId, id, epoch, mode, at} = operation;
+      const valid = () => !!user && !!app && ref === firebaseDbRef && app === activeAuthApp &&
+        user === testAuthUser && app.auth().currentUser === user && discretionSessionEpoch === epoch &&
+        sameKnownRole(currentRole, role) && sameKnownRole(testAuthRole, role) &&
+        firebaseRoomPathPending === DEVELOPMENT_TEST_ROOM && productionRoomLoaded &&
+        !productionSyncConflict && !isApplyingRemoteUpdate && !pendingCollectionWrites.size && isRegularTestWriteEnvironment();
+      if (ruleWriteBlocked() || !ref || !valid()) return false;
+      const title = draft.title.trim(), desc = draft.desc;
+      if (!title) return false;
+      let savedMode, conflict;
+      ruleMovePending = true;
+      try {
+        await ref.once('value');
+        if (!valid()) return false;
+        const result = await ref.transaction(current => {
+          savedMode = null;
+          conflict = null;
+          if (!current || !valid()) return;
+          const rules = Object.values(current.mgmt?.regeln || {}).filter(Boolean);
+          const requests = Object.values(current.mgmtApplications || {}).filter(Boolean);
+          const application = requests.find(entry => entry.id === 'application-' + id);
+          const existing = application?.item || rules.find(rule => rule.id === id);
+          if (existing) {
+            if (existing.id !== id || !sameKnownRole(existing.createdBy, role) ||
+                (existing.parentId || null) !== parentId || existing.title !== title || (existing.desc || '') !== desc ||
+                (application && application.category !== 'regeln')) {
+              conflict = 'Der vorherige Speicherversuch enthält andere Daten. Bitte den Regelbestand prüfen.';
+              return;
+            }
+            savedMode = application ? 'proposal' : 'direct';
+            return current;
+          }
+          if (ruleCreationMode(current, parentId, role) !== mode) {
+            conflict = 'Berechtigung, Sperre oder Prüfungspflicht hat sich geändert. Bitte den Dialog neu öffnen.';
+            return;
+          }
+          const next = sanitizeForFirebase(current);
+          const numbers = [...rules, ...requests.filter(entry => entry.category === 'regeln').map(entry => entry.item || {})]
+            .map(item => Number(String(item.itemNumber || '').match(/-(\d+)$/)?.[1]) || 0);
+          next.mgmtCounters ||= {};
+          const number = Math.max(Number(next.mgmtCounters.regeln) || 0, ...numbers) + 1;
+          next.mgmtCounters.regeln = number;
+          const item = {id, parentId, itemNumber: 'R-' + String(number).padStart(4, '0'), title, desc, done: false, createdBy: role};
+          if (mode === 'proposal') {
+            next.mgmtApplications = [{id: 'application-' + id, category: 'regeln', submittedBy: role, item,
+              status: 'pending', createdAt: at, history: [{action: 'submitted', role, at}]}, ...requests];
+          } else {
+            next.mgmt ||= {};
+            next.mgmt.regeln = [...rules, item];
+            if (sameKnownRole(role, window.DominionRoleIdentity.ROLE_TWO)) {
+              bookRuleCreationReward(next, item, at, role, 'Neuer Eintrag: ');
+            }
+            recordRuleChange(next, rules, next.mgmt.regeln, role, parentId ? 'Unterregel angelegt' : 'Hauptregel angelegt', at, id);
+          }
+          savedMode = mode;
+          return next;
+        }, undefined, false);
+        if (!result.committed || !savedMode) throw Error(conflict || 'Die Regel konnte nicht bestätigt werden. Bitte erneut versuchen.');
+        if (valid()) {
+          if (parentId) collapsedRuleIds.delete(parentId);
+          ruleUndo = null;
+          showToast(savedMode === 'proposal' ? 'Regelantrag zur Prüfung eingereicht.' : 'Regel gespeichert.');
+        }
+        return true;
+      } finally {
+        ruleMovePending = false;
+        if (sameKnownRole(currentRole, role)) renderVerwaltung();
+      }
+    }
+
+    function bookRuleCreationReward(room, item, timestamp, actorRole, description) {
+      const key = 'item:' + item.id;
+      const amount = rewardAmount(room.rewardRules?.regeln);
+      const ledger = Object.values(room.rewardLedger || {}).filter(Boolean);
+      if (amount > 0 && !ledger.some(entry => entry.id === key) && !Object.values(room.deletedRewardKeys || {}).includes(key)) {
+        room.rewardLedger = [...ledger, {id: key, amount, description: description + item.title, timestamp, actorRole}];
+      }
+    }
+
     function attachRuleDrag(grip,item,rows,listEl){
       let start=null,active=false,timer=null,target=null;
       grip.style.touchAction='none';
@@ -9199,6 +9281,7 @@
 
     function addMgmtItem() {
       if (mgmtEditingItemId) return saveMgmtEdit();
+      if (activeMgmtCategory === 'regeln') return addRuleChild(null);
       if (!hasPermission(activeMgmtCategory, 'add')) return;
       const title = document.getElementById('mgmt-title').value.trim();
       const desc = document.getElementById('mgmt-desc').value.trim();
