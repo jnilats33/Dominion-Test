@@ -52,14 +52,50 @@
   install.textContent = 'Update herunterladen und installieren';
   install.hidden = true;
   let pending = null;
+  let updateNews = null;
+  let renderedNews = null;
+  function renderUpdateNotes(forceNeutral = false) {
+    if (!updateNews || !sessionIsCurrent(updateNews.session)) {
+      updateNews = null;
+      renderedNews = null;
+      notes.replaceChildren();
+      notes.hidden = true;
+      return;
+    }
+    const regular = !forceNeutral && typeof updateNewsAllowsRegularText === 'function' &&
+      updateNewsAllowsRegularText();
+    if (renderedNews?.news === updateNews && renderedNews.regular === regular) return;
+    renderedNews = {news: updateNews, regular};
+    const {manifest} = updateNews;
+    const source = regular ? manifest.regularReleaseNotes ?? manifest.releaseNotes : manifest.neutralReleaseNotes;
+    const lines = Array.isArray(source)
+      ? source.filter(line => typeof line === 'string' && line.trim()).slice(0,30).map(line => line.slice(0,500))
+      : [];
+    const label = document.createElement('p');
+    label.className = 'font-semibold';
+    label.textContent = (lines.length ? 'Neuerungen in ' : 'Versionshinweis zu ') + manifest.versionName;
+    notes.replaceChildren(label);
+    if (lines.length) {
+      const list = document.createElement('ul');
+      list.className = 'list-disc pl-5 space-y-1';
+      for (const line of lines) {
+        const li = document.createElement('li');
+        li.textContent = line;
+        list.append(li);
+      }
+      notes.append(list);
+    }
+    notes.hidden = false;
+  }
+  window.addEventListener?.('dominion-update-news-change', event => renderUpdateNotes(event.detail?.forceNeutral));
   card.append(heading, status, button, updateStatus, notes, install);
   let installed = null;
   button.addEventListener('click', async () => {
     button.disabled = true;
     pending = null;
     install.hidden = true;
-    notes.replaceChildren();
-    notes.hidden = true;
+    updateNews = null;
+    renderUpdateNotes();
     updateStatus.textContent = 'Update-Status wird geprüft …';
     let stage = 'D2: Firebase-Sitzung';
     let httpStatus = null;
@@ -101,24 +137,9 @@
       if (!/^[a-f0-9]{64}$/.test(manifest.sha256 || '') || manifest.versionCode > 2147483647 ||
           typeof manifest.versionName !== 'string' || !/^\d+\.\d+(\.\d+)?$/.test(manifest.versionName)) throw new Error('Invalid release');
       updateStatus.textContent = 'Update ' + manifest.versionName + ' verfügbar.';
-      const releaseNotes = Array.isArray(manifest.releaseNotes)
-        ? manifest.releaseNotes.filter(n => typeof n === 'string' && n.trim()).slice(0,30).map(n => n.slice(0,500))
-        : [];
-      if (releaseNotes.length) {
-        const label = document.createElement('p');
-        label.className = 'font-semibold';
-        label.textContent = 'Neuerungen in ' + manifest.versionName;
-        const list = document.createElement('ul');
-        list.className = 'list-disc pl-5 space-y-1';
-        for (const note of releaseNotes) {
-          const li = document.createElement('li');
-          li.textContent = note;
-          list.append(li);
-        }
-        notes.append(label, list);
-        notes.hidden = false;
-      }
       pending = {session, manifest};
+      updateNews = pending;
+      renderUpdateNotes();
       install.hidden = false;
     } catch (e) {
       updateStatus.textContent = 'Update-Vorgang fehlgeschlagen (' + stage + (httpStatus === null ? '' : ', HTTP ' + httpStatus) + ').';
@@ -130,7 +151,8 @@
     if (!sessionIsCurrent(session)) {
       pending = null;
       install.hidden = true;
-      notes.hidden = true;
+      updateNews = null;
+      renderUpdateNotes();
       updateStatus.textContent = 'Sitzung geändert. Bitte erneut auf Updates prüfen.';
       return;
     }

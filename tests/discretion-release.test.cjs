@@ -87,3 +87,64 @@ test('Android preview protection has a legacy fallback and notifications carry n
  assert.match(push,/discretion \? "Neue Aktivität"/);
  assert.doesNotMatch(push,/putExtra\(|getData\(\).get\("(title|body)"\)/);
 });
+
+test('dashboard update news scrub immediately while retaining version history and existing preferences', () => {
+  const visible = {replaceChildren(value) { this.value = value; }};
+  const templates = {
+    regular: {content: {cloneNode: () => 'regular history'}},
+    neutral: {content: {cloneNode: () => 'neutral history'}}
+  };
+  const entry = {
+    dataset: {},
+    querySelector(selector) {
+      if (selector === '[data-update-news-visible]') return visible;
+      return templates[selector.match(/update-news-(regular|neutral)/)?.[1]];
+    }
+  };
+  let session = null;
+  let discreet = false;
+  const events = [];
+  const ctx = vm.createContext({
+    discretionToggleBusy: false,
+    validDiscretionSession: () => session,
+    discretionEnabled: () => discreet,
+    document: {hidden: false, querySelectorAll: () => [entry]},
+    window: {dispatchEvent: event => events.push(event.detail.forceNeutral)},
+    CustomEvent: class { constructor(type, options) { this.detail = options.detail; } }
+  });
+  const a = source.indexOf('function updateNewsAllowsRegularText()');
+  const b = source.indexOf('function refreshAllUI()', a);
+  vm.runInContext(source.slice(a, b), ctx);
+  ctx.renderUpdateNews();
+  assert.equal(visible.value, 'neutral history');
+  session = {};
+  ctx.renderUpdateNews();
+  assert.equal(visible.value, 'regular history');
+  ctx.discretionToggleBusy = true;
+  ctx.renderUpdateNews();
+  assert.equal(visible.value, 'neutral history');
+  ctx.discretionToggleBusy = false;
+  ctx.renderUpdateNews();
+  ctx.renderUpdateNews(true);
+  assert.equal(visible.value, 'neutral history');
+  assert.equal(events.at(-1), true);
+  ctx.renderUpdateNews();
+  ctx.document.hidden = true;
+  ctx.renderUpdateNews();
+  assert.equal(visible.value, 'neutral history');
+  ctx.document.hidden = false;
+  discreet = true;
+  delete templates.neutral;
+  entry.dataset.updateNewsMode = 'regular';
+  ctx.renderUpdateNews();
+  assert.equal(visible.value, 'Versionshinweis vorhanden.');
+
+  const dashboard = source.slice(source.indexOf('id="dashboard-section-news"'), source.indexOf('<!-- Quick Overview Metrics -->'));
+  const publishedHeadings = [...dashboard.matchAll(/<th scope="row"[^>]*>([^<]+)/g)].map(match => match[1]);
+  assert.deepEqual(publishedHeadings, ['v2.22.4 TEST · früherer Stand', 'v2.22.3 PROD', 'v2.20 TEST',
+    'v2.19 TEST', 'v2.18 TEST', 'v2.17 TEST', 'v2.15 TEST', 'v2.10', 'v2.9', 'v2.8', 'v2.7', 'v2.6',
+    'v2.5', 'Produktivänderungen', 'v2.3']);
+  assert.doesNotMatch(dashboard.replace(/<template[\s\S]*?<\/template>/g, ''), /Geräteverbindungen|Punktebuchung|Audioaufnahme/);
+  assert.match(source, /DASHBOARD_NEWS_PREF_KEY = 'dominion-test-dashboard-news-v1'/);
+  assert.match(source, /function clearDiscretionSession\(\)[\s\S]*?discretionVerified=null;[\s\S]*?renderUpdateNews\(true\)/);
+});

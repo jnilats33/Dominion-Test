@@ -730,13 +730,14 @@ test('profile avatar source masks custom images and restores original without mu
 
 test('discretion entry waits for native protection and rejects failed or stale entry',async()=>{
  let enters=0,refreshes=0,errors=0,resolve,reject;
+ const news=[];
  const controller={enabled:()=>false,configured:()=>true,enter:async()=>{enters++;}};
  const session={user:{},epoch:0};
- const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>({...session,epoch:ctx.discretionSessionEpoch}),discretionController:()=>controller,syncNativeDiscretion:()=>new Promise((a,b)=>{resolve=a;reject=b;}),refreshDiscretionButton:()=>refreshes++,showToast:()=>errors++};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>({...session,epoch:ctx.discretionSessionEpoch}),discretionController:()=>controller,syncNativeDiscretion:()=>new Promise((a,b)=>{resolve=a;reject=b;}),renderUpdateNews:neutral=>news.push(neutral===true),refreshDiscretionButton:()=>refreshes++,showToast:()=>errors++};
  vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
- let pending=ctx.toggleDiscretion();assert.equal(enters,0);await ctx.toggleDiscretion();reject(Error('native failure'));await pending;assert.equal(enters,0);assert.equal(errors,1);
+ let pending=ctx.toggleDiscretion();assert.equal(enters,0);assert.deepEqual(news,[true]);await ctx.toggleDiscretion();reject(Error('native failure'));await pending;assert.equal(enters,0);assert.equal(errors,1);
  pending=ctx.toggleDiscretion();ctx.discretionSessionEpoch++;resolve();await pending;assert.equal(enters,0);
- pending=ctx.toggleDiscretion();resolve();await pending;assert.equal(enters,1);assert.equal(refreshes,3);
+ pending=ctx.toggleDiscretion();resolve();await pending;assert.equal(enters,1);assert.equal(refreshes,3);assert.deepEqual(news,[true,false,true,false,true,false]);
 });
 
 
@@ -767,7 +768,7 @@ test('discretion exit respects cancelled PIN, cooldown and rejected PIN',async()
  let enabled=true,remaining=0,pin=null,attempts=0,errors=0;
  const controller={enabled:()=>enabled,configured:()=>true,remaining:()=>remaining,exit:async p=>{attempts++;if(p!=='123456')return false;enabled=false;return true;}};
  const session={user:{},epoch:0};
- const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>session,discretionController:()=>controller,requestDiscretionInput:async()=>pin===null?null:[pin],showToast:()=>errors++,refreshDiscretionButton:()=>{}};
+ const ctx={currentRole:'Master',discretionSessionEpoch:0,discretionUiGeneration:0,document:{hidden:false},validDiscretionSession:()=>session,discretionController:()=>controller,requestDiscretionInput:async()=>pin===null?null:[pin],renderUpdateNews:()=>{},showToast:()=>errors++,refreshDiscretionButton:()=>{}};
  vm.createContext(ctx);const a=source.indexOf('let discretionToggleBusy=false;'),b=source.indexOf('function refreshDiscretionButton()',a);assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b),ctx);
  await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);
  remaining=2000;pin='123456';await ctx.toggleDiscretion();assert.equal(attempts,0);assert.equal(enabled,true);

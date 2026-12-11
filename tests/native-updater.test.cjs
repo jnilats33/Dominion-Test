@@ -15,7 +15,7 @@ async function fixture() {
     children: [], events: {},
     append(...children) { this.children.push(...children); },
     prepend(child) { this.children.unshift(child); },
-    replaceChildren() { this.children = []; },
+    replaceChildren(...children) { this.children = children; },
     addEventListener(name, handler) { this.events[name] = handler; }
   });
   const state = {getIdToken: async () => 'firebase.auth.token', attest: async () => ({token: 'native.app.check'}),
@@ -29,7 +29,8 @@ async function fixture() {
   const requests = [];
   const installs = [];
   const panel = element();
-  const window = {Capacitor: {
+  const listeners = new Map();
+  const window = {addEventListener: (name, handler) => listeners.set(name, handler), Capacitor: {
     isNativePlatform: () => true, getPlatform: () => 'android',
     Plugins: {
       CapacitorHttp: {get: options => { requests.push(options); return state.get(); }},
@@ -40,7 +41,7 @@ async function fixture() {
     }
   }};
   const ctx = vm.createContext({
-    window, nativeTestSessionApp: () => state.session, discretionSessionEpoch: 0,
+    window, updateNewsAllowsRegularText: () => state.regularNews === true, nativeTestSessionApp: () => state.session, discretionSessionEpoch: 0,
     nativeAppCheckExpiresAt: Date.now() + 120000, appCheckProviders: new WeakMap([[app, true]]),
     crypto: {randomUUID: () => '45fb6164-981e-40be-bed0-1255d51f3300'},
     document: {getElementById: id => id === 'settings-panel-basics' ? panel : null, createElement: element}
@@ -48,8 +49,9 @@ async function fixture() {
   state.session = app;
   vm.runInContext(source, ctx);
   await new Promise(resolve => setImmediate(resolve));
-  const [, , check, status, , install] = panel.children[0].children;
-  return {state, ctx, window, check, status, install, requests, installs};
+  const [, , check, status, notes, install] = panel.children[0].children;
+  return {state, ctx, window, check, status, notes, install, requests, installs,
+    refreshNotes: forceNeutral => listeners.get('dominion-update-news-change')({detail: {forceNeutral}})};
 }
 
 test('manifest uses both credentials at the exact TEST URL and blocks redirects', async () => {
@@ -174,4 +176,36 @@ test('the installed build code takes precedence over the displayed version name'
   await kit.check.events.click();
   assert.match(kit.status.textContent, /Kein freigegebenes neueres Update/);
   assert.equal(kit.install.hidden, true);
+});
+
+test('update notes choose neutral text until the session confirms normal view and scrub synchronously', async () => {
+  const kit = await fixture();
+  kit.state.get = async () => ({status: 200, data: {...manifest,
+    releaseNotes: ['Legacy neutral'], regularReleaseNotes: ['Regular only'], neutralReleaseNotes: ['Neutral only']}});
+  await kit.check.events.click();
+  const visible = () => JSON.stringify(kit.notes.children);
+  assert.match(visible(), /Neutral only/);
+  assert.doesNotMatch(visible(), /Regular only/);
+  kit.state.regularNews = true;
+  kit.refreshNotes(false);
+  assert.match(visible(), /Regular only/);
+  kit.refreshNotes(true);
+  assert.doesNotMatch(visible(), /Regular only/);
+  kit.ctx.discretionSessionEpoch++;
+  kit.refreshNotes(false);
+  assert.equal(kit.notes.hidden, true);
+  assert.deepEqual(kit.notes.children, []);
+});
+
+test('a late manifest without neutral notes never exposes regular text after the privacy mode changes', async () => {
+  const kit = await fixture();
+  kit.state.regularNews = true;
+  kit.state.get = async () => {
+    kit.state.regularNews = false;
+    return {status: 200, data: {...manifest, releaseNotes: ['Regular only'], neutralReleaseNotes: [' ', false]}};
+  };
+  await kit.check.events.click();
+  assert.match(JSON.stringify(kit.notes.children), /Versionshinweis zu 2\.22\.4/);
+  assert.doesNotMatch(JSON.stringify(kit.notes.children), /Regular only/);
+  assert.equal(kit.install.hidden, false);
 });
