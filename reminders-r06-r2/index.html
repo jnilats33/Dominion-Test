@@ -47,15 +47,18 @@ button.addEventListener('click',async()=>{
       registration.active.postMessage('dominion-reminder-capability',[channel.port2]);
     });
     if(capability!=='reminder-web-v1') throw Error();
-    step='Neue Browser-Bindung';
+    step='FCM-Registrierung des TEST-Browsers';
     const token=await main.messaging().getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:registration});
     if(!token) throw Error();
+    step='Autorisierung der TEST-Browser-Bindung';
     const response=await receiver.functions('europe-west1').httpsCallable('registerTestC061DPushDevice')({
       operation:'r06r2Web',run,capability,scope:location.pathname,token});
     if(response.data?.registered!==true||!/^[a-f0-9]{64}$/.test(response.data.fingerprint)) throw Error();
     status.textContent='Attestierter TEST-Browser registriert. Prüfkennung '+response.data.fingerprint;
-  }catch(_){
-    status.textContent='Prüfung angehalten · '+step;
+  }catch(error){
+    const type=typeof error?.code==='string'&&/^(messaging|installations|appCheck|functions)\/[a-zA-Z0-9-]+$/.test(error.code)?error.code:
+      (['AbortError','NotAllowedError','NotSupportedError','SecurityError','InvalidStateError'].includes(error?.name)?error.name:'');
+    status.textContent='Prüfung angehalten · '+step+(type?' · '+type:'');
     button.disabled=false;
   }
 });
